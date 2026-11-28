@@ -371,8 +371,11 @@ export default function RescueLandingPage() {
                       </p>
                     )}
                   </div>
-                  <span className="metric-num inline-flex items-center rounded-full bg-eco-teal px-3 py-1 text-xs font-bold text-white">
-                    −<AnimatedNumber value={result.weeks_cut} decimals={1} suffix="w" /> cut
+                  <span className="metric-num inline-flex items-center gap-1 rounded-full bg-eco-teal px-3 py-1 text-xs font-bold text-white">
+                    <span>
+                      −<AnimatedNumber value={result.weeks_cut} decimals={1} suffix="w" />
+                    </span>
+                    <span>cut</span>
                   </span>
                 </div>
 
@@ -608,11 +611,11 @@ export default function RescueLandingPage() {
                 className="group flex flex-col justify-between rounded-lg border border-slate-200 bg-white p-6 transition-colors hover:border-reflow-teal/40"
               >
                 <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="flex h-9 w-9 items-center justify-center rounded-md border border-slate-200/90 bg-mist/60 text-reflow-teal">
+                  <div className="flex min-h-9 items-center justify-between gap-2">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-slate-200/90 bg-mist/60 text-reflow-teal">
                       <UserCog className="h-4 w-4" strokeWidth={1.75} />
                     </span>
-                    <span className="text-[11px] font-medium text-slate-500">
+                    <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-reflow-teal/20 bg-mist px-2.5 py-1 text-[11px] font-semibold leading-none text-reflow-teal">
                       Capacity · Backlog
                     </span>
                   </div>
@@ -635,11 +638,11 @@ export default function RescueLandingPage() {
                 className="group flex flex-col justify-between rounded-lg border border-slate-200 bg-white p-6 transition-colors hover:border-reflow-teal/40"
               >
                 <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="flex h-9 w-9 items-center justify-center rounded-md border border-slate-200/90 bg-mist/60 text-reflow-teal">
+                  <div className="flex min-h-9 items-center justify-between gap-2">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-slate-200/90 bg-mist/60 text-reflow-teal">
                       <Pill className="h-4 w-4" strokeWidth={1.75} />
                     </span>
-                    <span className="text-[11px] font-medium text-slate-500">
+                    <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-health-red/20 bg-health-red/10 px-2.5 py-1 text-[11px] font-semibold leading-none text-health-red">
                       60d expiry · PO guard
                     </span>
                   </div>
@@ -662,11 +665,11 @@ export default function RescueLandingPage() {
                 className="group flex flex-col justify-between rounded-lg border border-slate-200 bg-white p-6 transition-colors hover:border-reflow-teal/40"
               >
                 <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="flex h-9 w-9 items-center justify-center rounded-md border border-slate-200/90 bg-mist/60 text-reflow-teal">
+                  <div className="flex min-h-9 items-center justify-between gap-2">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-slate-200/90 bg-mist/60 text-reflow-teal">
                       <BadgeCheck className="h-4 w-4" strokeWidth={1.75} />
                     </span>
-                    <span className="text-[11px] font-medium text-slate-500">
+                    <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-eco-teal/20 bg-eco-teal/10 px-2.5 py-1 text-[11px] font-semibold leading-none text-eco-teal">
                       Audit · SDG 12
                     </span>
                   </div>
