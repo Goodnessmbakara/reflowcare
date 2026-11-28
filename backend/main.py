@@ -319,12 +319,14 @@ def overview(
     quarter: int | None = None,
     income_group: str | None = None,
     healthcare_model: str | None = None,
+    lite: bool = False,
 ) -> dict[str, Any]:
     return engine.build_overview(
         year=year,
         quarter=quarter,
         income_group=income_group or None,
         healthcare_model=healthcare_model or None,
+        lite=lite,
     )
 
 

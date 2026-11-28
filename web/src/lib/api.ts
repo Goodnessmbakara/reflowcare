@@ -37,12 +37,14 @@ export const api = {
     quarter?: number;
     income_group?: string;
     healthcare_model?: string;
+    lite?: boolean;
   }) => {
     const qs = new URLSearchParams();
     if (params?.year) qs.set("year", String(params.year));
     if (params?.quarter) qs.set("quarter", String(params.quarter));
     if (params?.income_group) qs.set("income_group", params.income_group);
     if (params?.healthcare_model) qs.set("healthcare_model", params.healthcare_model);
+    if (params?.lite) qs.set("lite", "true");
     const query = qs.toString();
     return req<Record<string, unknown>>(query ? `/api/overview?${query}` : "/api/overview");
   },

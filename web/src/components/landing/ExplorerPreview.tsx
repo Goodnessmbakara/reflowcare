@@ -12,7 +12,7 @@ import {
   YAxis,
   ZAxis,
 } from "recharts";
-import { ArrowRight, Globe2 } from "lucide-react";
+import { ArrowRight, Globe2, Loader2 } from "lucide-react";
 import { api } from "@/lib/api";
 import { SourceBadge } from "@/components/SourceBadge";
 
@@ -21,19 +21,27 @@ type FrontierPoint = {
   name: string;
   x_spend: number;
   y_wait: number;
+  income_group?: string;
 };
 
 type ShockRow = {
-  year: number;
+  year: number | string;
   uk_wait: number | null;
   deu_wait: number | null;
 };
 
 type OverviewLite = {
-  countries?: { iso3: string; name: string; income_group?: string }[];
+  countries?: {
+    iso3: string;
+    name: string;
+    income_group?: string;
+    spend?: number;
+    wait_weeks?: number;
+  }[];
   frontier?: FrontierPoint[];
   spend_wait_r?: number;
   shock_comparison?: ShockRow[];
+  uk_rtt_2026?: RttChip;
 };
 
 type RttChip = {
@@ -43,31 +51,33 @@ type RttChip = {
   label?: string;
 };
 
+function toFinite(n: unknown): number | null {
+  const v = typeof n === "number" ? n : Number(n);
+  return Number.isFinite(v) ? v : null;
+}
+
 export function ExplorerPreview() {
   const [data, setData] = useState<OverviewLite | null>(null);
-  const [rtt, setRtt] = useState<RttChip | null>(null);
+  const [loading, setLoading] = useState(true);
   const [income, setIncome] = useState<string>("");
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
+    setLoading(true);
     api
-      .overview()
+      .overview({ lite: true })
       .then((raw) => {
         if (!active) return;
         setData(raw as OverviewLite);
+        setError(null);
       })
       .catch((e) => {
         if (active) setError(e instanceof Error ? e.message : "Overview unavailable");
-      });
-    api
-      .country("GBR")
-      .then((raw) => {
-        if (!active) return;
-        const chip = (raw as { uk_rtt_2026?: RttChip }).uk_rtt_2026 || null;
-        setRtt(chip);
       })
-      .catch(() => undefined);
+      .finally(() => {
+        if (active) setLoading(false);
+      });
     return () => {
       active = false;
     };
@@ -76,8 +86,7 @@ export function ExplorerPreview() {
   const incomeGroups = useMemo(() => {
     const set = new Set<string>();
     for (const p of data?.frontier || []) {
-      const ig = (p as FrontierPoint & { income_group?: string }).income_group;
-      if (ig) set.add(ig);
+      if (p.income_group) set.add(p.income_group);
     }
     for (const c of data?.countries || []) {
       if (c.income_group) set.add(c.income_group);
@@ -86,14 +95,50 @@ export function ExplorerPreview() {
   }, [data]);
 
   const points = useMemo(() => {
-    const frontier = (data?.frontier || []) as (FrontierPoint & { income_group?: string })[];
-    if (!income) return frontier.slice(0, 32);
-    return frontier.filter((p) => p.income_group === income);
+    const incomeByIso = new Map(
+      (data?.countries || [])
+        .filter((c) => c.iso3 && c.income_group)
+        .map((c) => [c.iso3, c.income_group as string]),
+    );
+
+    const fromFrontier: FrontierPoint[] = [];
+    for (const p of data?.frontier || []) {
+      const x = toFinite(p.x_spend);
+      const y = toFinite(p.y_wait);
+      if (x === null || y === null || !p.iso3) continue;
+      fromFrontier.push({
+        iso3: p.iso3,
+        name: p.name,
+        x_spend: x,
+        y_wait: y,
+        income_group: p.income_group || incomeByIso.get(p.iso3),
+      });
+    }
+
+    const fromCountries: FrontierPoint[] = [];
+    for (const c of data?.countries || []) {
+      const x = toFinite(c.spend);
+      const y = toFinite(c.wait_weeks);
+      if (!c.iso3 || x === null || y === null) continue;
+      fromCountries.push({
+        iso3: c.iso3,
+        name: c.name,
+        x_spend: x,
+        y_wait: y,
+        income_group: c.income_group,
+      });
+    }
+
+    const base = fromFrontier.length > 0 ? fromFrontier : fromCountries;
+    if (!income) return base.slice(0, 32);
+    return base.filter((p) => p.income_group === income);
   }, [data, income]);
 
-  const uk2019 = data?.shock_comparison?.find((r) => r.year === 2019)?.uk_wait;
-  const uk2024 = data?.shock_comparison?.find((r) => r.year === 2024)?.uk_wait;
-  const deu2024 = data?.shock_comparison?.find((r) => r.year === 2024)?.deu_wait;
+  const rtt = data?.uk_rtt_2026 || null;
+  const shock = data?.shock_comparison || [];
+  const uk2019 = shock.find((r) => Number(r.year) === 2019)?.uk_wait;
+  const uk2024 = shock.find((r) => Number(r.year) === 2024)?.uk_wait;
+  const deu2024 = shock.find((r) => Number(r.year) === 2024)?.deu_wait;
 
   return (
     <section id="explorer" className="scroll-mt-24 border-t border-slate-100 bg-mist/30 py-14 sm:py-20">
@@ -150,10 +195,16 @@ export function ExplorerPreview() {
             <p className="text-xs font-semibold text-slate-500">
               Health spend / cap vs elective wait
               {typeof data?.spend_wait_r === "number" ? ` · r = ${data.spend_wait_r}` : ""}
+              {!loading && points.length > 0 ? ` · ${points.length} countries` : ""}
             </p>
-            <div className="mt-2 h-64 w-full sm:h-72">
-              {points.length > 0 ? (
-                <ResponsiveContainer width="100%" height="100%">
+            <div className="relative mt-2 h-64 w-full min-w-0 sm:h-72">
+              {loading ? (
+                <div className="flex h-full items-center justify-center gap-2 text-sm text-slate-400">
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Loading frontier…
+                </div>
+              ) : points.length > 0 ? (
+                <ResponsiveContainer width="100%" height="100%" minWidth={0} debounce={50}>
                   <ScatterChart margin={{ top: 8, right: 12, bottom: 8, left: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
                     <XAxis
@@ -161,10 +212,16 @@ export function ExplorerPreview() {
                       dataKey="x_spend"
                       name="Spend"
                       tick={{ fontSize: 11 }}
-                      tickFormatter={(v) => `$${Math.round(v / 1000)}k`}
+                      tickFormatter={(v) => `$${Math.round(Number(v) / 1000)}k`}
                     />
-                    <YAxis type="number" dataKey="y_wait" name="Wait" tick={{ fontSize: 11 }} unit="w" />
-                    <ZAxis range={[40, 40]} />
+                    <YAxis
+                      type="number"
+                      dataKey="y_wait"
+                      name="Wait"
+                      tick={{ fontSize: 11 }}
+                      unit="w"
+                    />
+                    <ZAxis range={[60, 60]} />
                     <Tooltip
                       cursor={{ strokeDasharray: "3 3" }}
                       content={({ payload }) => {
@@ -181,12 +238,19 @@ export function ExplorerPreview() {
                         );
                       }}
                     />
-                    <Scatter data={points} fill="#0F766E" fillOpacity={0.75} />
+                    <Scatter data={points} fill="#0F766E" fillOpacity={0.8} isAnimationActive={false} />
                   </ScatterChart>
                 </ResponsiveContainer>
               ) : (
-                <div className="flex h-full items-center justify-center text-sm text-slate-400">
-                  Loading frontier…
+                <div className="flex h-full flex-col items-center justify-center gap-2 px-4 text-center text-sm text-slate-500">
+                  <p>No countries in this income group.</p>
+                  <button
+                    type="button"
+                    onClick={() => setIncome("")}
+                    className="text-xs font-bold text-reflow-teal hover:underline"
+                  >
+                    Show all countries
+                  </button>
                 </div>
               )}
             </div>

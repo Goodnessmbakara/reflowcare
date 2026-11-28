@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Bar,
   BarChart,
@@ -35,13 +35,14 @@ type FrontierPoint = {
   name: string;
   x_spend: number;
   y_wait: number;
-  ed_4hr: number;
+  ed_4hr?: number;
   burnout?: number | null;
   vacancy?: number | null;
+  income_group?: string;
 };
 
 type ShockRow = {
-  year: string;
+  year: string | number;
   uk_wait: number | null;
   deu_wait: number | null;
   uk_ed_4hr: number | null;
@@ -75,33 +76,88 @@ type MlModel = {
   }[];
 };
 
-type Overview = {
-  countries: OverviewCountry[];
-  frontier: FrontierPoint[];
-  filters: {
-    years: number[];
-    quarters: number[];
-    income_groups: string[];
-    healthcare_models: string[];
+type OverviewPayload = {
+  countries?: OverviewCountry[];
+  frontier?: FrontierPoint[];
+  filters?: {
+    years?: number[];
+    quarters?: number[];
+    income_groups?: string[];
+    healthcare_models?: string[];
   };
-  vacancy_burnout_r: number;
-  spend_wait_r: number;
-  traps: { id: number; title: string; detail: string }[];
-  shock_comparison: ShockRow[];
-  workforce_talent: WorkforceRow[];
-  ml_models: {
-    elective_wait_t2: MlModel;
-    ed_4hr_t2: MlModel;
+  vacancy_burnout_r?: number;
+  spend_wait_r?: number;
+  traps?: { id: number; title: string; detail: string }[];
+  shock?: {
+    uk?: Record<string, number | null>;
+    deu?: Record<string, number | null>;
   };
-  who_2030_shortfall: {
+  shock_comparison?: ShockRow[];
+  workforce_talent?: WorkforceRow[];
+  ml_models?: {
+    elective_wait_t2?: MlModel;
+    ed_4hr_t2?: MlModel;
+  } | null;
+  who_2030_shortfall?: {
     millions: number;
     year: number;
     note: string;
   };
 };
 
+function shockFromMaps(shock?: OverviewPayload["shock"]): ShockRow[] {
+  const years = ["2019", "2021", "2024"];
+  return years.map((year) => ({
+    year,
+    uk_wait: shock?.uk?.[year] ?? null,
+    deu_wait: shock?.deu?.[year] ?? null,
+    uk_ed_4hr: null,
+    deu_ed_4hr: null,
+    uk_burnout: null,
+    deu_burnout: null,
+  }));
+}
+
+function workforceFromCountries(countries: OverviewCountry[]): WorkforceRow[] {
+  return countries
+    .filter((c) => c.vacancy != null && c.burnout != null)
+    .map((c) => ({
+      iso3: c.iso3,
+      name: c.name,
+      vacancy: c.vacancy,
+      burnout: c.burnout,
+      international_recruit_pct: c.international_recruit_pct,
+      ed_4hr: c.ed_4hr,
+    }))
+    .sort(
+      (a, b) =>
+        Number(b.international_recruit_pct || 0) - Number(a.international_recruit_pct || 0),
+    );
+}
+
+function frontierFromCountries(countries: OverviewCountry[]): FrontierPoint[] {
+  return countries
+    .filter((c) => Number.isFinite(c.spend) && Number.isFinite(c.wait_weeks))
+    .map((c) => ({
+      iso3: c.iso3,
+      name: c.name,
+      x_spend: c.spend,
+      y_wait: c.wait_weeks,
+      ed_4hr: c.ed_4hr,
+      burnout: c.burnout,
+      vacancy: c.vacancy,
+      income_group: c.income_group,
+    }));
+}
+
+const DEFAULT_WHO = {
+  millions: 11,
+  year: 2030,
+  note: "WHO projects ~11M global health-worker shortfall by 2030 — intensifying international recruitment pressure.",
+};
+
 export default function OverviewPage() {
-  const [data, setData] = useState<Overview | null>(null);
+  const [raw, setRaw] = useState<OverviewPayload | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [year, setYear] = useState<number>(2024);
   const [quarter, setQuarter] = useState<string>("");
@@ -118,7 +174,7 @@ export default function OverviewPage() {
         healthcare_model: healthcareModel || undefined,
       })
       .then((d) => {
-        if (active) setData(d as unknown as Overview);
+        if (active) setRaw(d as OverviewPayload);
       })
       .catch((e) => {
         if (active) setError(e instanceof Error ? e.message : "Failed to load");
@@ -128,10 +184,62 @@ export default function OverviewPage() {
     };
   }, [year, quarter, incomeGroup, healthcareModel]);
 
+  const data = useMemo(() => {
+    if (!raw) return null;
+    const countries = raw.countries || [];
+    const frontier =
+      (raw.frontier && raw.frontier.length > 0
+        ? raw.frontier
+        : frontierFromCountries(countries)
+      ).filter((p) => Number.isFinite(p.x_spend) && Number.isFinite(p.y_wait));
+    const workforce =
+      raw.workforce_talent && raw.workforce_talent.length > 0
+        ? raw.workforce_talent
+        : workforceFromCountries(countries);
+    const shockComparison =
+      raw.shock_comparison && raw.shock_comparison.length > 0
+        ? raw.shock_comparison
+        : shockFromMaps(raw.shock);
+    const incomeGroups =
+      raw.filters?.income_groups?.length
+        ? raw.filters.income_groups
+        : Array.from(
+            new Set(countries.map((c) => c.income_group).filter(Boolean) as string[]),
+          ).sort();
+    const healthcareModels =
+      raw.filters?.healthcare_models?.length
+        ? raw.filters.healthcare_models
+        : Array.from(
+            new Set(countries.map((c) => c.healthcare_model).filter(Boolean) as string[]),
+          ).sort();
+    const years = raw.filters?.years?.length ? raw.filters.years : [2018, 2019, 2020, 2021, 2022, 2023, 2024];
+    const quarters = raw.filters?.quarters?.length ? raw.filters.quarters : [1, 2, 3, 4];
+    const ml = raw.ml_models && typeof raw.ml_models === "object" ? raw.ml_models : null;
+
+    return {
+      countries,
+      frontier,
+      workforce,
+      shockComparison,
+      incomeGroups,
+      healthcareModels,
+      years,
+      quarters,
+      vacancy_burnout_r: raw.vacancy_burnout_r ?? 0,
+      spend_wait_r: raw.spend_wait_r ?? 0,
+      traps: raw.traps || [],
+      ml,
+      who: raw.who_2030_shortfall || DEFAULT_WHO,
+    };
+  }, [raw]);
+
   if (error) return <p className="text-sm text-health-red">{error}</p>;
   if (!data) return <p className="text-sm text-slate-500">Loading overview…</p>;
 
-  const topTalent = data.workforce_talent.slice(0, 8);
+  const topTalent = data.workforce.slice(0, 8);
+  const mlModels = [data.ml?.elective_wait_t2, data.ml?.ed_4hr_t2].filter(
+    (m): m is MlModel => Boolean(m && Array.isArray(m.features)),
+  );
 
   return (
     <div className="space-y-8">
@@ -148,7 +256,6 @@ export default function OverviewPage() {
         </div>
       </div>
 
-      {/* Interactive FR-1 Filter Bar */}
       <section className="rounded-lg border border-slate-200 bg-white p-4">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
           <label className="block text-xs">
@@ -158,7 +265,7 @@ export default function OverviewPage() {
               onChange={(e) => setYear(Number(e.target.value))}
               className="mt-1 min-h-[38px] w-full rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-reflow-teal-deep"
             >
-              {data.filters.years.map((y) => (
+              {data.years.map((y) => (
                 <option key={y} value={y}>
                   {y}
                 </option>
@@ -173,7 +280,7 @@ export default function OverviewPage() {
               className="mt-1 min-h-[38px] w-full rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-reflow-teal-deep"
             >
               <option value="">All quarters</option>
-              {data.filters.quarters.map((q) => (
+              {data.quarters.map((q) => (
                 <option key={q} value={String(q)}>
                   Q{q}
                 </option>
@@ -188,7 +295,7 @@ export default function OverviewPage() {
               className="mt-1 min-h-[38px] w-full rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-reflow-teal-deep"
             >
               <option value="">All income groups</option>
-              {data.filters.income_groups.map((g) => (
+              {data.incomeGroups.map((g) => (
                 <option key={g} value={g}>
                   {g}
                 </option>
@@ -203,7 +310,7 @@ export default function OverviewPage() {
               className="mt-1 min-h-[38px] w-full rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-reflow-teal-deep"
             >
               <option value="">All system types</option>
-              {data.filters.healthcare_models.map((m) => (
+              {data.healthcareModels.map((m) => (
                 <option key={m} value={m}>
                   {m}
                 </option>
@@ -227,68 +334,76 @@ export default function OverviewPage() {
         </div>
       </section>
 
-      {/* Spend vs Capacity Frontier */}
       <section className="rounded-lg border border-slate-200 bg-white p-4">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-sm font-semibold text-reflow-teal">
-              Spend vs. capacity efficiency frontier ({year}{quarter ? ` Q${quarter}` : ""})
+              Spend vs. capacity efficiency frontier ({year}
+              {quarter ? ` Q${quarter}` : ""})
             </h2>
             <p className="text-[11px] text-slate-500">
-              X: health spend / cap (USD) · Y: elective wait (weeks) · Money alone doesn’t buy capacity (r = {data.spend_wait_r})
+              X: health spend / cap (USD) · Y: elective wait (weeks) · Money alone doesn’t buy capacity
+              (r = {data.spend_wait_r})
             </p>
           </div>
           <SourceBadge layer="L1" />
         </div>
-        <div className="h-64 w-full sm:h-72">
-          <ResponsiveContainer>
-            <ScatterChart margin={{ top: 8, right: 16, bottom: 22, left: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-              <XAxis
-                type="number"
-                dataKey="x_spend"
-                name="Spend"
-                unit="$"
-                tick={{ fontSize: 11 }}
-                label={{
-                  value: "Health spend / cap (USD)",
-                  position: "insideBottom",
-                  offset: -12,
-                  fontSize: 11,
-                }}
-              />
-              <YAxis
-                type="number"
-                dataKey="y_wait"
-                name="Wait"
-                unit="w"
-                width={38}
-                tick={{ fontSize: 11 }}
-              />
-              <Tooltip
-                cursor={{ strokeDasharray: "3 3" }}
-                content={({ active, payload }) => {
-                  if (!active || !payload?.length) return null;
-                  const pt = payload[0].payload as FrontierPoint;
-                  return (
-                    <div className="rounded-md border border-slate-200 bg-white p-2.5 text-xs shadow-sm">
-                      <p className="font-semibold text-reflow-teal-deep">
-                        {pt.name} ({pt.iso3})
-                      </p>
-                      <p className="text-slate-600">Spend: ${pt.x_spend.toLocaleString()}</p>
-                      <p className="text-slate-600">Wait: {pt.y_wait}w</p>
-                      <p className="text-slate-600">ED 4-hr: {pt.ed_4hr}%</p>
-                    </div>
-                  );
-                }}
-              />
-              <Scatter data={data.frontier} fill="#004058" name="Countries" />
-            </ScatterChart>
-          </ResponsiveContainer>
+        <div className="h-64 w-full min-w-0 sm:h-72">
+          {data.frontier.length > 0 ? (
+            <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+              <ScatterChart margin={{ top: 8, right: 16, bottom: 22, left: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                <XAxis
+                  type="number"
+                  dataKey="x_spend"
+                  name="Spend"
+                  unit="$"
+                  tick={{ fontSize: 11 }}
+                  label={{
+                    value: "Health spend / cap (USD)",
+                    position: "insideBottom",
+                    offset: -12,
+                    fontSize: 11,
+                  }}
+                />
+                <YAxis
+                  type="number"
+                  dataKey="y_wait"
+                  name="Wait"
+                  unit="w"
+                  width={38}
+                  tick={{ fontSize: 11 }}
+                />
+                <Tooltip
+                  cursor={{ strokeDasharray: "3 3" }}
+                  content={({ active, payload }) => {
+                    if (!active || !payload?.length) return null;
+                    const pt = payload[0].payload as FrontierPoint;
+                    return (
+                      <div className="rounded-md border border-slate-200 bg-white p-2.5 text-xs shadow-sm">
+                        <p className="font-semibold text-reflow-teal-deep">
+                          {pt.name} ({pt.iso3})
+                        </p>
+                        <p className="text-slate-600">Spend: ${pt.x_spend.toLocaleString()}</p>
+                        <p className="text-slate-600">Wait: {pt.y_wait}w</p>
+                        {pt.ed_4hr != null && (
+                          <p className="text-slate-600">ED 4-hr: {pt.ed_4hr}%</p>
+                        )}
+                      </div>
+                    );
+                  }}
+                />
+                <Scatter data={data.frontier} fill="#004058" name="Countries" isAnimationActive={false} />
+              </ScatterChart>
+            </ResponsiveContainer>
+          ) : (
+            <div className="flex h-full items-center justify-center text-sm text-slate-400">
+              No frontier points for this filter.
+            </div>
+          )}
         </div>
       </section>
 
-      {/* Pandemic Shock & Recovery Tracker (2019 vs 2021 vs 2024) */}
       <section className="rounded-lg border border-slate-200 bg-white p-4">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -302,9 +417,9 @@ export default function OverviewPage() {
           <SourceBadge layer="L1" />
         </div>
         <div className="grid gap-6 lg:grid-cols-2">
-          <div className="h-56 w-full">
-            <ResponsiveContainer>
-              <BarChart data={data.shock_comparison} margin={{ top: 8, right: 12, bottom: 4, left: 0 }}>
+          <div className="h-56 w-full min-w-0">
+            <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+              <BarChart data={data.shockComparison} margin={{ top: 8, right: 12, bottom: 4, left: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
                 <XAxis dataKey="year" tick={{ fontSize: 11 }} />
                 <YAxis width={36} unit="w" tick={{ fontSize: 11 }} />
@@ -325,8 +440,8 @@ export default function OverviewPage() {
                 </tr>
               </thead>
               <tbody>
-                {data.shock_comparison.map((row) => (
-                  <tr key={row.year} className="border-t border-slate-100">
+                {data.shockComparison.map((row) => (
+                  <tr key={String(row.year)} className="border-t border-slate-100">
                     <td className="px-3 py-2.5 font-semibold text-reflow-teal-deep">{row.year}</td>
                     <td className="metric-num px-3 py-2.5 text-health-red">
                       {row.uk_wait ?? "—"}w · {row.uk_ed_4hr ?? "—"}% · {row.uk_burnout ?? "—"}
@@ -342,7 +457,6 @@ export default function OverviewPage() {
         </div>
       </section>
 
-      {/* Workforce Pressure & International Talent */}
       <section className="grid gap-4 lg:grid-cols-2">
         <div className="rounded-lg border border-slate-200 bg-white p-4">
           <div className="mb-3 flex items-center justify-between gap-2">
@@ -357,44 +471,50 @@ export default function OverviewPage() {
             </div>
             <SourceBadge layer="L1" />
           </div>
-          <div className="h-56 w-full">
-            <ResponsiveContainer>
-              <ScatterChart margin={{ top: 8, right: 12, bottom: 20, left: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                <XAxis
-                  type="number"
-                  dataKey="vacancy"
-                  name="Vacancy"
-                  unit="%"
-                  tick={{ fontSize: 11 }}
-                  label={{ value: "Vacancy rate (%)", position: "insideBottom", offset: -10, fontSize: 11 }}
-                />
-                <YAxis
-                  type="number"
-                  dataKey="burnout"
-                  name="Burnout"
-                  width={36}
-                  tick={{ fontSize: 11 }}
-                  domain={["auto", "auto"]}
-                />
-                <Tooltip
-                  cursor={{ strokeDasharray: "3 3" }}
-                  content={({ active, payload }) => {
-                    if (!active || !payload?.length) return null;
-                    const pt = payload[0].payload as WorkforceRow;
-                    return (
-                      <div className="rounded-md border border-slate-200 bg-white p-2 text-xs shadow-sm">
-                        <p className="font-semibold text-reflow-teal-deep">{pt.name}</p>
-                        <p className="text-slate-600">Vacancy: {pt.vacancy}%</p>
-                        <p className="text-slate-600">Burnout: {pt.burnout}</p>
-                        <p className="text-slate-600">Intl recruit: {pt.international_recruit_pct}%</p>
-                      </div>
-                    );
-                  }}
-                />
-                <Scatter data={data.workforce_talent} fill="#0f8a7a" name="Workforce" />
-              </ScatterChart>
-            </ResponsiveContainer>
+          <div className="h-56 w-full min-w-0">
+            {data.workforce.length > 0 ? (
+              <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+                <ScatterChart margin={{ top: 8, right: 12, bottom: 20, left: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                  <XAxis
+                    type="number"
+                    dataKey="vacancy"
+                    name="Vacancy"
+                    unit="%"
+                    tick={{ fontSize: 11 }}
+                    label={{ value: "Vacancy rate (%)", position: "insideBottom", offset: -10, fontSize: 11 }}
+                  />
+                  <YAxis
+                    type="number"
+                    dataKey="burnout"
+                    name="Burnout"
+                    width={36}
+                    tick={{ fontSize: 11 }}
+                    domain={["auto", "auto"]}
+                  />
+                  <Tooltip
+                    cursor={{ strokeDasharray: "3 3" }}
+                    content={({ active, payload }) => {
+                      if (!active || !payload?.length) return null;
+                      const pt = payload[0].payload as WorkforceRow;
+                      return (
+                        <div className="rounded-md border border-slate-200 bg-white p-2 text-xs shadow-sm">
+                          <p className="font-semibold text-reflow-teal-deep">{pt.name}</p>
+                          <p className="text-slate-600">Vacancy: {pt.vacancy}%</p>
+                          <p className="text-slate-600">Burnout: {pt.burnout}</p>
+                          <p className="text-slate-600">Intl recruit: {pt.international_recruit_pct}%</p>
+                        </div>
+                      );
+                    }}
+                  />
+                  <Scatter data={data.workforce} fill="#0f8a7a" name="Workforce" isAnimationActive={false} />
+                </ScatterChart>
+              </ResponsiveContainer>
+            ) : (
+              <div className="flex h-full items-center justify-center text-sm text-slate-400">
+                Workforce points unavailable for this filter.
+              </div>
+            )}
           </div>
         </div>
 
@@ -422,7 +542,7 @@ export default function OverviewPage() {
                       {row.name} ({row.iso3})
                     </Link>
                     <span className="metric-num text-reflow-teal">
-                      {row.international_recruit_pct}%
+                      {row.international_recruit_pct ?? "—"}%
                     </span>
                   </div>
                   <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
@@ -435,6 +555,9 @@ export default function OverviewPage() {
                   </div>
                 </div>
               ))}
+              {topTalent.length === 0 && (
+                <p className="text-xs text-slate-500">No international-recruit rows in this response.</p>
+              )}
             </div>
           </div>
 
@@ -442,15 +565,14 @@ export default function OverviewPage() {
             <div className="flex items-center gap-2">
               <SourceBadge layer="L2" />
               <span className="text-xs font-semibold text-reflow-teal-deep">
-                WHO ~{data.who_2030_shortfall.millions}M shortfall by {data.who_2030_shortfall.year}
+                WHO ~{data.who.millions}M shortfall by {data.who.year}
               </span>
             </div>
-            <p className="mt-1 text-[11px] text-slate-600">{data.who_2030_shortfall.note}</p>
+            <p className="mt-1 text-[11px] text-slate-600">{data.who.note}</p>
           </div>
         </div>
       </section>
 
-      {/* Interpretable ML Forecaster Panel (R², MAE, Feature Importances) */}
       <section className="rounded-lg border border-slate-200 bg-white p-4">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -463,49 +585,56 @@ export default function OverviewPage() {
           </div>
           <SourceBadge layer="L1" />
         </div>
-        <div className="grid gap-4 lg:grid-cols-2">
-          {[data.ml_models.elective_wait_t2, data.ml_models.ed_4hr_t2].map((model) => (
-            <div key={model.target} className="rounded-md border border-slate-200 bg-mist/40 p-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <p className="text-xs font-semibold text-reflow-teal-deep">{model.name}</p>
-                  <p className="text-[11px] text-slate-500">
-                    Target: <code>{model.target}</code> ({model.horizon}) · n_train={model.n_train}, n_test={model.n_test}
-                  </p>
-                </div>
-                <div className="flex gap-2">
-                  <span className="rounded border border-slate-200 bg-white px-2 py-0.5 text-xs font-semibold text-reflow-teal">
-                    R² {model.r2}
-                  </span>
-                  <span className="rounded border border-slate-200 bg-white px-2 py-0.5 text-xs font-semibold text-eco-teal">
-                    MAE {model.mae}
-                  </span>
-                </div>
-              </div>
-              <div className="mt-3 space-y-2">
-                {model.features.map((f) => (
-                  <div key={f.feature} className="space-y-1">
-                    <div className="flex justify-between text-[11px]">
-                      <span className="font-medium text-slate-700">{f.label}</span>
-                      <span className="metric-num text-slate-600">
-                        {f.importance_pct}% (w={f.weight > 0 ? `+${f.weight}` : f.weight})
-                      </span>
-                    </div>
-                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
-                      <div
-                        className="h-full rounded-full bg-reflow-teal"
-                        style={{ width: `${Math.min(100, f.importance_pct)}%` }}
-                      />
-                    </div>
+        {mlModels.length > 0 ? (
+          <div className="grid gap-4 lg:grid-cols-2">
+            {mlModels.map((model) => (
+              <div key={model.target} className="rounded-md border border-slate-200 bg-mist/40 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="text-xs font-semibold text-reflow-teal-deep">{model.name}</p>
+                    <p className="text-[11px] text-slate-500">
+                      Target: <code>{model.target}</code> ({model.horizon}) · n_train={model.n_train},
+                      n_test={model.n_test}
+                    </p>
                   </div>
-                ))}
+                  <div className="flex gap-2">
+                    <span className="rounded border border-slate-200 bg-white px-2 py-0.5 text-xs font-semibold text-reflow-teal">
+                      R² {model.r2}
+                    </span>
+                    <span className="rounded border border-slate-200 bg-white px-2 py-0.5 text-xs font-semibold text-eco-teal">
+                      MAE {model.mae}
+                    </span>
+                  </div>
+                </div>
+                <div className="mt-3 space-y-2">
+                  {model.features.map((f) => (
+                    <div key={f.feature} className="space-y-1">
+                      <div className="flex justify-between text-[11px]">
+                        <span className="font-medium text-slate-700">{f.label}</span>
+                        <span className="metric-num text-slate-600">
+                          {f.importance_pct}% (w={f.weight > 0 ? `+${f.weight}` : f.weight})
+                        </span>
+                      </div>
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
+                        <div
+                          className="h-full rounded-full bg-reflow-teal"
+                          style={{ width: `${Math.min(100, f.importance_pct)}%` }}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
               </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        ) : (
+          <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+            ML metrics are not in this API response yet. Redeploy/restart the FastAPI backend to the
+            latest `build_overview` (with ridge models) to populate this panel.
+          </p>
+        )}
       </section>
 
-      {/* 5 Data Traps */}
       <section>
         <h2 className="mb-3 text-sm font-semibold text-reflow-teal">5 mandatory data traps</h2>
         <div className="grid gap-3 md:grid-cols-2">
@@ -523,10 +652,12 @@ export default function OverviewPage() {
               <p className="mt-1 text-xs leading-relaxed text-slate-600">{t.detail}</p>
             </div>
           ))}
+          {data.traps.length === 0 && (
+            <p className="text-xs text-slate-500">Trap details unavailable from API.</p>
+          )}
         </div>
       </section>
 
-      {/* Country Directory */}
       <section>
         <h2 className="mb-3 text-sm font-semibold text-reflow-teal">Open a country</h2>
         <div className="flex flex-wrap gap-2">

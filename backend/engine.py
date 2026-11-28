@@ -226,6 +226,7 @@ def build_overview(
     quarter: int | None = None,
     income_group: str | None = None,
     healthcare_model: str | None = None,
+    lite: bool = False,
 ) -> dict[str, Any]:
     b = load_bundle()
     countries_year = country_year_metrics(year=year, quarter=quarter)
@@ -312,7 +313,7 @@ def build_overview(
         reverse=True,
     )
 
-    return {
+    out: dict[str, Any] = {
         "countries": countries_year,
         "frontier": [
             {
@@ -385,7 +386,7 @@ def build_overview(
         },
         "shock_comparison": [
             {
-                "year": str(y),
+                "year": int(y),
                 "uk_wait": uk_shock[str(y)]["wait_weeks"] if uk_shock[str(y)] else None,
                 "deu_wait": deu_shock[str(y)]["wait_weeks"] if deu_shock[str(y)] else None,
                 "uk_ed_4hr": uk_shock[str(y)]["ed_4hr"] if uk_shock[str(y)] else None,
@@ -396,14 +397,29 @@ def build_overview(
             for y in shock_years
         ],
         "workforce_talent": workforce_talent,
-        "ml_models": ml_forecast_metrics(),
         "who_2030_shortfall": {
             "millions": 11,
             "year": 2030,
             "note": "WHO projects ~11M global health-worker shortfall by 2030 — intensifying international recruitment pressure.",
         },
         "sources": {"l1": "synthetic", "l2": "cited snapshots"},
+        "lite": lite,
     }
+    if lite:
+        # Landing preview: skip ridge ML; embed UK RTT chip so the client can skip /api/country.
+        raw = load_assumptions().get("raw") or {}
+        rtt = raw.get("uk_live_pressure_snapshot") or {}
+        out["uk_rtt_2026"] = {
+            "label": "NHS England RTT Sep 2026 (L2)",
+            "pathways_m": rtt.get("rtt_pathways_millions", 7.4),
+            "median_weeks": rtt.get("median_wait_weeks", 12.2),
+            "pct_within_18w": rtt.get("pct_waiting_up_to_18_weeks", 65.8),
+        }
+        out["ml_models"] = []
+        out["traps"] = out.get("traps", [])[:2]
+    else:
+        out["ml_models"] = ml_forecast_metrics()
+    return out
 
 
 def build_country(iso3: str) -> dict[str, Any]:
