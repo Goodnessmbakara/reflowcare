@@ -1,0 +1,77 @@
+{
+  "name": "ReflowCare 03 — Purchase Order Blocker (500 Surgical Kits)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "reflowcare-po-blocker",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "po-webhook",
+      "name": "PO Intercept Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.REFLOWCARE_API_URL}}/api/n8n/po-blocker",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"iso3\": $json.iso3 || \"GBR\", \"region\": $json.region || \"GBR-R02\", \"sku\": $json.sku || \"surgical_kit\", \"qty\": $json.qty || 500, \"role\": \"pharmacist\", \"dispatch_n8n\": false}"
+      },
+      "id": "po-evaluate",
+      "name": "Evaluate Sister-Hospital Surplus",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [470, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{$json.blocked}}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "id": "po-if-blocked",
+      "name": "PO Blocked by Surplus?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [710, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.REFLOWCARE_SLACK_WEBHOOK_URL}}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"text\": $json.slack_text + \" | Pharmacist sign-off: \" + $json.approval_links.approve_url}"
+      },
+      "id": "po-alert",
+      "name": "Notify Pharmacist & Redirect Swap",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [970, 240]
+    }
+  ],
+  "connections": {
+    "PO Intercept Webhook": {
+      "main": [[{ "node": "Evaluate Sister-Hospital Surplus", "type": "main", "index": 0 }]]
+    },
+    "Evaluate Sister-Hospital Surplus": {
+      "main": [[{ "node": "PO Blocked by Surplus?", "type": "main", "index": 0 }]]
+    },
+    "PO Blocked by Surplus?": {
+      "main": [[{ "node": "Notify Pharmacist & Redirect Swap", "type": "main", "index": 0 }], []]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "tags": [{ "name": "reflowcare" }]
+}

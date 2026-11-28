@@ -1,0 +1,91 @@
+{
+  "name": "ReflowCare 01 — Burnout Watchdog (2-Quarter Horizon)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "reflowcare-watchdog",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "watchdog-webhook",
+      "name": "Watchdog Webhook Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 260]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [{ "field": "hours", "hoursInterval": 6 }]
+        }
+      },
+      "id": "watchdog-schedule",
+      "name": "6-Hour Scan Schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [220, 440]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{$env.REFLOWCARE_API_URL}}/api/n8n/watchdog?burnout_threshold=68&ed_threshold=70",
+        "options": {}
+      },
+      "id": "watchdog-scan-http",
+      "name": "Scan 212 Regions via FastAPI",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 340]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "number": [
+            {
+              "value1": "={{$json.flagged_count}}",
+              "operation": "larger",
+              "value2": 0
+            }
+          ]
+        }
+      },
+      "id": "watchdog-if-flagged",
+      "name": "Any Regions Flagged?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [720, 340]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.REFLOWCARE_SLACK_WEBHOOK_URL}}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"text\": $json.slack_text || ('Burnout Watchdog flagged ' + $json.flagged_count + ' regions')}"
+      },
+      "id": "watchdog-slack",
+      "name": "Deliver Alert to Slack / WhatsApp",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [980, 260]
+    }
+  ],
+  "connections": {
+    "Watchdog Webhook Trigger": {
+      "main": [[{ "node": "Scan 212 Regions via FastAPI", "type": "main", "index": 0 }]]
+    },
+    "6-Hour Scan Schedule": {
+      "main": [[{ "node": "Scan 212 Regions via FastAPI", "type": "main", "index": 0 }]]
+    },
+    "Scan 212 Regions via FastAPI": {
+      "main": [[{ "node": "Any Regions Flagged?", "type": "main", "index": 0 }]]
+    },
+    "Any Regions Flagged?": {
+      "main": [[{ "node": "Deliver Alert to Slack / WhatsApp", "type": "main", "index": 0 }], []]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "tags": [{ "name": "reflowcare" }]
+}

@@ -202,6 +202,20 @@ class CfoReceiptBody(BaseModel):
     dispatch_n8n: bool = False
 
 
+class SwapApproveBody(BaseModel):
+    iso3: str = "GBR"
+    donor: str | None = None
+    receiver: str | None = None
+    sku: str = "surgical_kit"
+    qty: int = 120
+    role: Role = "pharmacist"
+
+
+class EcoBody(BaseModel):
+    iso3: str = "GBR"
+    assumptions: dict[str, float] | None = None
+
+
 class WebhookBody(BaseModel):
     ticket_id: str
     approved: bool = True
@@ -252,8 +266,18 @@ def get_rescue(run_id: str) -> dict[str, Any]:
 
 
 @app.get("/api/overview")
-def overview() -> dict[str, Any]:
-    return engine.build_overview()
+def overview(
+    year: int = 2024,
+    quarter: int | None = None,
+    income_group: str | None = None,
+    healthcare_model: str | None = None,
+) -> dict[str, Any]:
+    return engine.build_overview(
+        year=year,
+        quarter=quarter,
+        income_group=income_group or None,
+        healthcare_model=healthcare_model or None,
+    )
 
 
 @app.get("/api/country/{iso3}")
@@ -272,6 +296,71 @@ def supply(iso3: str) -> dict[str, Any]:
         return engine.supply_board(iso3)
     except KeyError as e:
         raise HTTPException(404, str(e)) from e
+
+
+@app.post("/api/supply/approve-swap")
+def supply_approve_swap(body: SwapApproveBody) -> dict[str, Any]:
+    iso = body.iso3.upper()
+    _ensure_country(iso)
+    board = engine.supply_board(iso)
+    donor = body.donor or board["match"].get("donor")
+    receiver = body.receiver or board["match"].get("receiver")
+    fhir_preview = engine.build_fhir_supply_request(iso, donor, receiver, sku=body.sku, qty=body.qty)
+    if body.role != "pharmacist":
+        _audit(
+            "supply.swap_approve",
+            body.role,
+            {"iso3": iso, "donor": donor, "receiver": receiver, "qty": body.qty},
+            allowed=False,
+        )
+        raise HTTPException(403, "Pharmacist role required to approve inter-hospital swap")
+
+    ticket = _create_ticket(
+        workflow_id="supply_swap",
+        iso3=iso,
+        required_role="pharmacist",
+        summary=f"Approved swap {donor or '?'} → {receiver or '?'} ({body.qty} {body.sku})",
+        payload={"donor": donor, "receiver": receiver, "fhir_preview": fhir_preview},
+    )
+    ticket["status"] = "approved"
+    ticket["decided_role"] = body.role
+    ticket["decided_at"] = _now()
+    row = _audit(
+        "supply.swap_approve",
+        body.role,
+        {
+            "iso3": iso,
+            "ticket_id": ticket["ticket_id"],
+            "donor": donor,
+            "receiver": receiver,
+            "qty": body.qty,
+            "sku": body.sku,
+        },
+        allowed=True,
+    )
+    return {
+        "ok": True,
+        "ticket_id": ticket["ticket_id"],
+        "audit_hash": row["hash"],
+        "donor": donor,
+        "receiver": receiver,
+        "qty": body.qty,
+        "sku": body.sku,
+        "est_gbp_recovery": board.get("est_gbp_recovery", 0),
+        "fhir_preview": fhir_preview,
+    }
+
+
+@app.get("/api/eco")
+def eco_get(iso3: str = "GBR") -> dict[str, Any]:
+    _ensure_country(iso3)
+    return engine.build_eco_ledger(iso3)
+
+
+@app.post("/api/eco")
+def eco_post(body: EcoBody) -> dict[str, Any]:
+    _ensure_country(body.iso3)
+    return engine.build_eco_ledger(body.iso3, body.assumptions)
 
 
 @app.post("/api/simulate")
@@ -447,6 +536,7 @@ def automations_run(body: AutomationsBody) -> dict[str, Any]:
         "id": receipt_id,
         "created_at": _now(),
         "mode": "local_fallback",
+        "issued_by_role": body.role,
         "receipt_url": receipt_url,
         **metrics,
     }
@@ -543,11 +633,13 @@ def automations_run(body: AutomationsBody) -> dict[str, Any]:
         },
     ]
 
-    _audit(
+    audit_row = _audit(
         "automations.run",
         body.role,
         {"iso3": iso, "receipt_id": receipt_id, "ticket_id": ticket_id, "mode": mode},
     )
+    receipt_record["audit_hash"] = audit_row["hash"]
+    receipt_record["issued_by_role"] = body.role
     return {
         "mode": mode,
         "workflows": workflows,
@@ -720,7 +812,8 @@ def n8n_cfo_receipt(body: CfoReceiptBody) -> dict[str, Any]:
             record["mode"] = "n8n_live"
             record["markdown"] = _format_receipt_markdown(record)
     RECEIPTS[receipt_id] = record
-    _audit("receipt.issue", body.role, {"iso3": iso, "receipt_id": receipt_id, "ticket_id": body.ticket_id})
+    audit_row = _audit("receipt.issue", body.role, {"iso3": iso, "receipt_id": receipt_id, "ticket_id": body.ticket_id})
+    record["audit_hash"] = audit_row["hash"]
     return record
 
 

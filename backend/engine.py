@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 import statistics
+from functools import lru_cache
 from typing import Any
 
 from data_loader import load_assumptions, load_bundle
@@ -25,14 +26,24 @@ def _corr(xs: list[float], ys: list[float]) -> float:
     return num / (denx * deny)
 
 
-def country_year_metrics(iso3: str | None = None, year: int = 2024) -> list[dict[str, Any]]:
+def country_year_metrics(
+    iso3: str | None = None,
+    year: int = 2024,
+    quarter: int | None = None,
+) -> list[dict[str, Any]]:
     b = load_bundle()
     out = []
     for c in b["countries"]:
         if iso3 and c["iso3"] != iso3.upper():
             continue
         cid = c["country_id"]
-        rows = [r for r in b["facts"] if r["country_id"] == cid and r["year"] == year]
+        rows = [
+            r
+            for r in b["facts"]
+            if r["country_id"] == cid
+            and r["year"] == year
+            and (quarter is None or r["quarter"] == quarter)
+        ]
         if not rows:
             continue
         waits = [r["elective_wait_weeks"] for r in rows]
@@ -70,9 +81,159 @@ def _green_score(wait: float, burnout: float, los: float) -> int:
     return int(max(5, min(95, round(score))))
 
 
-def build_overview() -> dict[str, Any]:
+def _solve_linear(A: list[list[float]], b_vec: list[float]) -> list[float]:
+    n = len(b_vec)
+    aug = [row[:] + [b_vec[i]] for i, row in enumerate(A)]
+    for col in range(n):
+        piv = max(range(col, n), key=lambda r: abs(aug[r][col]))
+        aug[col], aug[piv] = aug[piv], aug[col]
+        denom = aug[col][col]
+        if abs(denom) < 1e-12:
+            continue
+        for j in range(col, n + 1):
+            aug[col][j] /= denom
+        for r in range(n):
+            if r == col:
+                continue
+            factor = aug[r][col]
+            if factor == 0:
+                continue
+            for j in range(col, n + 1):
+                aug[r][j] -= factor * aug[col][j]
+    return [aug[i][n] for i in range(n)]
+
+
+def _fit_ridge_t2(
+    samples: list[tuple[int, list[float], float]],
+    feature_specs: list[tuple[str, str]],
+    name: str,
+    target_name: str,
+    alpha: float = 1.0,
+) -> dict[str, Any]:
+    train = [(x, y) for yr, x, y in samples if yr <= 2022]
+    test = [(x, y) for yr, x, y in samples if yr >= 2023]
+    if not train or not test:
+        return {
+            "name": name,
+            "target": target_name,
+            "horizon": "t+2 quarters",
+            "r2": 0.0,
+            "mae": 0.0,
+            "n_train": len(train),
+            "n_test": len(test),
+            "features": [],
+        }
+
+    p = len(feature_specs)
+    means = [_mean([x[j] for x, _ in train]) for j in range(p)]
+    stds = []
+    for j in range(p):
+        var = _mean([(x[j] - means[j]) ** 2 for x, _ in train])
+        stds.append(math.sqrt(var) if var > 1e-12 else 1.0)
+
+    def std_x(x: list[float]) -> list[float]:
+        return [(x[j] - means[j]) / stds[j] for j in range(p)]
+
+    y_mean = _mean([y for _, y in train])
+    X_tr = [std_x(x) for x, _ in train]
+    y_tr = [y - y_mean for _, y in train]
+
+    xtx = [[0.0] * p for _ in range(p)]
+    xty = [0.0] * p
+    for row, y_val in zip(X_tr, y_tr):
+        for i in range(p):
+            xty[i] += row[i] * y_val
+            for j in range(p):
+                xtx[i][j] += row[i] * row[j]
+    for i in range(p):
+        xtx[i][i] += alpha
+
+    weights = _solve_linear(xtx, xty)
+    preds = [y_mean + sum(w * v for w, v in zip(weights, std_x(x))) for x, _ in test]
+    y_te = [y for _, y in test]
+    y_te_mean = _mean(y_te)
+    ss_res = sum((yt - yp) ** 2 for yt, yp in zip(y_te, preds))
+    ss_tot = sum((yt - y_te_mean) ** 2 for yt in y_te)
+    r2 = round(1.0 - (ss_res / ss_tot), 3) if ss_tot > 1e-12 else 0.0
+    mae = round(_mean([abs(yt - yp) for yt, yp in zip(y_te, preds)]), 3)
+
+    abs_sum = sum(abs(w) for w in weights) or 1.0
+    feats = [
+        {
+            "feature": key,
+            "label": label,
+            "weight": round(w, 3),
+            "importance_pct": round(100.0 * abs(w) / abs_sum, 1),
+        }
+        for (key, label), w in zip(feature_specs, weights)
+    ]
+    feats.sort(key=lambda f: f["importance_pct"], reverse=True)
+    return {
+        "name": name,
+        "target": target_name,
+        "horizon": "t+2 quarters",
+        "r2": r2,
+        "mae": mae,
+        "n_train": len(train),
+        "n_test": len(test),
+        "features": feats,
+    }
+
+
+@lru_cache(maxsize=1)
+def ml_forecast_metrics() -> dict[str, Any]:
     b = load_bundle()
-    countries_2024 = country_year_metrics(year=2024)
+    feature_specs = [
+        ("vacancy_rate_pct", "Vacancy rate (%)"),
+        ("burnout_index", "Burnout index"),
+        ("beds_per_1000", "Beds per 1,000"),
+        ("icu_occupancy_pct", "ICU occupancy (%)"),
+        ("international_recruit_pct", "Intl recruit (%)"),
+    ]
+    by_sys_date = {(r["system_id"], r["date_id"]): r for r in b["facts"]}
+    wait_samples: list[tuple[int, list[float], float]] = []
+    ed_samples: list[tuple[int, list[float], float]] = []
+
+    for r in b["facts"]:
+        nxt = by_sys_date.get((r["system_id"], r["date_id"] + 2))
+        if not nxt:
+            continue
+        vals = [r.get(k) for k, _ in feature_specs]
+        if any(v is None for v in vals):
+            continue
+        x = [float(v) for v in vals]
+        wait_samples.append((int(r["year"]), x, float(nxt["elective_wait_weeks"])))
+        ed_samples.append((int(r["year"]), x, float(nxt["ed_4hr_pct"])))
+
+    return {
+        "elective_wait_t2": _fit_ridge_t2(
+            wait_samples,
+            feature_specs,
+            name="Model A — Elective Wait Forecaster",
+            target_name="elective_wait_weeks",
+        ),
+        "ed_4hr_t2": _fit_ridge_t2(
+            ed_samples,
+            feature_specs,
+            name="Model B — ED 4-Hr Crash Forecaster",
+            target_name="ed_4hr_pct",
+        ),
+    }
+
+
+def build_overview(
+    year: int = 2024,
+    quarter: int | None = None,
+    income_group: str | None = None,
+    healthcare_model: str | None = None,
+) -> dict[str, Any]:
+    b = load_bundle()
+    countries_year = country_year_metrics(year=year, quarter=quarter)
+    if income_group:
+        countries_year = [c for c in countries_year if c.get("income_group") == income_group]
+    if healthcare_model:
+        countries_year = [c for c in countries_year if c.get("healthcare_model") == healthcare_model]
+
     # Vacancy→burnout on rows that have both
     pairs = [
         (r["vacancy_rate_pct"], r["burnout_index"])
@@ -81,11 +242,11 @@ def build_overview() -> dict[str, Any]:
     ]
     vac_burn_r = round(_corr([p[0] for p in pairs], [p[1] for p in pairs]), 3)
 
-    def year_wait(iso3: str, year: int) -> float | None:
-        rows = country_year_metrics(iso3, year)
-        return rows[0]["wait_weeks"] if rows else None
+    def year_snapshot(iso3: str, yr: int) -> dict[str, Any] | None:
+        rows = country_year_metrics(iso3, yr)
+        return rows[0] if rows else None
 
-    # Regional trap example UK 2023 Q1
+    # Regional trap example UK 2024
     uk = b["country_by_iso3"].get("GBR")
     trap4_detail = "UK 2024 regional wait spread"
     if uk:
@@ -105,35 +266,85 @@ def build_overview() -> dict[str, Any]:
                 f"spread {lo[0]:.1f}w–{hi[0]:.1f}w across {len(spreads)} regions."
             )
 
-    # Spend vs wait / readmission correlations (country-year 2024)
-    spends = [c["spend"] for c in countries_2024]
-    waits = [c["wait_weeks"] for c in countries_2024]
-    # readmission from raw facts 2024 country means
-    readmits = []
-    losses = []
+    # Spend vs wait / readmission correlations (selected year/filter countries)
+    readmit_by_iso: dict[str, float] = {}
+    los_by_iso: dict[str, float] = {}
     for c in b["countries"]:
-        rows = [r for r in b["facts"] if r["country_id"] == c["country_id"] and r["year"] == 2024]
-        if not rows:
-            continue
-        readmits.append(_mean([r["readmission_30d_pct"] for r in rows]))
-        losses.append(_mean([r["avg_length_of_stay_days"] for r in rows]))
+        rows = [
+            r
+            for r in b["facts"]
+            if r["country_id"] == c["country_id"]
+            and r["year"] == year
+            and (quarter is None or r["quarter"] == quarter)
+        ]
+        if rows:
+            readmit_by_iso[c["iso3"]] = _mean([r["readmission_30d_pct"] for r in rows])
+            los_by_iso[c["iso3"]] = _mean([r["avg_length_of_stay_days"] for r in rows])
+
+    spends = [c["spend"] for c in countries_year]
+    waits = [c["wait_weeks"] for c in countries_year]
+    readmits = [readmit_by_iso[c["iso3"]] for c in countries_year if c["iso3"] in readmit_by_iso]
+    losses = [los_by_iso[c["iso3"]] for c in countries_year if c["iso3"] in los_by_iso]
     spend_wait_r = round(_corr(spends, waits), 3)
-    # Align spend with readmit/los lists by iterating same countries_2024 order via iso
     spend_readmit_r = round(_corr(spends[: len(readmits)], readmits), 3) if readmits else 0.0
     spend_los_r = round(_corr(spends[: len(losses)], losses), 3) if losses else 0.0
 
+    shock_years = (2019, 2021, 2024)
+    uk_shock = {str(y): year_snapshot("GBR", y) for y in shock_years}
+    deu_shock = {str(y): year_snapshot("DEU", y) for y in shock_years}
+
+    workforce_talent = sorted(
+        [
+            {
+                "iso3": c["iso3"],
+                "name": c["name"],
+                "vacancy": c["vacancy"],
+                "burnout": c["burnout"],
+                "international_recruit_pct": c["international_recruit_pct"],
+                "ed_4hr": c["ed_4hr"],
+            }
+            for c in countries_year
+            if c.get("vacancy") is not None
+            and c.get("burnout") is not None
+            and c.get("international_recruit_pct") is not None
+        ],
+        key=lambda x: float(x["international_recruit_pct"] or 0),
+        reverse=True,
+    )
+
     return {
-        "countries": countries_2024,
+        "countries": countries_year,
         "frontier": [
             {
                 "iso3": c["iso3"],
                 "name": c["name"],
+                "income_group": c.get("income_group"),
+                "healthcare_model": c.get("healthcare_model"),
                 "x_spend": c["spend"],
                 "y_wait": c["wait_weeks"],
                 "ed_4hr": c["ed_4hr"],
+                "burnout": c.get("burnout"),
+                "vacancy": c.get("vacancy"),
+                "international_recruit_pct": c.get("international_recruit_pct"),
+                "los_days": c.get("los_days"),
+                "green": c.get("green"),
             }
-            for c in countries_2024
+            for c in countries_year
         ],
+        "filters": {
+            "years": sorted({int(d["year"]) for d in b["dates"]}),
+            "quarters": [1, 2, 3, 4],
+            "income_groups": sorted({str(c["income_group"]) for c in b["countries"] if c.get("income_group")}),
+            "healthcare_models": sorted(
+                {str(c["healthcare_model"]) for c in b["countries"] if c.get("healthcare_model")}
+            ),
+            "applied": {
+                "year": year,
+                "quarter": quarter,
+                "income_group": income_group,
+                "healthcare_model": healthcare_model,
+            },
+        },
         "vacancy_burnout_r": vac_burn_r,
         "spend_wait_r": spend_wait_r,
         "traps": [
@@ -169,16 +380,27 @@ def build_overview() -> dict[str, Any]:
             },
         ],
         "shock": {
-            "uk": {
-                "2019": year_wait("GBR", 2019),
-                "2021": year_wait("GBR", 2021),
-                "2024": year_wait("GBR", 2024),
-            },
-            "deu": {
-                "2019": year_wait("DEU", 2019),
-                "2021": year_wait("DEU", 2021),
-                "2024": year_wait("DEU", 2024),
-            },
+            "uk": {k: (v["wait_weeks"] if v else None) for k, v in uk_shock.items()},
+            "deu": {k: (v["wait_weeks"] if v else None) for k, v in deu_shock.items()},
+        },
+        "shock_comparison": [
+            {
+                "year": str(y),
+                "uk_wait": uk_shock[str(y)]["wait_weeks"] if uk_shock[str(y)] else None,
+                "deu_wait": deu_shock[str(y)]["wait_weeks"] if deu_shock[str(y)] else None,
+                "uk_ed_4hr": uk_shock[str(y)]["ed_4hr"] if uk_shock[str(y)] else None,
+                "deu_ed_4hr": deu_shock[str(y)]["ed_4hr"] if deu_shock[str(y)] else None,
+                "uk_burnout": uk_shock[str(y)]["burnout"] if uk_shock[str(y)] else None,
+                "deu_burnout": deu_shock[str(y)]["burnout"] if deu_shock[str(y)] else None,
+            }
+            for y in shock_years
+        ],
+        "workforce_talent": workforce_talent,
+        "ml_models": ml_forecast_metrics(),
+        "who_2030_shortfall": {
+            "millions": 11,
+            "year": 2030,
+            "note": "WHO projects ~11M global health-worker shortfall by 2030 — intensifying international recruitment pressure.",
         },
         "sources": {"l1": "synthetic", "l2": "cited snapshots"},
     }
@@ -221,11 +443,13 @@ def build_country(iso3: str) -> dict[str, Any]:
         rows = [r for r in b["facts"] if r["country_id"] == cid and r["date_id"] == did]
         if not rows:
             continue
+        burns = [r["burnout_index"] for r in rows if r["burnout_index"] is not None]
         quarters.append(
             {
                 "year_quarter": d["year_quarter"],
                 "elective_wait_weeks": round(_mean([r["elective_wait_weeks"] for r in rows]), 2),
                 "ed_4hr_pct": round(_mean([r["ed_4hr_pct"] for r in rows]), 2),
+                "burnout_index": round(_mean(burns), 2) if burns else None,
             }
         )
 
@@ -237,10 +461,17 @@ def build_country(iso3: str) -> dict[str, Any]:
         "burnout": None,
     }
 
+    peer_isos = []
+    for code in ("NZL", "FIN", "DEU", "USA", iso3.upper()):
+        if code not in peer_isos:
+            peer_isos.append(code)
+    peers = [row[0] for code in peer_isos if (row := country_year_metrics(code, 2024))]
+
     out: dict[str, Any] = {
         "country": country_out,
         "regions": regions,
         "quarters": quarters[-16:],
+        "peers": peers,
         "international_recruit_pct": country_out.get("international_recruit_pct"),
     }
     if iso3.upper() == "GBR":
@@ -285,15 +516,41 @@ def simulate(
     liters = int(bed_days * float(a["liters_per_bed_day"]))
     waste = round(bed_days * float(a["waste_kg_per_bed_day"]), 1)
     national = detail["country"].get("wait_weeks") or high
+    mean_wait = _mean(waits)
+    burnout_delta = round(-vacancy_reduction_pct * 1.15, 2)
+    regional_spread = []
+    for r in regions:
+        w = r["elective_wait_weeks"]
+        if w >= mean_wait:
+            ratio = (w - mean_wait) / max(high - mean_wait, 0.5)
+            after_w = round(max(4.0, w - wait_cut * max(0.35, ratio)), 2)
+        else:
+            ratio = (mean_wait - w) / max(mean_wait - low, 0.5)
+            after_w = round(w + wait_cut * 0.2 * max(0.15, ratio), 2)
+        b_burn = r.get("burnout_index")
+        regional_spread.append(
+            {
+                "system_code": r["system_code"],
+                "name": r["name"],
+                "before_wait": round(w, 2),
+                "after_wait": after_w,
+                "before_burnout": b_burn,
+                "after_burnout": round(max(35.0, b_burn + burnout_delta), 2) if b_burn is not None else None,
+            }
+        )
     return {
         "iso3": iso3.upper(),
+        "current_wait_high": round(high, 2),
+        "current_wait_low": round(low, 2),
+        "current_national_wait": round(national, 2),
         "new_wait_high": round(high - wait_cut, 2),
         "new_wait_low": round(low + wait_cut * 0.2, 2),
         "new_national_wait": round(max(4.0, national - wait_cut * 0.55), 2),
         "weeks_cut": round(wait_cut * 0.55, 2),
         "beds_freed": beds,
-        "burnout_delta": round(-vacancy_reduction_pct * 1.15, 2),
+        "burnout_delta": burnout_delta,
         "gbp_saved": gbp,
+        "regional_spread": regional_spread,
         "eco": {"kwh": kwh, "liters": liters, "waste_kg": waste},
         "assumptions": {
             "bed_day_gbp": a["bed_day_gbp"],
@@ -395,13 +652,130 @@ def supply_board(iso3: str) -> dict[str, Any]:
         donors = [max(pools, key=lambda p: p["wait_weeks"])]
     if not receivers and pools:
         receivers = [min(pools, key=lambda p: p["wait_weeks"])]
+
+    donor_code = donors[0]["system_code"] if donors else None
+    receiver_code = receivers[0]["system_code"] if receivers else None
+    a = load_assumptions()
+    avg_burnout = _mean([r["burnout_index"] for r in regions if r.get("burnout_index") is not None]) or 64.0
+    avg_vac = _mean([r["vacancy_rate_pct"] for r in regions if r.get("vacancy_rate_pct") is not None]) or 7.5
+    surplus_count = sum(1 for p in pools if p["status"] == "surplus")
+    shortage_count = sum(1 for p in pools if p["status"] == "shortage")
+    hospitals = sum(r["hospitals_count"] for r in regions) or len(regions) * 3
+    kit_val = float(a["kit_value"])
+    surgical_units = max(40, int(surplus_count * 45 + hospitals * 1.2))
+    pharma_units = max(25, int(len(regions) * 18 + avg_burnout * 0.5))
+    ed_units = max(30, int(shortage_count * 40 + hospitals * 1.1))
+    ppe_units = max(60, int(surplus_count * 65 + hospitals * 1.5))
+
+    clinical_pools = [
+        {
+            "id": "elective_surgical_kits",
+            "name": "Elective Surgical Procedure Kits",
+            "status": "surplus" if surplus_count else "balanced",
+            "risk": "Expiry <60d" if surplus_count else "Watch",
+            "units_at_risk": surgical_units,
+            "est_gbp_value": int(surgical_units * kit_val * 0.45),
+            "driver": f"Burnout {avg_burnout:.1f} & {avg_vac:.1f}% vacancy slowing theatre throughput",
+        },
+        {
+            "id": "acute_ward_pharma",
+            "name": "Acute Ward Pharmaceuticals & IV Antibiotics",
+            "status": "surplus" if avg_burnout >= 65 else "balanced",
+            "risk": "Expiry <60d" if avg_burnout >= 65 else "Watch",
+            "units_at_risk": pharma_units,
+            "est_gbp_value": int(pharma_units * 145),
+            "driver": "NPA wastage scaling across slowed acute wards",
+        },
+        {
+            "id": "ed_trauma_consumables",
+            "name": "ED Trauma & Triage Consumables",
+            "status": "shortage" if shortage_count else "balanced",
+            "risk": "Surge demand" if shortage_count else "Within buffer",
+            "units_at_risk": ed_units,
+            "est_gbp_value": int(ed_units * 95),
+            "driver": f"{shortage_count} fast-wait / high-ED-load systems drawing below safety buffer",
+        },
+        {
+            "id": "sterile_ppe_dressings",
+            "name": "Sterile PPE & Wound Dressings",
+            "status": "surplus" if surplus_count >= 2 else "balanced",
+            "risk": "Expiry <45d" if surplus_count >= 2 else "Watch",
+            "units_at_risk": ppe_units,
+            "est_gbp_value": int(ppe_units * 42),
+            "driver": "Fixed-schedule orders outpacing regional discharge velocity",
+        },
+    ]
+
+    est_gbp_recovery = int(120 * kit_val * 0.45)
+    est_co2e_saved_t = round((120 * 0.85 * 2.8) / 1000, 2)
+
     return {
         "iso3": iso3.upper(),
+        "country_name": detail["country"]["name"],
         "pools": pools,
+        "clinical_pools": clinical_pools,
         "match": {
-            "donor": donors[0]["system_code"] if donors else None,
-            "receiver": receivers[0]["system_code"] if receivers else None,
+            "donor": donor_code,
+            "donor_name": donors[0]["name"] if donors else None,
+            "receiver": receiver_code,
+            "receiver_name": receivers[0]["name"] if receivers else None,
         },
+        "est_gbp_recovery": est_gbp_recovery,
+        "est_co2e_saved_t": est_co2e_saved_t,
+        "fhir_preview": build_fhir_supply_request(iso3, donor_code, receiver_code, sku="surgical_kit", qty=120),
+    }
+
+
+def build_eco_ledger(
+    iso3: str = "GBR",
+    assumptions: dict[str, float] | None = None,
+) -> dict[str, Any]:
+    a = {**load_assumptions(), **(assumptions or {})}
+    selected = rescue_metrics(iso3, a)
+    countries = country_year_metrics(year=2024)
+    rankings = []
+    total_kwh = 0
+    total_liters = 0
+    total_waste_kg = 0.0
+    total_co2e_t = 0.0
+
+    for c in countries:
+        rm = rescue_metrics(c["iso3"], a)
+        total_kwh += int(rm["kwh"])
+        total_liters += int(rm["liters"])
+        total_waste_kg += float(rm["waste_kg"])
+        total_co2e_t += float(rm["co2e_tonnes"])
+        rankings.append(
+            {
+                "iso3": c["iso3"],
+                "name": c["name"],
+                "green_care_score": rm["grades"]["green_care"],
+                "kwh": rm["kwh"],
+                "liters": rm["liters"],
+                "waste_kg": rm["waste_kg"],
+                "co2e_tonnes": rm["co2e_tonnes"],
+                "gbp_rescued": rm["gbp_rescued"],
+            }
+        )
+
+    rankings.sort(key=lambda r: (r["green_care_score"], -r["waste_kg"]), reverse=True)
+    return {
+        "iso3": iso3.upper(),
+        "selected": selected,
+        "totals": {
+            "countries": len(rankings),
+            "total_mwh": round(total_kwh / 1000.0, 2),
+            "total_million_liters": round(total_liters / 1_000_000.0, 3),
+            "total_waste_tonnes": round(total_waste_kg / 1000.0, 2),
+            "total_co2e_tonnes": round(total_co2e_t, 2),
+        },
+        "rankings": rankings,
+        "overflow_assumption": {
+            "min_multiplier": 3,
+            "max_multiplier": 4,
+            "label": "Emergency overflow uses ~3×–4× planned-care electricity, water, and clinical waste (L2 modeling assumption).",
+        },
+        "assumptions": selected["assumptions"],
     }
 
 

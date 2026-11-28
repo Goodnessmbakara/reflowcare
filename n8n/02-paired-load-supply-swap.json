@@ -1,0 +1,72 @@
+{
+  "name": "ReflowCare 02 — Paired Load + Supply Swap Dispatch",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "reflowcare-paired-swap",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "swap-webhook",
+      "name": "Paired Swap Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.REFLOWCARE_API_URL}}/api/n8n/paired-swap",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"iso3\": $json.iso3 || \"GBR\", \"rebalance_pct\": $json.rebalance_pct || 25, \"los_target_days\": 5.5, \"vacancy_reduction_pct\": 2.0, \"role\": \"ward_ops\", \"dispatch_n8n\": false}"
+      },
+      "id": "swap-compute",
+      "name": "Compute Net-£ & Net-CO2e Swap",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [470, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.REFLOWCARE_SLACK_WEBHOOK_URL}}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"text\": $json.whatsapp_text + \" | Approve: \" + $json.approval_links.approve_url}"
+      },
+      "id": "swap-notify",
+      "name": "Send Interactive Approval (WhatsApp/Slack)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [740, 300]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{$json.approval_links.approve_url}}",
+        "options": {}
+      },
+      "id": "swap-callback",
+      "name": "Signed Approval Callback (Ward Ops)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [990, 300]
+    }
+  ],
+  "connections": {
+    "Paired Swap Webhook": {
+      "main": [[{ "node": "Compute Net-£ & Net-CO2e Swap", "type": "main", "index": 0 }]]
+    },
+    "Compute Net-£ & Net-CO2e Swap": {
+      "main": [[{ "node": "Send Interactive Approval (WhatsApp/Slack)", "type": "main", "index": 0 }]]
+    },
+    "Send Interactive Approval (WhatsApp/Slack)": {
+      "main": [[{ "node": "Signed Approval Callback (Ward Ops)", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "tags": [{ "name": "reflowcare" }]
+}

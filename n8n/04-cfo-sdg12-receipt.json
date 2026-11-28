@@ -1,0 +1,57 @@
+{
+  "name": "ReflowCare 04 — CFO & SDG 12 Receipt Generator",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "reflowcare-cfo-receipt",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "cfo-webhook",
+      "name": "CFO Receipt Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.REFLOWCARE_API_URL}}/api/n8n/cfo-receipt",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"iso3\": $json.iso3 || \"GBR\", \"role\": \"cfo\", \"ticket_id\": $json.ticket_id || null, \"dispatch_n8n\": false}"
+      },
+      "id": "cfo-issue",
+      "name": "Issue CFO & SDG 12 Certificate",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.REFLOWCARE_SLACK_WEBHOOK_URL}}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"text\": \"ReflowCare CFO & SDG 12 Receipt \" + $json.id + \" (\" + $json.iso3 + \"): £\" + $json.gbp_rescued + \" saved · \" + $json.co2e_tonnes + \" t CO2e cut · \" + $json.receipt_url}"
+      },
+      "id": "cfo-deliver",
+      "name": "Send Certificate Link (Email/Slack)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [760, 300]
+    }
+  ],
+  "connections": {
+    "CFO Receipt Webhook": {
+      "main": [[{ "node": "Issue CFO & SDG 12 Certificate", "type": "main", "index": 0 }]]
+    },
+    "Issue CFO & SDG 12 Certificate": {
+      "main": [[{ "node": "Send Certificate Link (Email/Slack)", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "tags": [{ "name": "reflowcare" }]
+}
