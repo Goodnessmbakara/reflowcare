@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { useRole } from "@/lib/role-context";
 import { ROLE_LABELS } from "@/lib/types";
-import { SourceBadge } from "@/components/SourceBadge";
+import { DataLegend, GhostButton, Metric, PageHero, PrimaryButton } from "@/components/ui";
 
 export default function ReceiptPage() {
   const { id } = useParams<{ id: string }>();
@@ -56,90 +56,77 @@ export default function ReceiptPage() {
   if (!data) return <p className="text-sm text-slate-500">Loading receipt…</p>;
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-            CFO &amp; SDG 12 certificate
-          </p>
-          <h1 className="text-2xl font-semibold text-reflow-teal-deep">
-            {String(data.country_name)}
-          </h1>
-          <p className="text-xs text-slate-500">Receipt {id}</p>
-        </div>
-        <div className="flex w-full flex-wrap gap-2 sm:w-auto">
-          <button
-            type="button"
-            onClick={downloadMd}
-            className="min-h-[40px] flex-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-reflow-teal-deep hover:bg-mist sm:flex-none"
-          >
-            Markdown
-          </button>
-          <button
-            type="button"
-            onClick={downloadJson}
-            className="min-h-[40px] flex-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-reflow-teal-deep hover:bg-mist sm:flex-none"
-          >
-            JSON
-          </button>
-          <button
-            type="button"
-            onClick={printCert}
-            className="min-h-[40px] flex-1 rounded-lg bg-reflow-teal px-3 py-1.5 text-xs font-semibold text-white hover:bg-reflow-teal-deep sm:flex-none"
-          >
-            Print (CFO)
-          </button>
-        </div>
-      </div>
+    <div className="mx-auto max-w-3xl space-y-14">
+      <PageHero
+        label="CFO and SDG 12 certificate"
+        title={String(data.country_name)}
+        description={`Receipt ${id}`}
+        actions={
+          <>
+            <GhostButton type="button" onClick={downloadMd}>
+              Markdown
+            </GhostButton>
+            <GhostButton type="button" onClick={downloadJson}>
+              JSON
+            </GhostButton>
+            <PrimaryButton type="button" onClick={printCert}>
+              Print (CFO)
+            </PrimaryButton>
+          </>
+        }
+      />
 
       {role !== "cfo" && (
-        <div className="rounded-lg border border-slate-200 bg-mist px-4 py-2.5 text-xs text-slate-600">
-          Viewing in <strong>{ROLE_LABELS[role]}</strong> mode. Switch to{" "}
-          <strong>CFO</strong> in the top bar to export or print this certificate.
-        </div>
+        <p className="text-[17px] leading-relaxed text-slate-500">
+          Viewing in <span className="font-medium text-reflow-teal-deep">{ROLE_LABELS[role]}</span>{" "}
+          mode. Switch to CFO in the top bar to export or print this certificate.
+        </p>
       )}
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Cell label="Weeks cut" value={String(data.weeks_cut)} />
-        <Cell label="Beds" value={String(data.beds_unlocked)} />
-        <Cell label="£ rescued" value={`£${Number(data.gbp_rescued).toLocaleString()}`} />
-        <Cell label="Kits" value={String(data.kits_rescued)} />
-        <Cell label="kWh" value={Number(data.kwh).toLocaleString()} />
-        <Cell label="Liters" value={Number(data.liters).toLocaleString()} />
-        <Cell label="Waste kg" value={String(data.waste_kg)} />
-        <Cell label="CO₂e t" value={String(data.co2e_tonnes)} />
+      <div className="grid gap-10 sm:grid-cols-2">
+        <Metric label="Weeks cut" value={String(data.weeks_cut)} size="sm" />
+        <Metric label="Beds unlocked" value={String(data.beds_unlocked)} size="sm" />
+        <Metric
+          label="£ rescued"
+          value={`£${Number(data.gbp_rescued).toLocaleString()}`}
+          size="sm"
+        />
+        <Metric label="Kits rescued" value={String(data.kits_rescued)} size="sm" />
+        <Metric label="Electricity" value={Number(data.kwh).toLocaleString()} tone="eco" size="sm" />
+        <Metric label="Water" value={Number(data.liters).toLocaleString()} tone="eco" size="sm" />
+        <Metric label="Waste diverted" value={`${data.waste_kg} kg`} tone="eco" size="sm" />
+        <Metric label="Carbon" value={`${data.co2e_tonnes} t CO₂e`} tone="eco" size="sm" />
       </div>
 
-      <div className="rounded-lg border border-slate-200 bg-white p-4 text-xs text-slate-600">
-        <p className="font-semibold text-reflow-teal-deep">Certificate provenance</p>
-        <div className="mt-2 grid gap-1 sm:grid-cols-2">
-          <p>Issued at: {String(data.created_at || "—")}</p>
-          <p>Delivery mode: {String(data.mode || "local_fallback")}</p>
-          <p>Issued by role: {String(data.issued_by_role || "cfo")}</p>
-          <p className="truncate">
-            Audit hash:{" "}
-            <code>{data.audit_hash ? String(data.audit_hash).slice(0, 18) + "…" : "pending"}</code>
-          </p>
-        </div>
-      </div>
+      <section className="border-t border-[var(--hairline)] pt-10">
+        <p className="section-label">Certificate provenance</p>
+        <dl className="mt-6 space-y-4 text-[17px]">
+          <div className="flex justify-between gap-4 border-b border-[var(--hairline)] pb-3">
+            <dt className="text-slate-500">Issued at</dt>
+            <dd className="font-medium text-reflow-teal-deep">{String(data.created_at || "—")}</dd>
+          </div>
+          <div className="flex justify-between gap-4 border-b border-[var(--hairline)] pb-3">
+            <dt className="text-slate-500">Delivery mode</dt>
+            <dd className="font-medium text-reflow-teal-deep">{String(data.mode || "local_fallback")}</dd>
+          </div>
+          <div className="flex justify-between gap-4 border-b border-[var(--hairline)] pb-3">
+            <dt className="text-slate-500">Issued by role</dt>
+            <dd className="font-medium text-reflow-teal-deep">{String(data.issued_by_role || "cfo")}</dd>
+          </div>
+          <div className="flex justify-between gap-4 border-b border-[var(--hairline)] pb-3">
+            <dt className="text-slate-500">Audit hash</dt>
+            <dd className="truncate font-mono text-sm text-reflow-teal-deep">
+              {data.audit_hash ? String(data.audit_hash).slice(0, 18) + "…" : "pending"}
+            </dd>
+          </div>
+        </dl>
+      </section>
 
-      <div className="flex gap-2">
-        <SourceBadge layer="L1" />
-        <SourceBadge layer="L2" />
-      </div>
+      <DataLegend />
 
-      <Link href="/app/autopilot" className="text-sm font-semibold text-reflow-teal hover:underline">
+      <Link href="/app/autopilot" className="text-[15px] font-semibold text-reflow-teal hover:opacity-80">
         ← Back to autopilot
       </Link>
-    </div>
-  );
-}
-
-function Cell({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-lg border border-slate-200 bg-white p-3">
-      <p className="text-[10px] uppercase text-slate-500">{label}</p>
-      <p className="metric-num break-words text-base text-reflow-teal sm:text-lg">{value}</p>
     </div>
   );
 }

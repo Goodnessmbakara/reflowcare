@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import {
   Bar,
@@ -13,7 +12,7 @@ import {
 } from "recharts";
 import { api } from "@/lib/api";
 import { useAssumptions } from "@/lib/assumptions-context";
-import { SourceBadge } from "@/components/SourceBadge";
+import { DataLegend, GhostButton, ListRow, Metric, PageHero } from "@/components/ui";
 
 type CountryOpt = { iso3: string; name: string };
 
@@ -83,20 +82,18 @@ export default function EcoPage() {
   }, [iso3, assumptions]);
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold text-reflow-teal-deep">Environmental ledger</h1>
-          <p className="text-sm text-slate-500">
-            SDG 12 Green Care — live bed-days &amp; rescued kits converted via CFO assumptions across all 32 countries.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
+    <div className="space-y-16">
+      <div className="flex flex-wrap items-end justify-between gap-6">
+        <PageHero
+          title="Environmental ledger"
+          description="SDG 12 Green Care — live bed-days and rescued kits converted via CFO assumptions across all 32 countries."
+        />
+        <div className="flex flex-wrap items-center gap-3">
           <select
             aria-label="Select country for eco ledger"
             value={iso3}
             onChange={(e) => setIso3(e.target.value)}
-            className="min-h-[40px] rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-reflow-teal-deep"
+            className="min-h-[44px] rounded-xl border border-[var(--hairline)] bg-white px-3 py-2 text-[15px] font-medium text-reflow-teal-deep"
           >
             {countries.map((c) => (
               <option key={c.iso3} value={c.iso3}>
@@ -104,139 +101,104 @@ export default function EcoPage() {
               </option>
             ))}
           </select>
-          <button
-            type="button"
-            onClick={() => setOpen(true)}
-            className="inline-flex min-h-[40px] items-center rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-reflow-teal hover:bg-mist"
-          >
+          <GhostButton type="button" onClick={() => setOpen(true)}>
             Edit assumptions
-          </button>
+          </GhostButton>
         </div>
       </div>
 
       {error && <p className="text-sm text-health-red">{error}</p>}
-      {!data && !error && <p className="text-sm text-slate-500">Calculating SDG 12 ledger…</p>}
+      {!data && !error && <p className="text-[17px] text-slate-500">Calculating SDG 12 ledger…</p>}
 
       {data && (
         <>
-          <div className="grid gap-4 lg:grid-cols-12">
-            <div className="rounded-lg border border-eco-teal/30 bg-white p-6 text-center lg:col-span-4">
-              <div className="flex items-center justify-center gap-2">
-                <p className="text-xs font-semibold uppercase tracking-wide text-eco-teal">
-                  Green Care score ({data.selected.country_name})
-                </p>
-                <SourceBadge layer="L1" />
-              </div>
-              <p className="metric-num mt-2 text-5xl text-reflow-teal">
-                {data.selected.grades.green_care}
-              </p>
-              <p className="mt-1 text-xs text-slate-500">0–100 normalized efficiency</p>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3 lg:col-span-8">
-              <Meter label="Electricity saved" value={`${data.selected.kwh.toLocaleString()} kWh`} />
-              <Meter label="Water saved" value={`${data.selected.liters.toLocaleString()} L`} />
-              <Meter label="Clinical waste cut" value={`${data.selected.waste_kg} kg`} />
-              <Meter label="Carbon cut" value={`${data.selected.co2e_tonnes} t CO₂e`} />
+          <div className="border-t border-[var(--hairline)] pt-14">
+            <Metric
+              label={`Green Care score (${data.selected.country_name})`}
+              value={data.selected.grades.green_care}
+              hint="0–100 normalized efficiency"
+              size="lg"
+            />
+            <div className="mt-12 grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
+              <Metric
+                label="Electricity saved"
+                value={`${data.selected.kwh.toLocaleString()} kWh`}
+                tone="eco"
+                size="sm"
+              />
+              <Metric
+                label="Water saved"
+                value={`${data.selected.liters.toLocaleString()} L`}
+                tone="eco"
+                size="sm"
+              />
+              <Metric label="Clinical waste cut" value={`${data.selected.waste_kg} kg`} tone="eco" size="sm" />
+              <Metric label="Carbon cut" value={`${data.selected.co2e_tonnes} t CO₂e`} tone="eco" size="sm" />
             </div>
           </div>
 
-          <section className="rounded-lg border border-slate-200 bg-white p-4">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-sm font-semibold text-reflow-teal">
-                32-country aggregate rescue potential ({data.totals.countries} health systems)
-              </h2>
-              <SourceBadge layer="L2" />
+          <section className="border-t border-[var(--hairline)] pt-14">
+            <p className="section-label">Global aggregate</p>
+            <h2 className="mt-2 font-display text-2xl font-semibold tracking-[-0.02em] text-reflow-teal-deep sm:text-3xl">
+              {data.totals.countries} health systems
+            </h2>
+            <div className="mt-10 grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
+              <Metric label="Total electricity" value={`${data.totals.total_mwh} MWh`} tone="eco" size="sm" />
+              <Metric label="Total water" value={`${data.totals.total_million_liters} M L`} tone="eco" size="sm" />
+              <Metric label="Waste diverted" value={`${data.totals.total_waste_tonnes} t`} tone="eco" size="sm" />
+              <Metric
+                label="Total carbon cut"
+                value={`${data.totals.total_co2e_tonnes} t CO₂e`}
+                tone="eco"
+                size="sm"
+              />
             </div>
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-              <Meter label="Total electricity" value={`${data.totals.total_mwh} MWh`} />
-              <Meter label="Total water" value={`${data.totals.total_million_liters} M L`} />
-              <Meter label="Waste diverted" value={`${data.totals.total_waste_tonnes} t`} />
-              <Meter label="Total carbon cut" value={`${data.totals.total_co2e_tonnes} t CO₂e`} />
-            </div>
-            <div className="mt-3 flex flex-wrap items-center gap-2 rounded-md bg-mist px-3 py-2 text-xs text-slate-600">
-              <SourceBadge layer="L2" />
-              <span>{data.overflow_assumption.label}</span>
-            </div>
+            <p className="mt-8 text-[17px] text-slate-500">{data.overflow_assumption.label}</p>
           </section>
 
-          <section className="rounded-lg border border-slate-200 bg-white p-4">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-sm font-semibold text-reflow-teal">
-                Top 10 SDG 12 Green Care rankings
-              </h2>
-              <SourceBadge layer="L1" />
-            </div>
-            <div className="h-56 w-full">
-              <ResponsiveContainer>
+          <section className="border-t border-[var(--hairline)] pt-14">
+            <p className="section-label">Rankings</p>
+            <h2 className="mt-2 font-display text-2xl font-semibold tracking-[-0.02em] text-reflow-teal-deep sm:text-3xl">
+              Top 10 Green Care scores
+            </h2>
+            <div className="mt-8 h-56 w-full min-w-0 sm:h-64">
+              <ResponsiveContainer width="100%" height="100%" minWidth={0}>
                 <BarChart
                   data={data.rankings.slice(0, 10)}
                   margin={{ top: 8, right: 12, bottom: 4, left: 0 }}
                 >
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                  <XAxis dataKey="iso3" tick={{ fontSize: 11 }} />
-                  <YAxis width={34} domain={[0, 100]} tick={{ fontSize: 11 }} />
+                  <CartesianGrid stroke="#f1f5f9" vertical={false} />
+                  <XAxis dataKey="iso3" tick={{ fontSize: 11, fill: "#94a3b8" }} />
+                  <YAxis width={34} domain={[0, 100]} tick={{ fontSize: 11, fill: "#94a3b8" }} />
                   <Tooltip />
-                  <Bar
-                    dataKey="green_care_score"
-                    name="Green Care score"
-                    fill="#0f8a7a"
-                    radius={[4, 4, 0, 0]}
-                  />
+                  <Bar dataKey="green_care_score" name="Green Care score" fill="#004058" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
+            <DataLegend className="mt-8" />
           </section>
 
-          <section className="rounded-lg border border-slate-200 bg-white p-4">
-            <h2 className="mb-3 text-sm font-semibold text-reflow-teal">
-              All {data.rankings.length} countries — Green Care leaderboard
+          <section className="border-t border-[var(--hairline)] pt-14">
+            <p className="section-label">Leaderboard</p>
+            <h2 className="mt-2 font-display text-2xl font-semibold tracking-[-0.02em] text-reflow-teal-deep sm:text-3xl">
+              All {data.rankings.length} countries
             </h2>
-            <div className="max-h-72 overflow-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="sticky top-0 bg-mist uppercase text-slate-500">
-                  <tr>
-                    <th className="px-3 py-2">#</th>
-                    <th className="px-3 py-2">Country</th>
-                    <th className="px-3 py-2">Score</th>
-                    <th className="px-3 py-2">MWh</th>
-                    <th className="px-3 py-2">Waste (kg)</th>
-                    <th className="px-3 py-2">CO₂e (t)</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.rankings.map((r, i) => (
-                    <tr key={r.iso3} className="border-t border-slate-100">
-                      <td className="metric-num px-3 py-2 text-slate-400">{i + 1}</td>
-                      <td className="px-3 py-2 font-medium">
-                        <Link
-                          href={`/app/country/${r.iso3}`}
-                          className="text-reflow-teal-deep hover:underline"
-                        >
-                          {r.name} ({r.iso3})
-                        </Link>
-                      </td>
-                      <td className="metric-num px-3 py-2 text-eco-teal">{r.green_care_score}</td>
-                      <td className="metric-num px-3 py-2">{(r.kwh / 1000).toFixed(1)}</td>
-                      <td className="metric-num px-3 py-2">{r.waste_kg}</td>
-                      <td className="metric-num px-3 py-2">{r.co2e_tonnes}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <div className="mt-8 max-h-96 divide-y divide-[var(--hairline)] overflow-auto border-y border-[var(--hairline)]">
+              {data.rankings.map((r, i) => (
+                <ListRow
+                  key={r.iso3}
+                  href={`/app/country/${r.iso3}`}
+                  title={`${i + 1}. ${r.name} (${r.iso3})`}
+                  description={`${(r.kwh / 1000).toFixed(1)} MWh · ${r.waste_kg} kg waste · ${r.co2e_tonnes} t CO₂e`}
+                  meta={
+                    <span className="metric-num text-sm text-eco-teal">{r.green_care_score}</span>
+                  }
+                />
+              ))}
             </div>
           </section>
         </>
       )}
-    </div>
-  );
-}
-
-function Meter({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-lg border border-slate-200 bg-white p-4">
-      <p className="text-[10px] uppercase tracking-wide text-slate-500">{label}</p>
-      <p className="metric-num mt-1 text-lg text-eco-teal">{value}</p>
     </div>
   );
 }

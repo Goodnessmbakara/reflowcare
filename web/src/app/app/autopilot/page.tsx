@@ -6,7 +6,13 @@ import { api } from "@/lib/api";
 import { useAssumptions } from "@/lib/assumptions-context";
 import { useRole } from "@/lib/role-context";
 import { ROLE_LABELS, type Role } from "@/lib/types";
-import { SourceBadge } from "@/components/SourceBadge";
+import {
+  DataLegend,
+  GhostButton,
+  ListRow,
+  PageHero,
+  PrimaryButton,
+} from "@/components/ui";
 
 type CountryOpt = { iso3: string; name: string };
 
@@ -184,21 +190,21 @@ export default function AutopilotPage() {
     await refreshAudit();
   }
 
+  const deliveryMode = mode || n8nStatus?.mode || "local_fallback";
+
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold text-reflow-teal-deep">Autopilot</h1>
-          <p className="text-sm text-slate-500">
-            Four live workflows · n8n dual-mode fallback · role-locked approvals.
-          </p>
-        </div>
-        <div className="flex w-full gap-2 sm:w-auto">
+    <div className="space-y-16">
+      <div className="flex flex-wrap items-end justify-between gap-6">
+        <PageHero
+          title="Autopilot"
+          description="Four live workflows · n8n dual-mode fallback · role-locked approvals."
+        />
+        <div className="flex w-full flex-wrap gap-3 sm:w-auto">
           <select
             aria-label="Select country for autopilot"
             value={iso3}
             onChange={(e) => setIso3(e.target.value)}
-            className="min-h-[44px] rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-reflow-teal-deep"
+            className="min-h-[44px] flex-1 rounded-xl border border-[var(--hairline)] bg-white px-3 py-2 text-[15px] font-medium text-reflow-teal-deep sm:flex-none"
           >
             {countries.map((c) => (
               <option key={c.iso3} value={c.iso3}>
@@ -206,181 +212,143 @@ export default function AutopilotPage() {
               </option>
             ))}
           </select>
-          <button
-            type="button"
-            onClick={runAll}
-            className="min-h-[44px] flex-1 rounded-lg bg-reflow-teal px-4 py-2 text-sm font-semibold text-white hover:bg-reflow-teal-deep sm:flex-none"
-          >
+          <PrimaryButton type="button" onClick={runAll} className="flex-1 sm:flex-none">
             Run all 4
-          </button>
+          </PrimaryButton>
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-4 py-3 text-xs">
-        <div className="flex flex-wrap items-center gap-2">
-          <SourceBadge layer="L1" />
-          <span className="font-semibold text-reflow-teal-deep">
-            Delivery mode: {mode || n8nStatus?.mode || "local_fallback"}
-          </span>
-          {n8nStatus && (
-            <span className="text-slate-500">
-              · {n8nStatus.configured_count}/{n8nStatus.total_workflows} n8n webhooks configured ·{" "}
-              {n8nStatus.tickets_pending} pending tickets
-            </span>
-          )}
-        </div>
-        <span className="text-[11px] text-slate-500">
-          Active role: <strong>{ROLE_LABELS[role]}</strong>
-        </span>
-      </div>
+      <p className="text-[17px] text-slate-500">
+        Delivery mode <span className="font-medium text-reflow-teal-deep">{deliveryMode}</span>
+        {n8nStatus && (
+          <>
+            {" "}
+            · {n8nStatus.configured_count}/{n8nStatus.total_workflows} n8n webhooks ·{" "}
+            {n8nStatus.tickets_pending} pending tickets
+          </>
+        )}{" "}
+        · Active role <span className="font-medium text-reflow-teal-deep">{ROLE_LABELS[role]}</span>
+      </p>
 
       {singleNotice && (
-        <div className="rounded-lg border border-eco-teal/30 bg-eco-teal/5 px-4 py-2.5 text-xs text-reflow-teal-deep">
-          {singleNotice}
-        </div>
+        <p className="border-l-2 border-eco-teal pl-4 text-[17px] text-reflow-teal-deep">{singleNotice}</p>
       )}
       {error && <p className="text-sm text-health-red">{error}</p>}
 
-      {/* Individual workflow triggers */}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="flex flex-col justify-between rounded-lg border border-slate-200 bg-white p-4">
-          <div>
-            <p className="text-[11px] font-semibold uppercase text-slate-400">01 · Watchdog</p>
-            <p className="mt-1 text-sm font-semibold text-reflow-teal-deep">Burnout Watchdog</p>
-            <p className="mt-1 text-xs text-slate-600">
-              Scan {iso3} regions for 2-quarter burnout &gt;68 or ED &lt;70%.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={runWatchdog}
-            className="mt-3 min-h-[36px] rounded-md border border-slate-200 px-3 py-1.5 text-xs font-semibold text-reflow-teal hover:bg-mist"
-          >
-            Scan regions
-          </button>
-        </div>
-
-        <div className="flex flex-col justify-between rounded-lg border border-slate-200 bg-white p-4">
-          <div>
-            <p className="text-[11px] font-semibold uppercase text-slate-400">02 · Ward Ops</p>
-            <p className="mt-1 text-sm font-semibold text-reflow-teal-deep">Paired Load + Swap</p>
-            <p className="mt-1 text-xs text-slate-600">
-              Emit patient-rebalance + supply-swap ticket when net £ &amp; CO₂e &gt; 0.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={runPairedSwap}
-            className="mt-3 min-h-[36px] rounded-md border border-slate-200 px-3 py-1.5 text-xs font-semibold text-reflow-teal hover:bg-mist"
-          >
-            Dispatch paired swap
-          </button>
-        </div>
-
-        <div className="flex flex-col justify-between rounded-lg border border-slate-200 bg-white p-4">
-          <div>
-            <p className="text-[11px] font-semibold uppercase text-slate-400">03 · Pharmacist</p>
-            <p className="mt-1 text-sm font-semibold text-reflow-teal-deep">PO Blocker (500 Kits)</p>
-            <p className="mt-1 text-xs text-slate-600">
-              Intercept duplicate purchase order when sister surplus covers demand.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={runPoBlocker}
-            className="mt-3 min-h-[36px] rounded-md border border-slate-200 px-3 py-1.5 text-xs font-semibold text-reflow-teal hover:bg-mist"
-          >
-            Test PO (500 kits)
-          </button>
-        </div>
-
-        <div className="flex flex-col justify-between rounded-lg border border-slate-200 bg-white p-4">
-          <div>
-            <p className="text-[11px] font-semibold uppercase text-slate-400">04 · CFO</p>
-            <p className="mt-1 text-sm font-semibold text-reflow-teal-deep">CFO &amp; SDG 12 Receipt</p>
-            <p className="mt-1 text-xs text-slate-600">
-              Generate downloadable £, bed-day, kWh, water &amp; CO₂e certificate.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={runCfoReceipt}
-            className="mt-3 min-h-[36px] rounded-md border border-slate-200 px-3 py-1.5 text-xs font-semibold text-reflow-teal hover:bg-mist"
-          >
-            Issue CFO receipt
-          </button>
-        </div>
+      <div className="divide-y divide-[var(--hairline)] border-y border-[var(--hairline)]">
+        <ListRow
+          title="Burnout watchdog"
+          description={`Scan ${iso3} regions for 2-quarter burnout >68 or ED <70%.`}
+          showChevron={false}
+          trailing={
+            <GhostButton type="button" onClick={runWatchdog} className="!min-h-[36px] !px-4 !py-1.5 !text-sm">
+              Scan regions
+            </GhostButton>
+          }
+        />
+        <ListRow
+          title="Paired load and swap"
+          description="Emit patient-rebalance and supply-swap ticket when net £ and CO₂e > 0."
+          showChevron={false}
+          trailing={
+            <GhostButton type="button" onClick={runPairedSwap} className="!min-h-[36px] !px-4 !py-1.5 !text-sm">
+              Dispatch paired swap
+            </GhostButton>
+          }
+        />
+        <ListRow
+          title="PO blocker (500 kits)"
+          description="Intercept duplicate purchase order when sister surplus covers demand."
+          showChevron={false}
+          trailing={
+            <GhostButton type="button" onClick={runPoBlocker} className="!min-h-[36px] !px-4 !py-1.5 !text-sm">
+              Test PO
+            </GhostButton>
+          }
+        />
+        <ListRow
+          title="CFO and SDG 12 receipt"
+          description="Generate downloadable £, bed-day, kWh, water, and CO₂e certificate."
+          showChevron={false}
+          trailing={
+            <GhostButton type="button" onClick={runCfoReceipt} className="!min-h-[36px] !px-4 !py-1.5 !text-sm">
+              Issue receipt
+            </GhostButton>
+          }
+        />
       </div>
 
       {workflows.length > 0 && (
-        <div className="grid gap-3 md:grid-cols-2">
-          {workflows.map((w) => {
-            const neededRole: Role = w.requires_role || "ward_ops";
-            return (
-              <div key={w.id} className="rounded-lg border border-slate-200 bg-white p-4">
-                <div className="flex items-start justify-between gap-2">
-                  <h2 className="text-sm font-semibold text-reflow-teal-deep">{w.name}</h2>
-                  <span className="shrink-0 rounded bg-mist px-2 py-0.5 text-[10px] font-semibold uppercase text-slate-600">
-                    {w.status}
-                  </span>
-                </div>
-                <p className="mt-2 text-xs text-slate-600">{w.summary}</p>
-                {w.ticket_id && (
-                  <button
-                    type="button"
-                    onClick={() => approveTicket(w.ticket_id!, neededRole)}
-                    className="mt-2 inline-flex min-h-[36px] items-center text-xs font-semibold text-reflow-teal hover:underline"
-                  >
-                    Approve ticket ({ROLE_LABELS[neededRole]})
-                  </button>
-                )}
-                {w.receipt_id && (
-                  <Link
-                    href={`/app/receipt/${w.receipt_id}`}
-                    className="mt-2 inline-flex min-h-[36px] items-center text-xs font-semibold text-reflow-teal hover:underline"
-                  >
-                    Open CFO receipt →
-                  </Link>
-                )}
-              </div>
-            );
-          })}
-        </div>
+        <section className="border-t border-[var(--hairline)] pt-14">
+          <p className="section-label">Last run</p>
+          <div className="mt-6 divide-y divide-[var(--hairline)] border-y border-[var(--hairline)]">
+            {workflows.map((w) => {
+              const neededRole: Role = w.requires_role || "ward_ops";
+              return (
+                <ListRow
+                  key={w.id}
+                  title={w.name}
+                  description={w.summary}
+                  showChevron={false}
+                  meta={<span className="text-sm text-slate-500">{w.status}</span>}
+                  trailing={
+                    <div className="flex shrink-0 flex-col items-end gap-2">
+                      {w.ticket_id && (
+                        <button
+                          type="button"
+                          onClick={() => approveTicket(w.ticket_id!, neededRole)}
+                          className="text-[15px] font-semibold text-reflow-teal hover:opacity-80"
+                        >
+                          Approve ({ROLE_LABELS[neededRole]})
+                        </button>
+                      )}
+                      {w.receipt_id && (
+                        <Link
+                          href={`/app/receipt/${w.receipt_id}`}
+                          className="text-[15px] font-semibold text-reflow-teal hover:opacity-80"
+                        >
+                          Open receipt
+                        </Link>
+                      )}
+                    </div>
+                  }
+                />
+              );
+            })}
+          </div>
+        </section>
       )}
 
       {receiptId && (
-        <Link
-          href={`/app/receipt/${receiptId}`}
-          className="inline-flex min-h-[40px] items-center rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-reflow-teal hover:bg-mist"
-        >
-          Open latest receipt {receiptId} →
-        </Link>
+        <GhostButton href={`/app/receipt/${receiptId}`}>Open latest receipt {receiptId}</GhostButton>
       )}
 
-      <section>
-        <div className="mb-2 flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-reflow-teal">Activity ledger</h2>
-          <Link href="/app/audit" className="text-xs font-semibold text-slate-500 hover:underline">
-            Full audit →
+      <section className="border-t border-[var(--hairline)] pt-14">
+        <div className="flex items-center justify-between gap-4">
+          <p className="section-label">Activity ledger</p>
+          <Link href="/app/audit" className="text-[15px] font-semibold text-slate-500 hover:text-reflow-teal">
+            Full audit
           </Link>
         </div>
-        <ul className="space-y-2">
+        <div className="mt-6 divide-y divide-[var(--hairline)] border-y border-[var(--hairline)]">
           {ledger.map((row) => (
-            <li
+            <ListRow
               key={String(row.id)}
-              className="break-words rounded-md border border-slate-200 bg-white px-3 py-2 text-xs text-slate-600"
-            >
-              <span className="font-semibold text-reflow-teal">{String(row.action)}</span> ·{" "}
-              {String(row.role ?? "public")} · {String(row.ts)}
-              {row.allowed === false && (
-                <span className="ml-2 text-health-red">refused</span>
-              )}
-            </li>
+              title={String(row.action)}
+              description={`${String(row.role ?? "public")} · ${String(row.ts)}`}
+              showChevron={false}
+              meta={
+                row.allowed === false ? (
+                  <span className="text-sm text-health-red">Refused</span>
+                ) : undefined
+              }
+            />
           ))}
           {!ledger.length && (
-            <li className="text-xs text-slate-500">Run autopilot to populate the ledger.</li>
+            <p className="py-8 text-center text-[17px] text-slate-500">Run autopilot to populate the ledger.</p>
           )}
-        </ul>
+        </div>
+        <DataLegend className="mt-10" />
       </section>
     </div>
   );

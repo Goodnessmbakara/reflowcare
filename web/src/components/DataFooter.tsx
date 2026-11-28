@@ -1,17 +1,14 @@
 export function DataFooter() {
   return (
-    <footer className="mt-auto border-t border-slate-200 bg-white px-4 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-xs leading-relaxed text-slate-500">
-      <p>
-        <span className="font-semibold text-reflow-teal">L1:</span> Core regional
-        performance and workforce figures come from the official 10Alytics 2026{" "}
-        <em>synthetic</em> Track 1 dataset (2018–2024).
-      </p>
-      <p className="mt-1">
-        <span className="font-semibold text-reflow-teal">L2:</span> Unit costs,
-        2025–2026 backlog context, and eco factors come from cited public sources
-        (NHS England RTT, The King’s Fund, NPA, OECD, WHO GHO). See{" "}
-        <code className="break-words text-[11px]">datasets/enrichment/DATA_SOURCES.md</code>.
-      </p>
+    <footer className="mt-auto border-t border-[var(--hairline)] bg-white px-4 py-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-6">
+      <div className="mx-auto max-w-7xl text-[13px] leading-relaxed text-slate-500">
+        <p>
+          <span className="font-medium text-slate-600">L1</span> — synthetic Track 1 regional
+          performance (2018–2024).{" "}
+          <span className="font-medium text-slate-600">L2</span> — cited unit costs and 2025–2026
+          context (NHS England RTT, King’s Fund, NPA, OECD, WHO GHO).
+        </p>
+      </div>
     </footer>
   );
 }

@@ -46,9 +46,7 @@ export default function RootLayout({
       lang="en"
       className={`${plusJakartaSans.variable} ${dmSans.variable} ${jetbrainsMono.variable}`}
     >
-      <body
-        className={`${dmSans.className} font-sans text-[15px] leading-[1.55] antialiased`}
-      >
+      <body className={`${dmSans.className} font-sans text-[17px] leading-[1.47] antialiased`}>
         <Providers>{children}</Providers>
       </body>
     </html>

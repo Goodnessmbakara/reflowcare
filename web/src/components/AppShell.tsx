@@ -3,14 +3,12 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { SlidersHorizontal } from "lucide-react";
-import { RoleSwitcher } from "./RoleSwitcher";
+import { Menu, X } from "lucide-react";
+import { useState } from "react";
 import { DataFooter } from "./DataFooter";
 import { AssumptionsDrawer } from "./AssumptionsDrawer";
-import { EnrichmentStatus } from "./EnrichmentStatus";
 import { RoleDeniedModal } from "./RoleDeniedModal";
-import { FacilityBadge } from "./FacilityBadge";
-import { useAssumptions } from "@/lib/assumptions-context";
+import { SessionMenu } from "./SessionMenu";
 
 const NAV = [
   { href: "/app/tracker", label: "Tracker" },
@@ -24,60 +22,94 @@ const NAV = [
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const { setOpen } = useAssumptions();
+  const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl flex-col gap-2 px-3 py-2.5 sm:px-4 sm:py-3 lg:flex-row lg:items-center lg:gap-3">
-          <div className="flex items-center justify-between gap-2 lg:contents">
-            <Link href="/" className="shrink-0 lg:order-1">
-              <Image
-                src="/brand/reflowcare-logo-full.svg"
-                alt="ReflowCare"
-                width={140}
-                height={36}
-                unoptimized
-                priority
-                className="h-7 w-auto sm:h-9"
-              />
-            </Link>
-            <div className="flex items-center gap-1.5 sm:gap-2 lg:order-3">
-              <FacilityBadge />
-              <EnrichmentStatus />
-              <button
-                type="button"
-                onClick={() => setOpen(true)}
-                aria-label="Open CFO and eco assumptions"
-                className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center gap-1 rounded-full border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
-              >
-                <SlidersHorizontal className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Assumptions</span>
-              </button>
-              <RoleSwitcher />
-            </div>
-          </div>
-          <nav className="no-scrollbar flex flex-nowrap items-center gap-1 overflow-x-auto lg:order-2 lg:flex-1">
+    <div className="flex min-h-screen flex-col bg-white">
+      <header className="sticky top-0 z-40 border-b border-[var(--hairline)] bg-white/80 backdrop-blur-xl">
+        <div className="mx-auto flex h-12 max-w-7xl items-center gap-4 px-4 sm:h-14 sm:px-6">
+          <Link href="/" className="shrink-0">
+            <Image
+              src="/brand/reflowcare-logo-full.svg"
+              alt="ReflowCare"
+              width={140}
+              height={36}
+              unoptimized
+              priority
+              className="h-7 w-auto"
+            />
+          </Link>
+
+          <nav
+            aria-label="Command center"
+            className="no-scrollbar hidden flex-1 items-center justify-center gap-6 lg:flex"
+          >
             {NAV.map((item) => {
               const active = pathname.startsWith(item.href);
               return (
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`inline-flex min-h-[36px] shrink-0 items-center whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold ${
+                  className={`relative py-1 text-[13px] transition-colors ${
                     active
-                      ? "bg-mist text-reflow-teal"
-                      : "text-slate-500 hover:bg-slate-100"
+                      ? "font-semibold text-reflow-teal-deep"
+                      : "font-medium text-slate-500 hover:text-reflow-teal-deep"
                   }`}
                 >
                   {item.label}
+                  {active && (
+                    <span className="absolute inset-x-0 -bottom-[15px] h-px bg-reflow-teal" />
+                  )}
                 </Link>
               );
             })}
           </nav>
+
+          <div className="ml-auto flex items-center gap-1">
+            <SessionMenu />
+            <button
+              type="button"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-full text-reflow-teal-deep hover:bg-mist lg:hidden"
+              aria-label="Toggle navigation"
+              aria-expanded={mobileOpen}
+              onClick={() => setMobileOpen((v) => !v)}
+            >
+              {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+            </button>
+          </div>
         </div>
+
+        {mobileOpen && (
+          <nav
+            aria-label="Mobile command center"
+            className="border-t border-[var(--hairline)] bg-white px-4 py-3 lg:hidden"
+          >
+            <div className="mx-auto flex max-w-7xl flex-col">
+              {NAV.map((item) => {
+                const active = pathname.startsWith(item.href);
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setMobileOpen(false)}
+                    className={`border-b border-[var(--hairline)] py-3 text-[15px] last:border-b-0 ${
+                      active
+                        ? "font-semibold text-reflow-teal-deep"
+                        : "font-medium text-slate-600"
+                    }`}
+                  >
+                    {item.label}
+                  </Link>
+                );
+              })}
+            </div>
+          </nav>
+        )}
       </header>
-      <main className="mx-auto w-full max-w-6xl flex-1 px-3 py-5 sm:px-4 sm:py-6">{children}</main>
+
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 sm:py-10">
+        {children}
+      </main>
       <DataFooter />
       <AssumptionsDrawer />
       <RoleDeniedModal />

@@ -4,7 +4,13 @@ import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { api } from "@/lib/api";
 import { useRole } from "@/lib/role-context";
-import { SourceBadge } from "@/components/SourceBadge";
+import {
+  DataLegend,
+  ListRow,
+  Metric,
+  PageHero,
+  PrimaryButton,
+} from "@/components/ui";
 
 type CountryOpt = { iso3: string; name: string };
 
@@ -134,20 +140,18 @@ function SupplyInner() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold text-reflow-teal-deep">Supply expiry &amp; swap</h1>
-          <p className="text-sm text-slate-500">
-            Four clinical pools for {board?.country_name || iso3} · Auto-swap matchmaker · PO blocker (Pharmacist).
-          </p>
-        </div>
-        <label className="block text-xs">
-          <span className="font-semibold text-slate-600">Country</span>
+    <div className="space-y-16">
+      <div className="flex flex-wrap items-end justify-between gap-6">
+        <PageHero
+          title="Supply expiry and swap"
+          description={`Four clinical pools for ${board?.country_name || iso3}. Auto-swap matchmaker and PO blocker (pharmacist).`}
+        />
+        <label className="block min-w-[200px]">
+          <span className="section-label">Country</span>
           <select
             value={iso3}
             onChange={(e) => setIso3(e.target.value)}
-            className="mt-1 min-h-[40px] rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-reflow-teal-deep"
+            className="mt-2 min-h-[44px] w-full rounded-xl border border-[var(--hairline)] bg-white px-3 py-2 text-[15px] font-medium text-reflow-teal-deep"
           >
             {countries.map((c) => (
               <option key={c.iso3} value={c.iso3}>
@@ -158,100 +162,88 @@ function SupplyInner() {
         </label>
       </div>
 
-      {loading && !board && <p className="text-sm text-slate-500">Loading supply pools…</p>}
+      {loading && !board && <p className="text-[17px] text-slate-500">Loading supply pools…</p>}
 
       {board && (
         <>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="divide-y divide-[var(--hairline)] border-y border-[var(--hairline)]">
             {board.clinical_pools.map((p) => (
-              <div key={p.id} className="rounded-lg border border-slate-200 bg-white p-4">
-                <div className="flex items-start justify-between gap-2">
-                  <p className="text-sm font-semibold text-reflow-teal-deep">{p.name}</p>
-                  <span
-                    className={`shrink-0 rounded px-2 py-0.5 text-[10px] font-semibold uppercase ${
-                      p.status === "surplus"
-                        ? "bg-signal-amber/15 text-signal-amber"
-                        : p.status === "shortage"
-                          ? "bg-health-red/10 text-health-red"
-                          : "bg-slate-100 text-slate-600"
-                    }`}
-                  >
+              <ListRow
+                key={p.id}
+                title={p.name}
+                description={p.driver}
+                showChevron={false}
+                meta={
+                  <span className="text-sm text-slate-500">
                     {p.status} · {p.risk}
                   </span>
-                </div>
-                <p className="mt-2 text-xs text-slate-600">{p.driver}</p>
-                <div className="mt-3 flex items-center gap-4 text-xs">
-                  <span className="metric-num text-reflow-teal">{p.units_at_risk} units</span>
-                  <span className="metric-num text-slate-600">
-                    £{p.est_gbp_value.toLocaleString()} exposure
+                }
+                trailing={
+                  <span className="shrink-0 text-right text-sm text-slate-600">
+                    <span className="metric-num block text-reflow-teal-deep">{p.units_at_risk} units</span>
+                    <span className="metric-num block">£{p.est_gbp_value.toLocaleString()}</span>
                   </span>
-                </div>
-              </div>
+                }
+              />
             ))}
           </div>
 
-          <section className="rounded-lg border border-slate-200 bg-white p-4">
-            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <h2 className="text-sm font-semibold text-reflow-teal">Auto-swap matchmaker</h2>
-                <SourceBadge layer="L1" />
-                <SourceBadge layer="L2" />
-              </div>
-              <span className="metric-num text-xs text-eco-teal">
-                +£{board.est_gbp_recovery.toLocaleString()} · -{board.est_co2e_saved_t} t CO₂e
-              </span>
+          <section className="border-t border-[var(--hairline)] pt-14">
+            <p className="section-label">Auto-swap matchmaker</p>
+            <div className="mt-4 flex flex-wrap gap-8">
+              <Metric
+                label="£ recovery"
+                value={`+£${board.est_gbp_recovery.toLocaleString()}`}
+                size="sm"
+                tone="eco"
+              />
+              <Metric label="Carbon saved" value={`−${board.est_co2e_saved_t} t CO₂e`} size="sm" tone="eco" />
             </div>
-            <p className="text-sm text-slate-700">
-              Donor <strong>{board.match.donor || "—"}</strong>{" "}
-              {board.match.donor_name ? `(${board.match.donor_name})` : ""} → Receiver{" "}
-              <strong>{board.match.receiver || "—"}</strong>{" "}
-              {board.match.receiver_name ? `(${board.match.receiver_name})` : ""}. Net £ and CO₂e
-              positive before ticket issues.
+            <p className="mt-6 max-w-2xl text-[17px] leading-relaxed text-slate-500">
+              Donor <strong className="font-medium text-reflow-teal-deep">{board.match.donor || "—"}</strong>
+              {board.match.donor_name ? ` (${board.match.donor_name})` : ""} → Receiver{" "}
+              <strong className="font-medium text-reflow-teal-deep">{board.match.receiver || "—"}</strong>
+              {board.match.receiver_name ? ` (${board.match.receiver_name})` : ""}. Net £ and CO₂e positive before
+              ticket issues.
             </p>
-            <pre className="mt-3 overflow-x-auto rounded-md bg-mist p-3 text-[11px] text-slate-600">
+            <pre className="mt-6 overflow-x-auto rounded-xl border border-[var(--hairline)] bg-mist/40 p-4 text-[13px] text-slate-600">
               {JSON.stringify(board.fhir_preview, null, 2)}
             </pre>
-            <div className="mt-3 flex flex-wrap items-center gap-3">
-              <button
-                type="button"
-                onClick={approveSwap}
-                className="min-h-[42px] rounded-lg bg-reflow-teal px-4 py-2 text-xs font-semibold text-white hover:bg-reflow-teal-deep"
-              >
-                Approve inter-hospital swap (Pharmacist)
-              </button>
-              <span className="text-[11px] text-slate-500">
-                FHIR-shaped SupplyRequest preview — no live FHIR server in dataset.
-              </span>
-            </div>
-            {swapErr && <p className="mt-2 text-xs text-health-red">{swapErr}</p>}
+            <PrimaryButton type="button" onClick={approveSwap} className="mt-6">
+              Approve inter-hospital swap (pharmacist)
+            </PrimaryButton>
+            <p className="mt-3 text-[13px] text-slate-500">
+              FHIR-shaped SupplyRequest preview — no live FHIR server in dataset.
+            </p>
+            {swapErr && <p className="mt-2 text-sm text-health-red">{swapErr}</p>}
             {swapResult && (
-              <div className="mt-3 rounded-md border border-ok-green/30 bg-ok-green/5 p-3 text-xs text-slate-700">
-                Swap approved · Ticket <code>{String(swapResult.ticket_id)}</code> · Audit{" "}
-                <code>{String(swapResult.audit_hash).slice(0, 12)}…</code>
-              </div>
+              <p className="mt-4 text-[17px] text-slate-600">
+                Swap approved · Ticket <code className="text-sm">{String(swapResult.ticket_id)}</code> · Audit{" "}
+                <code className="text-sm">{String(swapResult.audit_hash).slice(0, 12)}…</code>
+              </p>
             )}
+            <DataLegend className="mt-8" />
           </section>
 
-          <section className="rounded-lg border border-slate-200 bg-white p-4">
-            <h2 className="text-sm font-semibold text-reflow-teal">
-              Test purchase order — 500 surgical kits ({board.match.receiver || `${iso3}-R02`})
+          <section className="border-t border-[var(--hairline)] pt-14">
+            <p className="section-label">Purchase order test</p>
+            <h2 className="mt-2 font-display text-2xl font-semibold tracking-[-0.02em] text-reflow-teal-deep">
+              500 surgical kits ({board.match.receiver || `${iso3}-R02`})
             </h2>
-            <button
-              type="button"
-              onClick={testPo}
-              className="mt-3 min-h-[42px] w-full rounded-lg bg-reflow-teal px-4 py-2 text-xs font-semibold text-white hover:bg-reflow-teal-deep sm:w-auto"
-            >
-              Run PO blocker (Pharmacist)
-            </button>
-            {err && <p className="mt-2 text-xs text-health-red">{err}</p>}
+            <PrimaryButton type="button" onClick={testPo} className="mt-6">
+              Run PO blocker (pharmacist)
+            </PrimaryButton>
+            {err && <p className="mt-2 text-sm text-health-red">{err}</p>}
             {po && (
-              <div className="mt-3 rounded-md bg-mist p-3 text-sm">
-                <p className={`font-semibold ${po.blocked ? "text-health-red" : "text-ok-green"}`}>
-                  {po.blocked ? "BLOCKED" : "ALLOWED"}
+              <div className="mt-6 border-t border-[var(--hairline)] pt-6">
+                <p
+                  className={`text-[17px] font-semibold ${po.blocked ? "text-health-red" : "text-eco-teal"}`}
+                >
+                  {po.blocked ? "Blocked" : "Allowed"}
                 </p>
-                <p className="text-slate-600">{String(po.reason)}</p>
+                <p className="mt-1 text-[17px] text-slate-500">{String(po.reason)}</p>
                 {Boolean(po.gbp_protected) && (
-                  <p className="metric-num mt-1 text-reflow-teal">
+                  <p className="metric-num mt-2 text-[17px] text-reflow-teal-deep">
                     £{Number(po.gbp_protected).toLocaleString()} protected
                   </p>
                 )}
@@ -259,38 +251,25 @@ function SupplyInner() {
             )}
           </section>
 
-          <section className="rounded-lg border border-slate-200 bg-white p-4">
-            <div className="mb-2 flex items-center gap-2">
-              <h2 className="text-sm font-semibold text-reflow-teal">
-                Regional expiry &amp; surge telemetry ({board.pools.length} regions)
-              </h2>
-              <SourceBadge layer="L1" />
-            </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-mist uppercase text-slate-500">
-                  <tr>
-                    <th className="px-3 py-2">Region</th>
-                    <th className="px-3 py-2">Status</th>
-                    <th className="px-3 py-2">Risk</th>
-                    <th className="px-3 py-2">Slowdown</th>
-                    <th className="px-3 py-2">Wait (w)</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {board.pools.map((r) => (
-                    <tr key={r.system_code} className="border-t border-slate-100">
-                      <td className="px-3 py-2 font-medium text-reflow-teal-deep">
-                        {r.name} <span className="text-slate-400">({r.system_code})</span>
-                      </td>
-                      <td className="px-3 py-2 uppercase">{r.status}</td>
-                      <td className="px-3 py-2 text-slate-600">{r.risk}</td>
-                      <td className="metric-num px-3 py-2">{r.slowdown_index}×</td>
-                      <td className="metric-num px-3 py-2">{r.wait_weeks}w</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+          <section className="border-t border-[var(--hairline)] pt-14">
+            <p className="section-label">Regional telemetry</p>
+            <h2 className="mt-2 font-display text-2xl font-semibold tracking-[-0.02em] text-reflow-teal-deep">
+              Expiry and surge ({board.pools.length} regions)
+            </h2>
+            <div className="mt-8 divide-y divide-[var(--hairline)] border-y border-[var(--hairline)]">
+              {board.pools.map((r) => (
+                <ListRow
+                  key={r.system_code}
+                  title={r.name}
+                  description={`${r.system_code} · ${r.status} · ${r.risk}`}
+                  showChevron={false}
+                  meta={
+                    <span className="metric-num text-sm text-slate-500">
+                      {r.slowdown_index}× slowdown · {r.wait_weeks}w wait
+                    </span>
+                  }
+                />
+              ))}
             </div>
           </section>
         </>

@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import {
   Bar,
@@ -15,7 +14,7 @@ import {
   YAxis,
 } from "recharts";
 import { api } from "@/lib/api";
-import { SourceBadge } from "@/components/SourceBadge";
+import { DataLegend, GhostButton, ListRow, Metric, PageHero } from "@/components/ui";
 
 type OverviewCountry = {
   iso3: string;
@@ -242,28 +241,20 @@ export default function OverviewPage() {
   );
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold text-reflow-teal-deep">Global overview</h1>
-          <p className="mt-1 text-sm text-slate-500">
-            Pandemic shock, spend-vs-capacity frontier, workforce pressure, ML forecast metrics, and the 5 data traps.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <SourceBadge layer="L1" />
-          <SourceBadge layer="L2" />
-        </div>
-      </div>
+    <div className="space-y-16">
+      <PageHero
+        title="Global overview"
+        description="Pandemic shock, spend-vs-capacity frontier, workforce pressure, ML forecast metrics, and the five data traps."
+      />
 
-      <section className="rounded-lg border border-slate-200 bg-white p-4">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          <label className="block text-xs">
-            <span className="font-semibold text-slate-600">Year</span>
+      <section className="border-t border-[var(--hairline)] pt-10">
+        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-5">
+          <label className="block">
+            <span className="section-label">Year</span>
             <select
               value={year}
               onChange={(e) => setYear(Number(e.target.value))}
-              className="mt-1 min-h-[38px] w-full rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-reflow-teal-deep"
+              className="mt-2 min-h-[44px] w-full rounded-xl border border-[var(--hairline)] bg-white px-3 py-2 text-[15px] font-medium text-reflow-teal-deep"
             >
               {data.years.map((y) => (
                 <option key={y} value={y}>
@@ -272,12 +263,12 @@ export default function OverviewPage() {
               ))}
             </select>
           </label>
-          <label className="block text-xs">
-            <span className="font-semibold text-slate-600">Quarter</span>
+          <label className="block">
+            <span className="section-label">Quarter</span>
             <select
               value={quarter}
               onChange={(e) => setQuarter(e.target.value)}
-              className="mt-1 min-h-[38px] w-full rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-reflow-teal-deep"
+              className="mt-2 min-h-[44px] w-full rounded-xl border border-[var(--hairline)] bg-white px-3 py-2 text-[15px] font-medium text-reflow-teal-deep"
             >
               <option value="">All quarters</option>
               {data.quarters.map((q) => (
@@ -287,12 +278,12 @@ export default function OverviewPage() {
               ))}
             </select>
           </label>
-          <label className="block text-xs">
-            <span className="font-semibold text-slate-600">Income group</span>
+          <label className="block">
+            <span className="section-label">Income group</span>
             <select
               value={incomeGroup}
               onChange={(e) => setIncomeGroup(e.target.value)}
-              className="mt-1 min-h-[38px] w-full rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-reflow-teal-deep"
+              className="mt-2 min-h-[44px] w-full rounded-xl border border-[var(--hairline)] bg-white px-3 py-2 text-[15px] font-medium text-reflow-teal-deep"
             >
               <option value="">All income groups</option>
               {data.incomeGroups.map((g) => (
@@ -302,12 +293,12 @@ export default function OverviewPage() {
               ))}
             </select>
           </label>
-          <label className="block text-xs">
-            <span className="font-semibold text-slate-600">Health system type</span>
+          <label className="block">
+            <span className="section-label">Health system type</span>
             <select
               value={healthcareModel}
               onChange={(e) => setHealthcareModel(e.target.value)}
-              className="mt-1 min-h-[38px] w-full rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-reflow-teal-deep"
+              className="mt-2 min-h-[44px] w-full rounded-xl border border-[var(--hairline)] bg-white px-3 py-2 text-[15px] font-medium text-reflow-teal-deep"
             >
               <option value="">All system types</option>
               {data.healthcareModels.map((m) => (
@@ -318,7 +309,7 @@ export default function OverviewPage() {
             </select>
           </label>
           <div className="flex items-end">
-            <button
+            <GhostButton
               type="button"
               onClick={() => {
                 setYear(2024);
@@ -326,39 +317,35 @@ export default function OverviewPage() {
                 setIncomeGroup("");
                 setHealthcareModel("");
               }}
-              className="min-h-[38px] w-full rounded-md border border-slate-200 bg-mist px-3 py-1.5 text-xs font-semibold text-reflow-teal hover:bg-slate-100"
+              className="!min-h-[44px] w-full"
             >
               Reset ({data.countries.length} countries)
-            </button>
+            </GhostButton>
           </div>
         </div>
       </section>
 
-      <section className="rounded-lg border border-slate-200 bg-white p-4">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="text-sm font-semibold text-reflow-teal">
-              Spend vs. capacity efficiency frontier ({year}
-              {quarter ? ` Q${quarter}` : ""})
-            </h2>
-            <p className="text-[11px] text-slate-500">
-              X: health spend / cap (USD) · Y: elective wait (weeks) · Money alone doesn’t buy capacity
-              (r = {data.spend_wait_r})
-            </p>
-          </div>
-          <SourceBadge layer="L1" />
-        </div>
+      <section className="border-t border-[var(--hairline)] pt-14">
+        <p className="section-label">Efficiency frontier</p>
+        <h2 className="mt-2 font-display text-2xl font-semibold tracking-[-0.02em] text-reflow-teal-deep sm:text-3xl">
+          Spend vs. capacity ({year}
+          {quarter ? ` Q${quarter}` : ""})
+        </h2>
+        <p className="mt-2 max-w-2xl text-[17px] text-slate-500">
+          Health spend per capita (USD) vs. elective wait (weeks). Money alone doesn’t buy capacity (r ={" "}
+          {data.spend_wait_r}).
+        </p>
         <div className="h-64 w-full min-w-0 sm:h-72">
           {data.frontier.length > 0 ? (
             <ResponsiveContainer width="100%" height="100%" minWidth={0}>
               <ScatterChart margin={{ top: 8, right: 16, bottom: 22, left: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                <CartesianGrid stroke="#f1f5f9" vertical={false} />
                 <XAxis
                   type="number"
                   dataKey="x_spend"
                   name="Spend"
                   unit="$"
-                  tick={{ fontSize: 11 }}
+                  tick={{ fontSize: 11, fill: "#94a3b8" }}
                   label={{
                     value: "Health spend / cap (USD)",
                     position: "insideBottom",
@@ -372,15 +359,14 @@ export default function OverviewPage() {
                   name="Wait"
                   unit="w"
                   width={38}
-                  tick={{ fontSize: 11 }}
+                  tick={{ fontSize: 11, fill: "#94a3b8" }}
                 />
                 <Tooltip
-                  cursor={{ strokeDasharray: "3 3" }}
                   content={({ active, payload }) => {
                     if (!active || !payload?.length) return null;
                     const pt = payload[0].payload as FrontierPoint;
                     return (
-                      <div className="rounded-md border border-slate-200 bg-white p-2.5 text-xs shadow-sm">
+                      <div className="rounded-xl border border-[var(--hairline)] bg-white p-3 text-xs shadow-sm">
                         <p className="font-semibold text-reflow-teal-deep">
                           {pt.name} ({pt.iso3})
                         </p>
@@ -397,32 +383,29 @@ export default function OverviewPage() {
               </ScatterChart>
             </ResponsiveContainer>
           ) : (
-            <div className="flex h-full items-center justify-center text-sm text-slate-400">
+            <p className="flex h-full items-center justify-center text-[17px] text-slate-500">
               No frontier points for this filter.
-            </div>
+            </p>
           )}
         </div>
+        <DataLegend className="mt-8" />
       </section>
 
-      <section className="rounded-lg border border-slate-200 bg-white p-4">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="text-sm font-semibold text-reflow-teal">
-              Pandemic shock &amp; recovery tracker (2019 · 2021 · 2024)
-            </h2>
-            <p className="text-[11px] text-slate-500">
-              UK divergence cliff vs. Germany recovery across elective wait, ED 4-hr compliance, and burnout
-            </p>
-          </div>
-          <SourceBadge layer="L1" />
-        </div>
-        <div className="grid gap-6 lg:grid-cols-2">
+      <section className="border-t border-[var(--hairline)] pt-14">
+        <p className="section-label">Pandemic shock</p>
+        <h2 className="mt-2 font-display text-2xl font-semibold tracking-[-0.02em] text-reflow-teal-deep sm:text-3xl">
+          Recovery tracker (2019 · 2021 · 2024)
+        </h2>
+        <p className="mt-2 max-w-2xl text-[17px] text-slate-500">
+          UK divergence cliff vs. Germany recovery across elective wait, ED 4-hour compliance, and burnout.
+        </p>
+        <div className="mt-8 grid gap-10 lg:grid-cols-2">
           <div className="h-56 w-full min-w-0">
             <ResponsiveContainer width="100%" height="100%" minWidth={0}>
               <BarChart data={data.shockComparison} margin={{ top: 8, right: 12, bottom: 4, left: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                <XAxis dataKey="year" tick={{ fontSize: 11 }} />
-                <YAxis width={36} unit="w" tick={{ fontSize: 11 }} />
+                <CartesianGrid stroke="#f1f5f9" vertical={false} />
+                <XAxis dataKey="year" tick={{ fontSize: 11, fill: "#94a3b8" }} />
+                <YAxis width={36} unit="w" tick={{ fontSize: 11, fill: "#94a3b8" }} />
                 <Tooltip />
                 <Legend wrapperStyle={{ fontSize: 11 }} />
                 <Bar dataKey="uk_wait" name="UK Wait (w)" fill="#9e2f36" radius={[4, 4, 0, 0]} />
@@ -430,245 +413,188 @@ export default function OverviewPage() {
               </BarChart>
             </ResponsiveContainer>
           </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-mist uppercase text-slate-500">
-                <tr>
-                  <th className="px-3 py-2">Year</th>
-                  <th className="px-3 py-2">UK Wait / ED / Burnout</th>
-                  <th className="px-3 py-2">Germany Wait / ED / Burnout</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.shockComparison.map((row) => (
-                  <tr key={String(row.year)} className="border-t border-slate-100">
-                    <td className="px-3 py-2.5 font-semibold text-reflow-teal-deep">{row.year}</td>
-                    <td className="metric-num px-3 py-2.5 text-health-red">
-                      {row.uk_wait ?? "—"}w · {row.uk_ed_4hr ?? "—"}% · {row.uk_burnout ?? "—"}
-                    </td>
-                    <td className="metric-num px-3 py-2.5 text-eco-teal">
-                      {row.deu_wait ?? "—"}w · {row.deu_ed_4hr ?? "—"}% · {row.deu_burnout ?? "—"}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="divide-y divide-[var(--hairline)] border-y border-[var(--hairline)]">
+            {data.shockComparison.map((row) => (
+              <ListRow
+                key={String(row.year)}
+                title={String(row.year)}
+                showChevron={false}
+                description={`UK: ${row.uk_wait ?? "—"}w wait · ${row.uk_ed_4hr ?? "—"}% ED · ${row.uk_burnout ?? "—"} burnout`}
+                meta={
+                  <span className="metric-num text-sm text-eco-teal">
+                    DE: {row.deu_wait ?? "—"}w · {row.deu_ed_4hr ?? "—"}% · {row.deu_burnout ?? "—"}
+                  </span>
+                }
+              />
+            ))}
           </div>
         </div>
       </section>
 
-      <section className="grid gap-4 lg:grid-cols-2">
-        <div className="rounded-lg border border-slate-200 bg-white p-4">
-          <div className="mb-3 flex items-center justify-between gap-2">
-            <div>
-              <h2 className="text-sm font-semibold text-reflow-teal">
-                Workforce pressure: vacancy → burnout
-              </h2>
-              <p className="text-[11px] text-slate-500">
-                Correlation across causal Q4-filled observations:{" "}
-                <span className="metric-num text-reflow-teal">r = {data.vacancy_burnout_r}</span>
-              </p>
-            </div>
-            <SourceBadge layer="L1" />
-          </div>
-          <div className="h-56 w-full min-w-0">
-            {data.workforce.length > 0 ? (
-              <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-                <ScatterChart margin={{ top: 8, right: 12, bottom: 20, left: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                  <XAxis
-                    type="number"
-                    dataKey="vacancy"
-                    name="Vacancy"
-                    unit="%"
-                    tick={{ fontSize: 11 }}
-                    label={{ value: "Vacancy rate (%)", position: "insideBottom", offset: -10, fontSize: 11 }}
-                  />
-                  <YAxis
-                    type="number"
-                    dataKey="burnout"
-                    name="Burnout"
-                    width={36}
-                    tick={{ fontSize: 11 }}
-                    domain={["auto", "auto"]}
-                  />
-                  <Tooltip
-                    cursor={{ strokeDasharray: "3 3" }}
-                    content={({ active, payload }) => {
-                      if (!active || !payload?.length) return null;
-                      const pt = payload[0].payload as WorkforceRow;
-                      return (
-                        <div className="rounded-md border border-slate-200 bg-white p-2 text-xs shadow-sm">
-                          <p className="font-semibold text-reflow-teal-deep">{pt.name}</p>
-                          <p className="text-slate-600">Vacancy: {pt.vacancy}%</p>
-                          <p className="text-slate-600">Burnout: {pt.burnout}</p>
-                          <p className="text-slate-600">Intl recruit: {pt.international_recruit_pct}%</p>
-                        </div>
-                      );
-                    }}
-                  />
-                  <Scatter data={data.workforce} fill="#0f8a7a" name="Workforce" isAnimationActive={false} />
-                </ScatterChart>
-              </ResponsiveContainer>
-            ) : (
-              <div className="flex h-full items-center justify-center text-sm text-slate-400">
-                Workforce points unavailable for this filter.
-              </div>
-            )}
-          </div>
-        </div>
-
-        <div className="flex flex-col justify-between rounded-lg border border-slate-200 bg-white p-4">
-          <div>
-            <div className="mb-3 flex items-center justify-between gap-2">
-              <div>
-                <h2 className="text-sm font-semibold text-reflow-teal">
-                  International talent stabilizer (top countries)
-                </h2>
-                <p className="text-[11px] text-slate-500">
-                  Share of clinical workforce recruited internationally (`international_recruit_pct`)
-                </p>
-              </div>
-              <SourceBadge layer="L1" />
-            </div>
-            <div className="space-y-2">
-              {topTalent.map((row) => (
-                <div key={row.iso3} className="space-y-1">
-                  <div className="flex justify-between text-xs">
-                    <Link
-                      href={`/app/country/${row.iso3}`}
-                      className="font-medium text-reflow-teal-deep hover:underline"
-                    >
-                      {row.name} ({row.iso3})
-                    </Link>
-                    <span className="metric-num text-reflow-teal">
-                      {row.international_recruit_pct ?? "—"}%
-                    </span>
-                  </div>
-                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
-                    <div
-                      className="h-full rounded-full bg-eco-teal"
-                      style={{
-                        width: `${Math.min(100, Number(row.international_recruit_pct || 0) * 2)}%`,
-                      }}
-                    />
-                  </div>
-                </div>
-              ))}
-              {topTalent.length === 0 && (
-                <p className="text-xs text-slate-500">No international-recruit rows in this response.</p>
-              )}
-            </div>
-          </div>
-
-          <div className="mt-4 rounded-md border border-eco-teal/25 bg-eco-teal/5 p-3">
-            <div className="flex items-center gap-2">
-              <SourceBadge layer="L2" />
-              <span className="text-xs font-semibold text-reflow-teal-deep">
-                WHO ~{data.who.millions}M shortfall by {data.who.year}
-              </span>
-            </div>
-            <p className="mt-1 text-[11px] text-slate-600">{data.who.note}</p>
-          </div>
-        </div>
-      </section>
-
-      <section className="rounded-lg border border-slate-200 bg-white p-4">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="text-sm font-semibold text-reflow-teal">
-              Interpretable 2-quarter ML forecaster (Ridge regression, train ≤2022 · test ≥2023)
-            </h2>
-            <p className="text-[11px] text-slate-500">
-              Chronological out-of-sample evaluation on causal Q4-filled regional panels
+      <section className="border-t border-[var(--hairline)] pt-14">
+        <p className="section-label">Workforce pressure</p>
+        <h2 className="mt-2 font-display text-2xl font-semibold tracking-[-0.02em] text-reflow-teal-deep sm:text-3xl">
+          Vacancy and burnout
+        </h2>
+        <p className="mt-2 text-[17px] text-slate-500">
+          Correlation across causal Q4-filled observations: r = {data.vacancy_burnout_r}
+        </p>
+        <div className="mt-8 h-56 w-full min-w-0 lg:h-64">
+          {data.workforce.length > 0 ? (
+            <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+              <ScatterChart margin={{ top: 8, right: 12, bottom: 20, left: 0 }}>
+                <CartesianGrid stroke="#f1f5f9" vertical={false} />
+                <XAxis
+                  type="number"
+                  dataKey="vacancy"
+                  name="Vacancy"
+                  unit="%"
+                  tick={{ fontSize: 11, fill: "#94a3b8" }}
+                  label={{ value: "Vacancy rate (%)", position: "insideBottom", offset: -10, fontSize: 11 }}
+                />
+                <YAxis
+                  type="number"
+                  dataKey="burnout"
+                  name="Burnout"
+                  width={36}
+                  tick={{ fontSize: 11, fill: "#94a3b8" }}
+                  domain={["auto", "auto"]}
+                />
+                <Tooltip
+                  content={({ active, payload }) => {
+                    if (!active || !payload?.length) return null;
+                    const pt = payload[0].payload as WorkforceRow;
+                    return (
+                      <div className="rounded-xl border border-[var(--hairline)] bg-white p-3 text-xs shadow-sm">
+                        <p className="font-semibold text-reflow-teal-deep">{pt.name}</p>
+                        <p className="text-slate-600">Vacancy: {pt.vacancy}%</p>
+                        <p className="text-slate-600">Burnout: {pt.burnout}</p>
+                        <p className="text-slate-600">Intl recruit: {pt.international_recruit_pct}%</p>
+                      </div>
+                    );
+                  }}
+                />
+                <Scatter data={data.workforce} fill="#004058" name="Workforce" isAnimationActive={false} />
+              </ScatterChart>
+            </ResponsiveContainer>
+          ) : (
+            <p className="flex h-full items-center justify-center text-[17px] text-slate-500">
+              Workforce points unavailable for this filter.
             </p>
-          </div>
-          <SourceBadge layer="L1" />
+          )}
         </div>
+      </section>
+
+      <section className="border-t border-[var(--hairline)] pt-14">
+        <p className="section-label">International talent</p>
+        <h2 className="mt-2 font-display text-2xl font-semibold tracking-[-0.02em] text-reflow-teal-deep sm:text-3xl">
+          Top countries by international recruit share
+        </h2>
+        <div className="mt-8 divide-y divide-[var(--hairline)] border-y border-[var(--hairline)]">
+          {topTalent.map((row) => (
+            <ListRow
+              key={row.iso3}
+              href={`/app/country/${row.iso3}`}
+              title={`${row.name} (${row.iso3})`}
+              meta={
+                <span className="metric-num text-sm text-reflow-teal-deep">
+                  {row.international_recruit_pct ?? "—"}%
+                </span>
+              }
+            />
+          ))}
+          {topTalent.length === 0 && (
+            <p className="py-8 text-center text-[17px] text-slate-500">
+              No international-recruit rows in this response.
+            </p>
+          )}
+        </div>
+        <div className="mt-10 border-t border-[var(--hairline)] pt-8">
+          <Metric
+            label={`WHO shortfall by ${data.who.year}`}
+            value={`~${data.who.millions}M workers`}
+            hint={data.who.note}
+            size="sm"
+          />
+        </div>
+      </section>
+
+      <section className="border-t border-[var(--hairline)] pt-14">
+        <p className="section-label">ML forecaster</p>
+        <h2 className="mt-2 font-display text-2xl font-semibold tracking-[-0.02em] text-reflow-teal-deep sm:text-3xl">
+          Ridge regression (train ≤2022 · test ≥2023)
+        </h2>
+        <p className="mt-2 text-[17px] text-slate-500">
+          Chronological out-of-sample evaluation on causal Q4-filled regional panels.
+        </p>
         {mlModels.length > 0 ? (
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="mt-10 space-y-14">
             {mlModels.map((model) => (
-              <div key={model.target} className="rounded-md border border-slate-200 bg-mist/40 p-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <p className="text-xs font-semibold text-reflow-teal-deep">{model.name}</p>
-                    <p className="text-[11px] text-slate-500">
-                      Target: <code>{model.target}</code> ({model.horizon}) · n_train={model.n_train},
-                      n_test={model.n_test}
-                    </p>
-                  </div>
-                  <div className="flex gap-2">
-                    <span className="rounded border border-slate-200 bg-white px-2 py-0.5 text-xs font-semibold text-reflow-teal">
-                      R² {model.r2}
-                    </span>
-                    <span className="rounded border border-slate-200 bg-white px-2 py-0.5 text-xs font-semibold text-eco-teal">
-                      MAE {model.mae}
-                    </span>
-                  </div>
+              <div key={model.target} className="border-t border-[var(--hairline)] pt-10 first:border-t-0 first:pt-0">
+                <h3 className="text-[17px] font-semibold text-reflow-teal-deep">{model.name}</h3>
+                <p className="mt-1 text-[15px] text-slate-500">
+                  Target <code className="text-sm">{model.target}</code> ({model.horizon}) · n_train=
+                  {model.n_train}, n_test={model.n_test}
+                </p>
+                <div className="mt-6 flex flex-wrap gap-10">
+                  <Metric label="R²" value={model.r2} size="sm" />
+                  <Metric label="MAE" value={model.mae} size="sm" tone="eco" />
                 </div>
-                <div className="mt-3 space-y-2">
+                <div className="mt-6 divide-y divide-[var(--hairline)] border-y border-[var(--hairline)]">
                   {model.features.map((f) => (
-                    <div key={f.feature} className="space-y-1">
-                      <div className="flex justify-between text-[11px]">
-                        <span className="font-medium text-slate-700">{f.label}</span>
-                        <span className="metric-num text-slate-600">
+                    <ListRow
+                      key={f.feature}
+                      title={f.label}
+                      showChevron={false}
+                      meta={
+                        <span className="metric-num text-sm text-slate-500">
                           {f.importance_pct}% (w={f.weight > 0 ? `+${f.weight}` : f.weight})
                         </span>
-                      </div>
-                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
-                        <div
-                          className="h-full rounded-full bg-reflow-teal"
-                          style={{ width: `${Math.min(100, f.importance_pct)}%` }}
-                        />
-                      </div>
-                    </div>
+                      }
+                    />
                   ))}
                 </div>
               </div>
             ))}
           </div>
         ) : (
-          <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
-            ML metrics are not in this API response yet. Redeploy/restart the FastAPI backend to the
-            latest `build_overview` (with ridge models) to populate this panel.
+          <p className="mt-6 text-[17px] text-slate-500">
+            ML metrics are not in this API response yet. Redeploy the FastAPI backend with the latest
+            build_overview (ridge models) to populate this section.
           </p>
         )}
+        <DataLegend className="mt-10" />
       </section>
 
-      <section>
-        <h2 className="mb-3 text-sm font-semibold text-reflow-teal">5 mandatory data traps</h2>
-        <div className="grid gap-3 md:grid-cols-2">
+      <section className="border-t border-[var(--hairline)] pt-14">
+        <p className="section-label">Data traps</p>
+        <h2 className="mt-2 font-display text-2xl font-semibold tracking-[-0.02em] text-reflow-teal-deep sm:text-3xl">
+          Five mandatory traps
+        </h2>
+        <div className="mt-8 divide-y divide-[var(--hairline)] border-y border-[var(--hairline)]">
           {data.traps.map((t) => (
-            <div
+            <ListRow
               key={t.id}
-              className={`rounded-lg border p-4 ${
-                t.id === 1 ? "border-health-red/40 bg-health-red/5" : "border-slate-200 bg-white"
-              }`}
-            >
-              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                Trap {t.id}
-              </p>
-              <h3 className="mt-1 text-sm font-semibold text-reflow-teal-deep">{t.title}</h3>
-              <p className="mt-1 text-xs leading-relaxed text-slate-600">{t.detail}</p>
-            </div>
+              title={t.title}
+              description={t.detail}
+              showChevron={false}
+              meta={<span className="text-sm text-slate-400">Trap {t.id}</span>}
+            />
           ))}
           {data.traps.length === 0 && (
-            <p className="text-xs text-slate-500">Trap details unavailable from API.</p>
+            <p className="py-8 text-center text-[17px] text-slate-500">Trap details unavailable from API.</p>
           )}
         </div>
       </section>
 
-      <section>
-        <h2 className="mb-3 text-sm font-semibold text-reflow-teal">Open a country</h2>
-        <div className="flex flex-wrap gap-2">
+      <section className="border-t border-[var(--hairline)] pt-14">
+        <p className="section-label">Countries</p>
+        <h2 className="mt-2 font-display text-2xl font-semibold tracking-[-0.02em] text-reflow-teal-deep sm:text-3xl">
+          Open a country
+        </h2>
+        <div className="mt-8 divide-y divide-[var(--hairline)] border-y border-[var(--hairline)]">
           {data.countries.map((c) => (
-            <Link
-              key={c.iso3}
-              href={`/app/country/${c.iso3}`}
-              className="inline-flex min-h-[36px] items-center rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-reflow-teal hover:bg-mist"
-            >
-              {c.name}
-            </Link>
+            <ListRow key={c.iso3} href={`/app/country/${c.iso3}`} title={c.name} meta={<span className="text-sm text-slate-400">{c.iso3}</span>} />
           ))}
         </div>
       </section>

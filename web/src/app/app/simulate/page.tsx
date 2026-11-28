@@ -15,7 +15,7 @@ import {
 import { api } from "@/lib/api";
 import { useAssumptions } from "@/lib/assumptions-context";
 import { useRole } from "@/lib/role-context";
-import { SourceBadge } from "@/components/SourceBadge";
+import { DataLegend, Metric, PageHero, PrimaryButton } from "@/components/ui";
 
 type CountryOpt = { iso3: string; name: string };
 
@@ -112,22 +112,20 @@ function SimulateInner() {
   }
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold text-reflow-teal-deep">Capacity simulator</h1>
-        <p className="text-sm text-slate-500">
-          Rebalance elective backlog, compress LOS, mitigate vacancies — unlock beds without new wings.
-        </p>
-      </div>
+    <div className="space-y-16">
+      <PageHero
+        title="Capacity simulator"
+        description="Rebalance elective backlog, compress LOS, mitigate vacancies — unlock beds without new wings."
+      />
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <div className="space-y-5 rounded-lg border border-slate-200 bg-white p-4">
-          <label className="block text-sm">
-            <span className="font-medium text-slate-700">Country</span>
+      <div className="grid gap-16 lg:grid-cols-2">
+        <div className="space-y-8 border-t border-[var(--hairline)] pt-10 lg:border-t-0 lg:pt-0">
+          <label className="block">
+            <span className="section-label">Country</span>
             <select
               value={iso3}
               onChange={(e) => setIso3(e.target.value)}
-              className="mt-1 min-h-[44px] w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-reflow-teal-deep"
+              className="mt-2 min-h-[44px] w-full rounded-xl border border-[var(--hairline)] bg-white px-3 py-2 text-[17px] font-medium text-reflow-teal-deep"
             >
               {countries.map((c) => (
                 <option key={c.iso3} value={c.iso3}>
@@ -159,74 +157,74 @@ function SimulateInner() {
             value={vacancy}
             onChange={setVacancy}
           />
-          <button
-            type="button"
-            onClick={commit}
-            className="min-h-[44px] w-full rounded-lg bg-reflow-teal py-2.5 text-sm font-semibold text-white hover:bg-reflow-teal-deep"
-          >
-            Commit rebalance (Ward Ops)
-          </button>
-          {msg && <p className="text-xs text-slate-600">{msg}</p>}
+          <PrimaryButton type="button" onClick={commit} className="w-full sm:w-auto">
+            Commit rebalance (ward ops)
+          </PrimaryButton>
+          {msg && <p className="text-[17px] text-slate-500">{msg}</p>}
         </div>
 
-        <div className="space-y-4 rounded-lg border border-slate-200 bg-white p-4">
-          <div className="flex items-center gap-2">
-            <h2 className="text-sm font-semibold text-reflow-teal">Live outputs</h2>
-            <SourceBadge layer="L1" />
-            <SourceBadge layer="L2" />
-          </div>
+        <div className="border-t border-[var(--hairline)] pt-10 lg:pt-0">
+          <p className="section-label">Live outputs</p>
           {result ? (
             <>
-              <dl className="grid grid-cols-2 gap-3">
-                <Stat
+              <div className="mt-6 grid gap-8 sm:grid-cols-2">
+                <Metric
                   label="Wait spread (high → new)"
                   value={`${result.current_wait_high}w → ${result.new_wait_high}w`}
+                  size="sm"
                 />
-                <Stat label="Beds freed" value={String(result.beds_freed)} />
-                <Stat label="Burnout Δ" value={String(result.burnout_delta)} />
-                <Stat label="£ saved" value={`£${Number(result.gbp_saved).toLocaleString()}`} />
-              </dl>
-              <div className="grid grid-cols-3 gap-2 rounded-md border border-eco-teal/25 bg-eco-teal/5 p-3 text-xs">
-                <div>
-                  <p className="text-[10px] uppercase text-slate-500">Electricity</p>
-                  <p className="metric-num text-eco-teal">{result.eco.kwh.toLocaleString()} kWh</p>
-                </div>
-                <div>
-                  <p className="text-[10px] uppercase text-slate-500">Water</p>
-                  <p className="metric-num text-eco-teal">{result.eco.liters.toLocaleString()} L</p>
-                </div>
-                <div>
-                  <p className="text-[10px] uppercase text-slate-500">Waste cut</p>
-                  <p className="metric-num text-eco-teal">{result.eco.waste_kg} kg</p>
-                </div>
+                <Metric label="Beds freed" value={result.beds_freed} size="sm" />
+                <Metric label="Burnout change" value={String(result.burnout_delta)} size="sm" />
+                <Metric
+                  label="£ saved"
+                  value={`£${Number(result.gbp_saved).toLocaleString()}`}
+                  size="sm"
+                />
               </div>
+              <div className="mt-10 grid gap-8 sm:grid-cols-3">
+                <Metric
+                  label="Electricity"
+                  value={`${result.eco.kwh.toLocaleString()} kWh`}
+                  tone="eco"
+                  size="sm"
+                />
+                <Metric
+                  label="Water"
+                  value={`${result.eco.liters.toLocaleString()} L`}
+                  tone="eco"
+                  size="sm"
+                />
+                <Metric
+                  label="Waste cut"
+                  value={`${result.eco.waste_kg} kg`}
+                  tone="eco"
+                  size="sm"
+                />
+              </div>
+              <DataLegend className="mt-10" />
             </>
           ) : (
-            <p className="text-sm text-slate-500">Adjust sliders…</p>
+            <p className="mt-4 text-[17px] text-slate-500">Adjust sliders to preview outcomes.</p>
           )}
         </div>
       </div>
 
       {result && result.regional_spread?.length > 0 && (
-        <section className="rounded-lg border border-slate-200 bg-white p-4">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 className="text-sm font-semibold text-reflow-teal">
-                Before vs. after regional wait compression ({result.iso3})
-              </h2>
-              <p className="text-[11px] text-slate-500">
-                Spread narrows from {result.current_wait_low}w–{result.current_wait_high}w to{" "}
-                {result.new_wait_low}w–{result.new_wait_high}w
-              </p>
-            </div>
-            <SourceBadge layer="L1" />
-          </div>
-          <div className="h-64 w-full">
-            <ResponsiveContainer>
+        <section className="border-t border-[var(--hairline)] pt-14">
+          <p className="section-label">Regional compression</p>
+          <h2 className="mt-2 font-display text-2xl font-semibold tracking-[-0.02em] text-reflow-teal-deep sm:text-3xl">
+            Before vs. after ({result.iso3})
+          </h2>
+          <p className="mt-2 text-[17px] text-slate-500">
+            Spread narrows from {result.current_wait_low}w–{result.current_wait_high}w to{" "}
+            {result.new_wait_low}w–{result.new_wait_high}w
+          </p>
+          <div className="mt-8 h-64 w-full min-w-0">
+            <ResponsiveContainer width="100%" height="100%" minWidth={0}>
               <BarChart data={result.regional_spread} margin={{ top: 8, right: 12, bottom: 8, left: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                <XAxis dataKey="system_code" tick={{ fontSize: 10 }} />
-                <YAxis width={34} unit="w" tick={{ fontSize: 11 }} />
+                <CartesianGrid stroke="#f1f5f9" vertical={false} />
+                <XAxis dataKey="system_code" tick={{ fontSize: 11, fill: "#94a3b8" }} />
+                <YAxis width={34} unit="w" tick={{ fontSize: 11, fill: "#94a3b8" }} />
                 <Tooltip />
                 <Legend wrapperStyle={{ fontSize: 11 }} />
                 <Bar dataKey="before_wait" name="Before (weeks)" fill="#9e2f36" radius={[4, 4, 0, 0]} />
@@ -264,8 +262,8 @@ function Slider({
   onChange: (n: number) => void;
 }) {
   return (
-    <label className="block text-sm">
-      <span className="font-medium text-slate-700">{label}</span>
+    <label className="block">
+      <span className="text-[17px] font-medium text-reflow-teal-deep">{label}</span>
       <input
         type="range"
         min={min}
@@ -273,17 +271,8 @@ function Slider({
         step={step}
         value={value}
         onChange={(e) => onChange(Number(e.target.value))}
-        className="mt-2 h-2 w-full cursor-pointer accent-reflow-teal"
+        className="mt-3 h-2 w-full cursor-pointer accent-reflow-teal"
       />
     </label>
-  );
-}
-
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-md bg-mist p-3">
-      <dt className="text-[10px] uppercase text-slate-500">{label}</dt>
-      <dd className="metric-num break-words text-lg text-reflow-teal sm:text-xl">{value}</dd>
-    </div>
   );
 }

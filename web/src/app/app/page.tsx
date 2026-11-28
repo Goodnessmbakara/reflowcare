@@ -14,8 +14,8 @@ export default function AppIndex() {
   }, [facility, hydrated, router]);
 
   return (
-    <div className="flex min-h-[40vh] items-center justify-center text-sm text-slate-500">
-      Opening command center…
+    <div className="flex min-h-[40vh] items-center justify-center">
+      <p className="text-[17px] text-slate-500">Loading your workspace…</p>
     </div>
   );
 }

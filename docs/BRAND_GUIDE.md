@@ -80,19 +80,33 @@ See `assets/brand/tokens.css` — import once in the app root.
 
 | Role | Font | Weight | Notes |
 |---|---|---|---|
-| **Display / headings** | [Plus Jakarta Sans](https://fonts.google.com/specimen/Plus+Jakarta+Sans) | 600–800 | `h1`–`h3`, hero titles (`font-display`) |
-| **UI / product** | [DM Sans](https://fonts.google.com/specimen/DM+Sans) | 400–600 | Body, nav, forms (`font-sans`) |
-| **Data / metrics** | [JetBrains Mono](https://fonts.google.com/specimen/JetBrains+Mono) | 400–600 | KPI numbers, eyebrows, code (`font-mono` / `.metric-num`) |
+| **Display / headings** | [Plus Jakarta Sans](https://fonts.google.com/specimen/Plus+Jakarta+Sans) | 600–700 | Marketing + page heroes (`font-display`) |
+| **UI / product** | [DM Sans](https://fonts.google.com/specimen/DM+Sans) | 400–600 | Body, nav, forms, metrics (`font-sans`) |
+| **Code only** | [JetBrains Mono](https://fonts.google.com/specimen/JetBrains+Mono) | 400–600 | `code` / `pre` — not marketing eyebrows |
 | **Logo wordmark** | Locked in logo asset | — | Do not recreate “Reflowcare” in live type for the logo |
 
-Avoid Inter, Roboto, Arial, Manrope, system-ui as the hero/UI face.
+Apple-inspired rules: **sentence case** everywhere; body **17px**; large display with tight tracking. Avoid uppercase micro-labels and mono “eyebrow” chrome.
 
-**Type scale (Tailwind-aligned):**
-- Display: `text-4xl/5xl` bold — page titles  
-- Title: `text-2xl` semibold — section heads (one job per section)  
-- Body: `text-base` / `leading-relaxed`  
-- Caption: `text-sm` `slate-500`  
-- Metric: `text-3xl` tabular nums  
+**Type scale:**
+- Marketing display: `text-5xl`–`text-7xl` semibold  
+- App page title: `text-3xl`/`text-4xl` semibold  
+- Section: `text-2xl`/`text-3xl`  
+- Body: `17px` / relaxed  
+- Caption / footnote: `13px` `slate-500`  
+- Metric: large tabular nums in `font-sans` (`.metric-num`)
+
+---
+
+## 4b. Apple-inspired UI discipline (hackathon refresh)
+
+- **Nav:** thin translucent bar, text links, underline/weight for active — no floating glass pill bars or chip-pill nav.
+- **Layout:** full-bleed section bands + hairline separators; default away from bordered card grids.
+- **Controls:** segmented controls (rect in mist track), list rows + chevrons, filled teal primary + ghost secondary.
+- **Depth:** almost no shadows; soft blur only on sticky chrome.
+- **Data layers:** L1/L2 as footnotes / one page legend — not badge wallpaper.
+- **Primitives:** `web/src/components/ui/` — `PageHero`, `Section`, `SegmentedControl`, `ListRow`, `Metric`, `Footnote`, buttons.
+
+**Blacklist:** uppercase micro-KPI labels, pill clusters, indigo status chips, dashed empty states, multi-shadow, `highlight-skew`, equal KPI wallpaper, “01 · Module” marketing tiles.
 
 ---
 
@@ -125,20 +139,21 @@ If Lucide feels too thin on slides, use the same metaphors as **duotone Lucide**
 
 ## 6. UI shape language
 
-- Radius: **8px** cards/inputs, **6px** chips, **4px** tags. Avoid pill-everything.
-- Borders: `1px solid slate-200`. Prefer structure over shadow.
-- Shadows: none or one soft level (`0 1px 2px rgb(0 64 88 / 6%)`) — no glow.
-- Charts: Recharts with brand palette; flat fills, thin strokes.
-- Motion: short (150–250ms), purposeful — rescue counter, ledger row appear. No confetti in-product.
+- Radius: **full** for primary CTAs; **10–12px** for segmented thumbs; avoid pill-everything elsewhere.
+- Borders: hairline `rgb(0 64 88 / 12%)`. Prefer whitespace over boxes.
+- Shadows: none on content; soft blur on sticky nav only.
+- Charts: Recharts with brand palette; muted axes, no dashed grids, more whitespace.
+- Motion: scroll fade/rise, number ticks, opacity hover — 150–550ms. No confetti.
 
 ---
 
 ## 7. Layout & product UX cues (from brief)
 
-- First viewport / voter path: brand + one action (**Run Autonomous Rescue**) — no dashboard clutter.
-- Role switcher always visible: Ward Ops · Pharmacist · CFO.
-- Source badges: synthetic L1 vs cited L2 — never blend unlabeled.
-- Receipts: £, beds, kWh, liters, waste, CO₂e in a clean certificate layout.
+- First viewport / voter path: brand + one headline + one action (**Run Rescue**) — no dashboard clutter.
+- Role lives in session menu (not a persistent three-pill switcher).
+- Data layers: footnote / legend — never blend unlabeled.
+- Receipts: typography-led certificate (label/value pairs), not KPI tile grids.
+- Canvas: white default; mist only for rare inset wells.
 
 ---
 

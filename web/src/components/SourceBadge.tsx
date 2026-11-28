@@ -1,12 +1,7 @@
+/** Quiet inline layer mark — prefer DataLegend / Footnote for page-level disclosure. */
 export function SourceBadge({ layer }: { layer: "L1" | "L2" }) {
-  const cls =
-    layer === "L1"
-      ? "bg-slate-100 text-slate-700"
-      : "bg-eco-teal/10 text-eco-teal";
   return (
-    <span
-      className={`inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${cls}`}
-    >
+    <span className="text-[12px] font-medium text-slate-500" title={layer === "L1" ? "Synthetic Track 1" : "Cited public source"}>
       {layer}
     </span>
   );
