@@ -85,7 +85,7 @@ Build a **live, working web application** (zero mock-only slides) that helps hea
 - **Dashboard Metric:** Computes a normalized **SDG 12 Green Care Efficiency Score (`0–100`)** for all 32 countries and displays live **⚡ MWh Saved**, **💧 Million Liters Saved**, **☣️ Tonnes Waste Diverted**, and **🌍 Tonnes $\text{CO}_2\text{e}$ Cut**.
 
 ### FR-5: Four Live n8n Workflows + Dual-Mode Fallback (`P0`)
-The Autopilot tab runs **four** workflows. The primary path calls **n8n** over a **signed webhook** and delivers an interactive approval to **WhatsApp, Slack, or Email**. The callback writes who approved, which role scope they held, and a tamper-evident timestamp, then updates the on-screen Activity Ledger (Supabase Realtime, with an in-memory fallback). If n8n is asleep, the **same four outcomes** still complete in-process so the demo never dies. No paid LLM key is required. Export each workflow as JSON in the repo.
+The Autopilot tab runs **four** workflows. The primary path calls **n8n** over a **signed webhook** and delivers an interactive approval to **WhatsApp, Slack, or Email**. The callback writes who approved, which role scope they held, and a tamper-evident timestamp, then updates tickets + the Activity Ledger. **Hackathon runtime:** in-memory ticket/audit store with **My Facility Tracker** polling `GET /api/tickets` (and audit) so WhatsApp/Slack approvals appear live in the open browser. **Supabase Postgres + Realtime is deferred** post-portal; do not block judging on it. If n8n is asleep, the **same four outcomes** still complete in-process so the demo never dies. No paid LLM key is required. Export each workflow as JSON in the repo.
 
 1. **Burnout Watchdog:** Scan all `212` regions. Alert where predicted `burnout_index` `> 68` or lagged `ed_4hr_pct` `< 70%` within 2 quarters.
 2. **Paired load + supply dispatch:** **Dispatch Regional Swap** runs the optimizer and emits a patient-reallocation ticket and a supply-swap ticket only when net £ and net CO₂e are positive.
@@ -93,10 +93,10 @@ The Autopilot tab runs **four** workflows. The primary path calls **n8n** over a
 4. **CFO & SDG 12 receipt:** Downloadable certificate (Markdown / JSON / print view) of £ saved, beds freed, kWh, liters, waste, and CO₂e.
 
 ### FR-6: 15-Second Public Rescue (`P0`)
-No login. User picks a country, taps **Run Autonomous Rescue**, and within 2 seconds sees animated weeks cut, beds freed, supply £ rescued, and electricity/water saved. The shareable Impact Card also shows three grades: Capacity, Supply Waste Risk, and Green Care Score. LMS public voting stays on `10alytics.io/hackathon/vote` — not in-product.
+No login. User picks a country, taps **Run Autonomous Rescue**, and within 2 seconds sees animated weeks cut, beds freed, supply £ rescued, and electricity/water saved. The shareable Impact Card also shows three grades: Capacity, Supply Waste Risk, and Green Care Score. LMS public voting stays on `10alytics.io/hackathon/vote` — not in-product. Landing may add **compact** explorer and supply-pool **previews** below the hero that deep-link into `/app/overview` and `/app/supply` — the hero simulator itself stays login-free and uncluttered.
 
 ### FR-7: Role-Based Access Switcher (`P0`)
-Top-bar roles: **Ward Operations Lead**, **Regional Chief Pharmacist**, **Health Authority CFO**. Moving patients, approving a swap, and blocking a PO each require the matching role. Unauthorized actions are refused and still written to the audit log.
+Top-bar roles (3 API ids): **Ward Operations Lead** (`ward_ops`), **Regional Chief Pharmacist** (`pharmacist`), **Health Authority CFO** (`cfo`). Moving patients, approving a swap, and blocking a PO each require the matching role. Unauthorized actions are refused and still written to the audit log (`Refused - RBAC` in Facility Tracker). Optional **Facility Sandbox** at `/login` (localStorage facility badge + 1-click role entry) is demo onboarding only — **not OAuth**. Command center routes remain under `/app/*` (`/command-center` may redirect).
 
 ### FR-8: 2025–2026 Enrichment + Realtime Connectors (`P0`)
 Hackathon rules allow additional cited data. Layer 2 is mandatory.

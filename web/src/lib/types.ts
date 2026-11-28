@@ -1,9 +1,47 @@
 export type Role = "ward_ops" | "pharmacist" | "cfo";
 
 export const ROLE_LABELS: Record<Role, string> = {
+  ward_ops: "Ward Operations Lead",
+  pharmacist: "Regional Chief Pharmacist",
+  cfo: "Health Authority CFO",
+};
+
+export const ROLE_SHORT_LABELS: Record<Role, string> = {
   ward_ops: "Ward Ops",
   pharmacist: "Pharmacist",
   cfo: "CFO",
+};
+
+export type TicketUiStage =
+  | "triggered"
+  | "awaiting_approval"
+  | "approved_in_transit"
+  | "completed"
+  | "rejected"
+  | "refused_rbac";
+
+export type FacilityTicket = {
+  ticket_id: string;
+  workflow_id: string;
+  iso3: string;
+  required_role: Role;
+  status: string;
+  fulfillment?: string;
+  summary: string;
+  kind?: string;
+  ui_stage?: TicketUiStage | string;
+  ui_stage_label?: string;
+  created_at?: string;
+  decided_at?: string;
+  decided_role?: string;
+  channel?: string;
+  rbac_refused?: boolean;
+  approval_links?: {
+    approve_url?: string;
+    reject_url?: string;
+    webhook_url?: string;
+  };
+  payload?: Record<string, unknown>;
 };
 
 export type Assumptions = {

@@ -71,6 +71,16 @@ export function LandingFooter() {
             </p>
             <ul className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-xs text-slate-300">
               <li>
+                <Link href="/login" className="inline-block py-0.5 hover:text-white">
+                  Facility Sign In
+                </Link>
+              </li>
+              <li>
+                <Link href="/app/tracker" className="inline-block py-0.5 hover:text-white">
+                  Facility Tracker
+                </Link>
+              </li>
+              <li>
                 <Link href="/app/overview" className="inline-block py-0.5 hover:text-white">
                   Global Overview
                 </Link>

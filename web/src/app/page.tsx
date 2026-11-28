@@ -7,6 +7,7 @@ import {
   Activity,
   ArrowRight,
   BadgeCheck,
+  Building2,
   LayoutDashboard,
   Layers,
   Loader2,
@@ -31,6 +32,8 @@ import {
   EcoIllustration,
   SupplyIllustration,
 } from "@/components/landing/PillarIllustrations";
+import { ExplorerPreview } from "@/components/landing/ExplorerPreview";
+import { SupplyPoolsPreview } from "@/components/landing/SupplyPoolsPreview";
 
 type CountryOpt = { iso3: string; name: string; wait_weeks?: number };
 
@@ -127,10 +130,16 @@ export default function RescueLandingPage() {
     };
   }, []);
 
-  async function runRescue(targetIso3: string = iso3) {
+  async function runRescue(targetIso3: string = iso3, scrollToDashboard = false) {
     setIso3(targetIso3);
     setLoading(true);
     setError(null);
+    if (scrollToDashboard) {
+      document.getElementById("rescue-result")?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+    }
     try {
       const data = await api.rescue(targetIso3);
       setResult(data);
@@ -194,15 +203,24 @@ export default function RescueLandingPage() {
             </Link>
           </nav>
 
-          <button
-            type="button"
-            onClick={() => setMobileNavOpen((open) => !open)}
-            aria-expanded={mobileNavOpen}
-            aria-label="Toggle navigation menu"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/20 text-white hover:bg-white/10 md:hidden"
-          >
-            {mobileNavOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
-          </button>
+          <div className="flex items-center gap-2">
+            <Link
+              href="/login"
+              className="hidden items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-3 py-1.5 text-xs font-bold text-white hover:bg-white/15 sm:inline-flex"
+            >
+              <Building2 className="h-3.5 w-3.5 text-eco-teal" />
+              Facility Sign In
+            </Link>
+            <button
+              type="button"
+              onClick={() => setMobileNavOpen((open) => !open)}
+              aria-expanded={mobileNavOpen}
+              aria-label="Toggle navigation menu"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/20 text-white hover:bg-white/10 md:hidden"
+            >
+              {mobileNavOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+            </button>
+          </div>
         </div>
 
         {mobileNavOpen && (
@@ -254,15 +272,26 @@ export default function RescueLandingPage() {
                 </span>
                 <ArrowRight className="h-4 w-4 text-eco-teal" />
               </Link>
+              <Link
+                href="/login"
+                onClick={() => setMobileNavOpen(false)}
+                className="flex min-h-[44px] items-center justify-between rounded-xl px-3 text-slate-100 hover:bg-white/10"
+              >
+                <span className="inline-flex items-center gap-2.5">
+                  <Building2 className="h-4 w-4 text-eco-teal" />
+                  Facility Sign In
+                </span>
+                <ArrowRight className="h-4 w-4 text-eco-teal" />
+              </Link>
             </div>
           </nav>
         )}
       </header>
 
       <main className="flex-1">
-        {/* Section 1: Hero + 15-Second Rescue + Live Interactive Rescue Preview Card */}
+        {/* Section 1: Hero + 15-Second Rescue + Diagonal Capsule Photos */}
         <section id="hero" className="relative scroll-mt-24 overflow-hidden bg-white">
-          <div className="mx-auto grid max-w-6xl items-center gap-8 px-4 pb-12 pt-8 sm:px-6 sm:pb-20 sm:pt-14 lg:grid-cols-12 lg:gap-10 lg:pb-24 lg:pt-16">
+          <div className="mx-auto grid max-w-6xl items-center gap-6 px-4 pb-10 pt-6 sm:px-6 sm:pb-12 sm:pt-8 lg:grid-cols-12 lg:gap-8 lg:pb-14 lg:pt-10">
             <div className="lg:col-span-6">
               <h1 className="text-[2.1rem] font-bold uppercase leading-[1.18] tracking-tight text-reflow-teal-deep sm:text-5xl sm:leading-[1.14] lg:text-[3.25rem]">
                 <span className="block">Capacity &amp; Supply</span>
@@ -272,20 +301,20 @@ export default function RescueLandingPage() {
                 For Zero-Waste Care
               </p>
 
-              <p className="mt-5 max-w-md text-sm leading-relaxed text-slate-600 sm:text-base">
+              <p className="mt-4 max-w-lg text-sm leading-relaxed text-slate-600 sm:text-base">
                 Shift elective backlogs between sister sites, move expiring stock before write-off,
                 and cut utility waste. Run a live country model in 15 seconds.
               </p>
 
               {/* Unified 15-second rescue bar */}
-              <div className="mt-7 flex max-w-md flex-col gap-1.5 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xs sm:mt-8 sm:flex-row sm:items-center">
+              <div className="mt-6 flex max-w-lg flex-col gap-1.5 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xs sm:flex-row sm:items-center">
                 <label htmlFor="rescue-country-select" className="sr-only">
                   Select country
                 </label>
                 <select
                   id="rescue-country-select"
                   value={iso3}
-                  onChange={(e) => runRescue(e.target.value)}
+                  onChange={(e) => runRescue(e.target.value, false)}
                   className="min-h-[44px] flex-1 rounded-lg bg-transparent px-3 py-2 text-base font-semibold text-reflow-teal-deep focus:outline-none sm:text-sm"
                 >
                   {countries.map((c) => (
@@ -296,7 +325,7 @@ export default function RescueLandingPage() {
                 </select>
                 <button
                   type="button"
-                  onClick={() => runRescue(iso3)}
+                  onClick={() => runRescue(iso3, true)}
                   disabled={loading}
                   className="inline-flex min-h-[44px] w-full shrink-0 items-center justify-center gap-2 rounded-lg bg-reflow-teal px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-reflow-teal-deep disabled:opacity-60 sm:w-auto"
                 >
@@ -317,14 +346,48 @@ export default function RescueLandingPage() {
               {error && <p className="mt-3 text-sm font-medium text-health-red">{error}</p>}
             </div>
 
-            {/* Live interactive Rescue Preview Card */}
-            <div className="lg:col-span-6">
+            {/* Diagonal 45-deg capsule photography composition */}
+            <div className="relative mx-auto h-[250px] w-full max-w-[320px] sm:h-[330px] sm:max-w-[440px] lg:col-span-6 lg:h-[350px] lg:max-w-[470px]">
               <div
-                id="rescue-result"
-                className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-md shadow-reflow-teal-deep/8"
-              >
-                <div className="border-b border-slate-100 bg-mist/70 px-4 py-3.5 sm:px-5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
+                aria-hidden="true"
+                className="pointer-events-none absolute right-4 top-3 h-20 w-10 -rotate-45 rounded-full bg-eco-teal/15 sm:right-8 sm:top-4 sm:h-28 sm:w-14"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute bottom-3 left-6 h-20 w-10 -rotate-45 rounded-full border border-health-red/35 sm:bottom-4 sm:left-10 sm:h-28 sm:w-14"
+              />
+
+              <div className="absolute left-10 top-1 h-44 w-28 -rotate-45 overflow-hidden rounded-full shadow-md ring-4 ring-white sm:left-14 sm:top-0 sm:h-64 sm:w-40 lg:left-12 lg:h-[272px] lg:w-[168px]">
+                <Image
+                  src="/wf2/photos/hero-ward.jpg"
+                  alt="Clinicians collaborating at an acute hospital ward station"
+                  fill
+                  priority
+                  sizes="(max-width: 640px) 160px, 260px"
+                  className="rotate-45 scale-[1.45] object-cover object-top"
+                />
+              </div>
+
+              <div className="absolute bottom-1 right-8 h-40 w-24 -rotate-45 overflow-hidden rounded-full shadow-md ring-4 ring-white sm:bottom-0 sm:right-8 sm:h-56 sm:w-36 lg:right-10 lg:h-[236px] lg:w-[152px]">
+                <Image
+                  src="/wf2/photos/hero-pharmacy.jpg"
+                  alt="Hospital clinical pharmacist inspecting sterile medication trays"
+                  fill
+                  sizes="(max-width: 640px) 140px, 220px"
+                  className="rotate-45 scale-[1.45] object-cover object-top"
+                />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Dedicated Live Rescue Preview Dashboard Section */}
+        <section id="rescue-result" className="scroll-mt-24 border-t border-slate-100 bg-white py-12 sm:py-16">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6">
+            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-md shadow-reflow-teal-deep/8">
+              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 bg-mist/70 px-5 py-4 sm:px-6">
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
                     <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-eco-teal">
                       <span
                         className={`h-2 w-2 rounded-full bg-eco-teal ${loading ? "animate-pulse" : ""}`}
@@ -336,8 +399,8 @@ export default function RescueLandingPage() {
                       <SourceBadge layer="L2" />
                     </div>
                   </div>
-                  <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2">
-                    <h2 className="text-lg font-semibold text-reflow-teal-deep">
+                  <div className="mt-1.5 flex flex-wrap items-center gap-2.5">
+                    <h2 className="text-xl font-semibold text-reflow-teal-deep sm:text-2xl">
                       {result.country_name} ({result.iso3})
                     </h2>
                     {result.swap_hint && (
@@ -348,156 +411,162 @@ export default function RescueLandingPage() {
                   </div>
                 </div>
 
-                {/* Before -> After Wait Strip */}
-                <div className="mx-4 mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-reflow-teal/15 bg-reflow-teal-deep px-4 py-3 text-white sm:mx-5">
-                  <div>
-                    <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-300">
-                      {beforeWait !== null ? "Elective Wait · Before vs. After" : "Weeks Cut"}
-                    </p>
-                    {beforeWait !== null && afterWait !== null ? (
-                      <div className="mt-0.5 flex items-baseline gap-2">
-                        <span className="metric-num text-sm text-slate-300 line-through">
-                          {beforeWait.toFixed(1)}w
-                        </span>
-                        <ArrowRight className="h-3.5 w-3.5 text-eco-teal" aria-hidden="true" />
-                        <span className="metric-num text-xl text-white">
-                          {afterWait.toFixed(1)}w
-                        </span>
-                      </div>
-                    ) : (
-                      <p className="mt-0.5 text-sm font-semibold text-white">
-                        Regional queue rebalance
-                      </p>
-                    )}
-                  </div>
-                  <span className="metric-num inline-flex items-center gap-1 rounded-full bg-eco-teal px-3 py-1 text-xs font-bold text-white">
-                    <span>
-                      −<AnimatedNumber value={result.weeks_cut} decimals={1} suffix="w" />
-                    </span>
-                    <span>cut</span>
-                  </span>
-                </div>
-
-                {/* 2x2 Live KPI Grid */}
-                <div className="grid grid-cols-2 gap-2.5 px-4 pt-3.5 sm:gap-3 sm:px-5">
-                  <div className="rounded-lg border border-slate-100 bg-mist/40 p-3">
-                    <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-                      Beds freed
-                    </p>
-                    <p className="metric-num mt-1 break-words text-lg text-reflow-teal sm:text-xl">
-                      <AnimatedNumber value={result.beds_unlocked} />
-                    </p>
-                  </div>
-                  <div className="rounded-lg border border-slate-100 bg-mist/40 p-3">
-                    <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-                      Supply £ rescued
-                    </p>
-                    <p className="metric-num mt-1 break-words text-lg text-reflow-teal sm:text-xl">
-                      <AnimatedNumber value={result.supply_gbp} prefix="£" />
-                    </p>
-                    <p className="mt-0.5 text-[11px] text-slate-500">
-                      Total £{result.gbp_rescued.toLocaleString("en-GB")} ·{" "}
-                      {result.kits_rescued.toLocaleString("en-GB")} kits
-                    </p>
-                  </div>
-                  <div className="rounded-lg border border-eco-teal/20 bg-eco-teal/5 p-3">
-                    <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-                      Electricity saved
-                    </p>
-                    <p className="metric-num mt-1 break-words text-lg text-eco-teal sm:text-xl">
-                      <AnimatedNumber value={result.kwh} suffix=" kWh" />
-                    </p>
-                  </div>
-                  <div className="rounded-lg border border-eco-teal/20 bg-eco-teal/5 p-3">
-                    <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-                      Water saved
-                    </p>
-                    <p className="metric-num mt-1 break-words text-lg text-eco-teal sm:text-xl">
-                      <AnimatedNumber value={result.liters} suffix=" L" />
-                    </p>
-                    <p className="mt-0.5 text-[11px] text-slate-500">
-                      {result.waste_kg.toLocaleString("en-GB")} kg waste · {result.co2e_tonnes} t
-                      CO₂e
-                    </p>
-                  </div>
-                </div>
-
-                {/* Grade Badges Row */}
-                <div className="grid grid-cols-3 gap-2 px-4 pt-3 sm:px-5">
-                  <div className="rounded-lg border border-slate-200/80 bg-white px-2.5 py-2 text-center sm:text-left">
-                    <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-                      Capacity
-                    </p>
-                    <p className="metric-num mt-0.5 text-sm text-reflow-teal-deep">
-                      {result.grades.capacity}
-                    </p>
-                  </div>
-                  <div className="rounded-lg border border-slate-200/80 bg-white px-2.5 py-2 text-center sm:text-left">
-                    <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-                      Supply risk
-                    </p>
-                    <p
-                      className={`metric-num mt-0.5 text-sm ${
-                        supplyRiskAlert ? "text-health-red" : "text-reflow-teal-deep"
-                      }`}
-                    >
-                      {result.grades.supply_waste_risk}
-                    </p>
-                  </div>
-                  <div className="rounded-lg border border-slate-200/80 bg-white px-2.5 py-2 text-center sm:text-left">
-                    <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-                      Green Care
-                    </p>
-                    <p className="metric-num mt-0.5 text-sm text-eco-teal">
-                      {result.grades.green_care}/100
-                    </p>
-                  </div>
-                </div>
-
-                {/* Card Footer Actions */}
-                <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 bg-slate-50/70 px-4 py-3 sm:px-5">
-                  <div className="flex flex-wrap items-center gap-2">
-                    {result.run_id ? (
-                      <Link
-                        href={`/impact/${result.run_id}`}
-                        className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-reflow-teal px-3 py-1.5 text-xs font-bold text-white hover:bg-reflow-teal-deep"
-                      >
-                        <Share2 className="h-3.5 w-3.5" />
-                        Share Impact Card
-                      </Link>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => runRescue(iso3)}
-                        disabled={loading}
-                        className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-reflow-teal px-3 py-1.5 text-xs font-bold text-white hover:bg-reflow-teal-deep disabled:opacity-60"
-                      >
-                        <Share2 className="h-3.5 w-3.5" />
-                        Share Impact Card
-                      </button>
-                    )}
+                <div className="flex flex-wrap items-center gap-2">
+                  {result.run_id ? (
                     <Link
-                      href={`/app/country/${result.iso3}`}
-                      className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-reflow-teal-deep hover:bg-mist"
+                      href={`/impact/${result.run_id}`}
+                      className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-reflow-teal px-3.5 py-2 text-xs font-bold text-white hover:bg-reflow-teal-deep"
                     >
-                      Inspect Country
-                      <ArrowRight className="h-3.5 w-3.5" />
+                      <Share2 className="h-3.5 w-3.5" />
+                      Share Impact Card
                     </Link>
-                  </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => runRescue(iso3, false)}
+                      disabled={loading}
+                      className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-reflow-teal px-3.5 py-2 text-xs font-bold text-white hover:bg-reflow-teal-deep disabled:opacity-60"
+                    >
+                      <Share2 className="h-3.5 w-3.5" />
+                      Share Impact Card
+                    </button>
+                  )}
+                  <Link
+                    href={`/app/country/${result.iso3}`}
+                    className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-reflow-teal-deep hover:bg-mist"
+                  >
+                    Inspect Country
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
                   <button
                     type="button"
-                    onClick={() => runRescue(result.iso3)}
+                    onClick={() => runRescue(result.iso3, false)}
                     disabled={loading}
-                    className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-60"
+                    className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-60"
                   >
                     <RotateCcw className="h-3.5 w-3.5" />
                     Re-run
                   </button>
                 </div>
               </div>
+
+              {/* Before -> After Wait Strip */}
+              <div className="mx-5 mt-5 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-reflow-teal/15 bg-reflow-teal-deep px-4 py-3.5 text-white sm:mx-6 sm:px-5">
+                <div>
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-300">
+                    {beforeWait !== null ? "Elective Wait · Before vs. After" : "Weeks Cut"}
+                  </p>
+                  {beforeWait !== null && afterWait !== null ? (
+                    <div className="mt-0.5 flex items-baseline gap-2">
+                      <span className="metric-num text-sm text-slate-300 line-through">
+                        {beforeWait.toFixed(1)}w
+                      </span>
+                      <ArrowRight className="h-3.5 w-3.5 text-eco-teal" aria-hidden="true" />
+                      <span className="metric-num text-xl text-white sm:text-2xl">
+                        {afterWait.toFixed(1)}w
+                      </span>
+                    </div>
+                  ) : (
+                    <p className="mt-0.5 text-sm font-semibold text-white">
+                      Regional queue rebalance
+                    </p>
+                  )}
+                </div>
+
+                <p className="hidden text-xs font-medium text-slate-200 md:block">
+                  Waste diverted: {result.waste_kg.toLocaleString("en-GB")} kg · Carbon cut:{" "}
+                  {result.co2e_tonnes} t CO₂e
+                </p>
+
+                <span className="metric-num inline-flex items-center gap-1 rounded-full bg-eco-teal px-3 py-1 text-xs font-bold text-white">
+                  <span>
+                    −<AnimatedNumber value={result.weeks_cut} decimals={1} suffix="w" />
+                  </span>
+                  <span>cut</span>
+                </span>
+              </div>
+
+              {/* 4-column Live KPI Strip */}
+              <div className="grid grid-cols-2 gap-3 p-5 sm:gap-4 sm:p-6 lg:grid-cols-4">
+                <div className="rounded-lg border border-slate-100 bg-mist/40 p-3.5">
+                  <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                    Beds freed
+                  </p>
+                  <p className="metric-num mt-1 break-words text-lg text-reflow-teal sm:text-2xl">
+                    <AnimatedNumber value={result.beds_unlocked} />
+                  </p>
+                </div>
+                <div className="rounded-lg border border-slate-100 bg-mist/40 p-3.5">
+                  <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                    Supply £ rescued
+                  </p>
+                  <p className="metric-num mt-1 break-words text-lg text-reflow-teal sm:text-2xl">
+                    <AnimatedNumber value={result.supply_gbp} prefix="£" />
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-slate-500">
+                    Total £{result.gbp_rescued.toLocaleString("en-GB")} ·{" "}
+                    {result.kits_rescued.toLocaleString("en-GB")} kits
+                  </p>
+                </div>
+                <div className="rounded-lg border border-eco-teal/20 bg-eco-teal/5 p-3.5">
+                  <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                    Electricity saved
+                  </p>
+                  <p className="metric-num mt-1 break-words text-lg text-eco-teal sm:text-2xl">
+                    <AnimatedNumber value={result.kwh} suffix=" kWh" />
+                  </p>
+                </div>
+                <div className="rounded-lg border border-eco-teal/20 bg-eco-teal/5 p-3.5">
+                  <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                    Water saved
+                  </p>
+                  <p className="metric-num mt-1 break-words text-lg text-eco-teal sm:text-2xl">
+                    <AnimatedNumber value={result.liters} suffix=" L" />
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-slate-500">
+                    {result.waste_kg.toLocaleString("en-GB")} kg waste · {result.co2e_tonnes} t
+                    CO₂e
+                  </p>
+                </div>
+              </div>
+
+              {/* 3-column Grade Strip */}
+              <div className="grid grid-cols-1 gap-3 border-t border-slate-100 bg-slate-50/70 px-5 py-4 sm:grid-cols-3 sm:px-6">
+                <div className="rounded-lg border border-slate-200/80 bg-white px-3.5 py-2.5">
+                  <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                    Capacity
+                  </p>
+                  <p className="metric-num mt-0.5 text-base text-reflow-teal-deep">
+                    {result.grades.capacity}
+                  </p>
+                </div>
+                <div className="rounded-lg border border-slate-200/80 bg-white px-3.5 py-2.5">
+                  <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                    Supply risk
+                  </p>
+                  <p
+                    className={`metric-num mt-0.5 text-base ${
+                      supplyRiskAlert ? "text-health-red" : "text-reflow-teal-deep"
+                    }`}
+                  >
+                    {result.grades.supply_waste_risk}
+                  </p>
+                </div>
+                <div className="rounded-lg border border-slate-200/80 bg-white px-3.5 py-2.5">
+                  <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                    Green Care
+                  </p>
+                  <p className="metric-num mt-0.5 text-base text-eco-teal">
+                    {result.grades.green_care}/100
+                  </p>
+                </div>
+              </div>
             </div>
           </div>
         </section>
+
+        <ExplorerPreview />
+        <SupplyPoolsPreview />
 
         {/* Section 2: Mission Split with Skewed Highlight + 3 Open Pillars */}
         <section id="pillars" className="scroll-mt-24 border-t border-slate-100 bg-white py-14 sm:py-20">

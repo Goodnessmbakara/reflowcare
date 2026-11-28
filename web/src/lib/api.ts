@@ -1,4 +1,4 @@
-import type { Assumptions, RescueResult, Role } from "./types";
+import type { Assumptions, FacilityTicket, RescueResult, Role } from "./types";
 
 async function req<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(path, {
@@ -93,7 +93,19 @@ export const api = {
       method: "POST",
       body: JSON.stringify(body),
     }),
-  audit: () => req<Record<string, unknown>[]>("/api/audit"),
+  audit: (limit = 50) => req<Record<string, unknown>[]>(`/api/audit?limit=${limit}`),
+  tickets: (params?: { status?: string; ui_stage?: string; iso3?: string }) => {
+    const qs = new URLSearchParams();
+    if (params?.status) qs.set("status", params.status);
+    if (params?.ui_stage) qs.set("ui_stage", params.ui_stage);
+    if (params?.iso3) qs.set("iso3", params.iso3);
+    const query = qs.toString();
+    return req<FacilityTicket[]>(query ? `/api/tickets?${query}` : "/api/tickets");
+  },
+  completeTicket: (ticketId: string, role: Role) =>
+    req<Record<string, unknown>>(`/api/tickets/${ticketId}/complete?role=${encodeURIComponent(role)}`, {
+      method: "POST",
+    }),
   receipt: (id: string) => req<Record<string, unknown>>(`/api/receipt/${id}`),
   enrichmentStatus: () => req<Record<string, unknown>>("/api/enrichment/status"),
   enrichmentRefresh: () =>

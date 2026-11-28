@@ -96,7 +96,7 @@ Design for **Technical Implementation 20%** (“does the prototype actually work
         | signed webhook                         ^ 1-click approval callback
         v                                        |
 [n8n] → WhatsApp / Slack / Email
-      → Activity ledger (Supabase Postgres + Realtime)
+      → Activity ledger + My Facility Tracker (in-memory + poll; Supabase Realtime deferred)
       → CFO + SDG 12 certificate
       + dual-mode local fallback if webhooks sleep
 [Public GitHub] source + Jupyter notebook + exported n8n JSON + dataset/source notes
@@ -134,14 +134,16 @@ Design for **Technical Implementation 20%** (“does the prototype actually work
    - `POST /api/purchase-orders/test` — body like `{region, sku: "surgical_kit", qty: 500}`. Intercepts when sister-hospital surplus exists.
    - `POST /api/webhooks/n8n` — **signed** callback: who approved, which role scope, tamper-evident timestamp. Updates the ledger.
    - `GET /api/enrichment/status` + `POST /api/enrichment/refresh` — L2 connector health / soft-fail live pull (NHS RTT, WHO GHO, OECD, NHSBSA).
-4. **Data & audit store:** **Supabase (Postgres + Realtime)** for the activity ledger and role-scoped audit log, so the screen updates when someone taps Approve on WhatsApp/Slack. If Supabase is unavailable during judging, the dual-mode fallback keeps an in-memory ledger so the demo still runs.
+4. **Data & audit store:** In-memory `TICKETS` + hash-chained `AUDIT` for the hackathon. **My Facility Tracker** polls `GET /api/tickets` (+ audit) so WhatsApp/Slack approvals via `POST /api/webhooks/n8n` refresh the open UI. **Supabase (Postgres + Realtime) is deferred** after portal lock — do not block the demo on it.
 5. **Frontend (Next.js, TypeScript, Tailwind, Recharts, Lucide, Vercel):**
-   1. **Global frontier & 5-trap audit** — synthetic-data footer on every view.
-   2. **15-second public mode, no login.** Pick a country, tap **Run Autonomous Rescue**. In under 2 seconds, animated counters: weeks cut, beds freed, supply £ rescued, electricity and water saved. End on a **1-tap shareable Impact Card**. LMS voting is external only (`10alytics.io/hackathon/vote`) — do not embed vote CTAs in the product.
-   3. **Regional load & supply simulator** — live sliders for backlog shift %, LOS target, and vacancy / `international_recruit_pct` retention.
-   4. **Editable CFO & eco assumption drawer** — £ per bed-day, kit value, kWh, liters, waste kg, incineration fee. The whole £ and SDG 12 case recalculates.
-   5. **AI autopilot** — Dispatch Regional Swap, Test Purchase Order (500 kits), live Activity Ledger, downloadable receipt.
-   6. **Role switcher** in the top bar: **Ward Operations Lead**, **Regional Chief Pharmacist**, **Health Authority CFO**. Agents cannot move patients or block a PO outside that role’s scope. The audit log is append-only in the UI.
+   1. **Global frontier & 5-trap audit** — synthetic-data footer on every view (`/app/overview`).
+   2. **15-second public mode, no login.** Pick a country, tap **Run Autonomous Rescue**. In under 2 seconds, animated counters: weeks cut, beds freed, supply £ rescued, electricity and water saved. End on a **1-tap shareable Impact Card**. LMS voting is external only (`10alytics.io/hackathon/vote`) — do not embed vote CTAs in the product. Optional landing previews (explorer + 4 supply pools) deep-link into `/app/*`.
+   3. **Facility Sandbox (`/login`)** — 1-click role entry + register facility (name, ISO3, beds, role) into localStorage; Facility Badge in app chrome. Not OAuth. Routes stay `/app/*`; `/command-center` redirects to `/app`.
+   4. **My Facility Tracker (`/app/tracker`)** — ticket board with status pills; default when sandbox session exists.
+   5. **Regional load & supply simulator** — live sliders for backlog shift %, LOS target, and vacancy / `international_recruit_pct` retention.
+   6. **Editable CFO & eco assumption drawer** — £ per bed-day, kit value, kWh, liters, waste kg, incineration fee. The whole £ and SDG 12 case recalculates.
+   7. **AI autopilot** — Dispatch Regional Swap, Test Purchase Order (500 kits), live Activity Ledger, downloadable receipt.
+   8. **Role switcher** in the top bar: **Ward Operations Lead**, **Regional Chief Pharmacist**, **Health Authority CFO** (3 API roles). Agents cannot move patients or block a PO outside that role’s scope. The audit log is append-only in the UI.
 
 ---
 

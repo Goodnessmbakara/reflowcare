@@ -4,11 +4,13 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useState,
   type ReactNode,
 } from "react";
-import type { Role } from "./types";
+import { useFacility } from "./facility-context";
+import { ROLE_LABELS, type Role } from "./types";
 
 type RoleContextValue = {
   role: Role;
@@ -21,14 +23,27 @@ type RoleContextValue = {
 const RoleContext = createContext<RoleContextValue | null>(null);
 
 export function RoleProvider({ children }: { children: ReactNode }) {
-  const [role, setRole] = useState<Role>("ward_ops");
+  const { facility, updateRole } = useFacility();
+  const [role, setRoleState] = useState<Role>("ward_ops");
   const [denied, setDenied] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (facility?.role) setRoleState(facility.role);
+  }, [facility?.role]);
+
+  const setRole = useCallback(
+    (r: Role) => {
+      setRoleState(r);
+      if (facility) updateRole(r);
+    },
+    [facility, updateRole],
+  );
 
   const requireRole = useCallback(
     (needed: Role, actionLabel: string) => {
       if (role !== needed) {
         setDenied(
-          `${actionLabel} requires ${needed.replace("_", " ")} role. Current: ${role.replace("_", " ")}.`,
+          `${actionLabel} requires ${ROLE_LABELS[needed]}. Current: ${ROLE_LABELS[role]}.`,
         );
         return false;
       }
@@ -46,7 +61,7 @@ export function RoleProvider({ children }: { children: ReactNode }) {
       clearDenied: () => setDenied(null),
       requireRole,
     }),
-    [role, denied, requireRole],
+    [role, setRole, denied, requireRole],
   );
 
   return <RoleContext.Provider value={value}>{children}</RoleContext.Provider>;

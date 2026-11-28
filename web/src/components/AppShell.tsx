@@ -9,9 +9,11 @@ import { DataFooter } from "./DataFooter";
 import { AssumptionsDrawer } from "./AssumptionsDrawer";
 import { EnrichmentStatus } from "./EnrichmentStatus";
 import { RoleDeniedModal } from "./RoleDeniedModal";
+import { FacilityBadge } from "./FacilityBadge";
 import { useAssumptions } from "@/lib/assumptions-context";
 
 const NAV = [
+  { href: "/app/tracker", label: "Tracker" },
   { href: "/app/overview", label: "Overview" },
   { href: "/app/simulate", label: "Simulate" },
   { href: "/app/supply", label: "Supply" },
@@ -41,6 +43,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               />
             </Link>
             <div className="flex items-center gap-1.5 sm:gap-2 lg:order-3">
+              <FacilityBadge />
               <EnrichmentStatus />
               <button
                 type="button"

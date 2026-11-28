@@ -12,7 +12,7 @@ from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from typing import Any, Literal
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, PlainTextResponse
 from pydantic import BaseModel, Field
@@ -104,6 +104,52 @@ def _resolve_po_iso3(region: str, iso3: str) -> str:
     return candidate_iso
 
 
+def _ticket_kind(workflow_id: str) -> str:
+    mapping = {
+        "watchdog": "Burnout Alert",
+        "paired_swap": "Patient Load Swap",
+        "supply_swap": "Expiring Supply Transfer",
+        "po_blocker": "Intercepted PO",
+        "cfo_receipt": "CFO / SDG 12 Receipt",
+    }
+    return mapping.get(workflow_id, workflow_id)
+
+
+def _ticket_ui_stage(ticket: dict[str, Any]) -> str:
+    if ticket.get("rbac_refused"):
+        return "refused_rbac"
+    status = ticket.get("status")
+    fulfillment = ticket.get("fulfillment") or "none"
+    if status == "pending_approval" and ticket.get("workflow_id") == "watchdog":
+        return "triggered"
+    if status == "pending_approval":
+        return "awaiting_approval"
+    if status == "approved":
+        if fulfillment == "completed":
+            return "completed"
+        return "approved_in_transit"
+    if status == "completed":
+        return "completed"
+    if status == "rejected":
+        return "rejected"
+    return str(status or "unknown")
+
+
+def _enrich_ticket(ticket: dict[str, Any]) -> dict[str, Any]:
+    out = dict(ticket)
+    out["kind"] = _ticket_kind(str(ticket.get("workflow_id") or ""))
+    out["ui_stage"] = _ticket_ui_stage(ticket)
+    out["ui_stage_label"] = {
+        "triggered": "Triggered",
+        "awaiting_approval": "Awaiting Approval",
+        "approved_in_transit": "Approved & In Transit",
+        "completed": "Completed",
+        "rejected": "Rejected",
+        "refused_rbac": "Refused - RBAC",
+    }.get(out["ui_stage"], out["ui_stage"])
+    return out
+
+
 def _create_ticket(
     workflow_id: str,
     iso3: str,
@@ -118,7 +164,9 @@ def _create_ticket(
         "iso3": iso3.upper(),
         "required_role": required_role,
         "status": "pending_approval",
+        "fulfillment": "none",
         "summary": summary,
+        "kind": _ticket_kind(workflow_id),
         "created_at": _now(),
         "approval_links": n8n_client.build_approval_links(ticket_id, required_role),
         "payload": payload,
@@ -323,6 +371,7 @@ def supply_approve_swap(body: SwapApproveBody) -> dict[str, Any]:
         payload={"donor": donor, "receiver": receiver, "fhir_preview": fhir_preview},
     )
     ticket["status"] = "approved"
+    ticket["fulfillment"] = "in_transit"
     ticket["decided_role"] = body.role
     ticket["decided_at"] = _now()
     row = _audit(
@@ -493,6 +542,22 @@ def automations_run(body: AutomationsBody) -> dict[str, Any]:
         else None
     )
 
+    top_alert = scan["alerts"][0] if scan.get("alerts") else None
+    watchdog_ticket = _create_ticket(
+        workflow_id="watchdog",
+        iso3=iso,
+        required_role="ward_ops",
+        summary=(
+            f"Burnout/ED strain: {scan.get('flagged_count', 0)}/{scan.get('scanned_regions', 0)} regions flagged"
+            + (
+                f" · top {top_alert['system_code']} burnout {top_alert['burnout_index']}"
+                if top_alert
+                else ""
+            )
+        ),
+        payload={"scan": scan},
+    )
+
     receipt_id = str(uuid.uuid4())[:8]
     cfg = n8n_client.get_n8n_config()
     receipt_url = f"{cfg['public_web_url']}/app/receipt/{receipt_id}"
@@ -500,6 +565,7 @@ def automations_run(body: AutomationsBody) -> dict[str, Any]:
     watchdog_payload = {
         "workflow_id": "watchdog",
         "iso3": iso,
+        "ticket_id": watchdog_ticket["ticket_id"],
         **scan,
         "whatsapp_text": (
             f"[ReflowCare Watchdog] {iso}: {scan['flagged_count']}/{scan['scanned_regions']} regions flagged "
@@ -715,10 +781,28 @@ def n8n_watchdog(
     }
     if dispatch:
         payload["delivery"] = n8n_client.dispatch_to_n8n("watchdog", payload)
+    scope_iso = (iso3 or "ALL").upper()
+    ticket = _create_ticket(
+        workflow_id="watchdog",
+        iso3=scope_iso if len(scope_iso) == 3 else "GBR",
+        required_role="ward_ops",
+        summary=(
+            f"Burnout/ED strain: {scan['flagged_count']}/{scan['scanned_regions']} regions flagged"
+            + (f" · {top_msg}" if top else "")
+        ),
+        payload={"scan": scan, "dispatched": dispatch},
+    )
+    payload["ticket_id"] = ticket["ticket_id"]
+    payload["ticket"] = _enrich_ticket(ticket)
     _audit(
         "watchdog.scan",
         None,
-        {"scope": scan["scope"], "flagged_count": scan["flagged_count"], "dispatched": dispatch},
+        {
+            "scope": scan["scope"],
+            "flagged_count": scan["flagged_count"],
+            "dispatched": dispatch,
+            "ticket_id": ticket["ticket_id"],
+        },
     )
     return payload
 
@@ -829,6 +913,10 @@ def _apply_ticket_decision(
     ticket = TICKETS.get(ticket_id)
     expected_role = (ticket or {}).get("required_role") or required_role
     if expected_role and role != expected_role:
+        if ticket is not None:
+            ticket["rbac_refused"] = True
+            ticket["last_refused_role"] = role
+            ticket["last_refused_at"] = _now()
         _audit(
             "n8n.approval",
             role,
@@ -851,6 +939,11 @@ def _apply_ticket_decision(
         ticket["decided_role"] = role
         ticket["decided_at"] = _now()
         ticket["channel"] = channel
+        if approved:
+            ticket["fulfillment"] = "in_transit"
+            ticket.pop("rbac_refused", None)
+        else:
+            ticket["fulfillment"] = "none"
 
     row = _audit(
         "n8n.approval",
@@ -871,6 +964,7 @@ def _apply_ticket_decision(
         "audit_hash": row["hash"],
         "ticket_id": ticket_id,
         "ticket_status": decision_label,
+        "ui_stage": _ticket_ui_stage(ticket) if ticket else decision_label,
         "signature_verified": signature_verified,
     }
 
@@ -964,18 +1058,51 @@ def n8n_webhook_approve(
 
 
 @app.get("/api/tickets")
-def list_tickets(status: str | None = None) -> list[dict[str, Any]]:
+def list_tickets(
+    status: str | None = None,
+    ui_stage: str | None = None,
+    iso3: str | None = None,
+) -> list[dict[str, Any]]:
     items = list(TICKETS.values())
     if status:
         items = [t for t in items if t["status"] == status]
-    return list(reversed(items))
+    if iso3:
+        iso = iso3.upper()
+        items = [t for t in items if t.get("iso3") == iso]
+    enriched = [_enrich_ticket(t) for t in items]
+    if ui_stage:
+        enriched = [t for t in enriched if t.get("ui_stage") == ui_stage]
+    return list(reversed(enriched))
 
 
 @app.get("/api/tickets/{ticket_id}")
 def get_ticket(ticket_id: str) -> dict[str, Any]:
     if ticket_id not in TICKETS:
         raise HTTPException(404, "Ticket not found")
-    return TICKETS[ticket_id]
+    return _enrich_ticket(TICKETS[ticket_id])
+
+
+@app.post("/api/tickets/{ticket_id}/complete")
+def complete_ticket(
+    ticket_id: str,
+    role: Role = Query(default="ward_ops"),
+) -> dict[str, Any]:
+    if ticket_id not in TICKETS:
+        raise HTTPException(404, "Ticket not found")
+    ticket = TICKETS[ticket_id]
+    if ticket.get("status") not in ("approved", "completed"):
+        raise HTTPException(409, "Only approved tickets can be marked completed")
+    ticket["status"] = "completed"
+    ticket["fulfillment"] = "completed"
+    ticket["completed_at"] = _now()
+    ticket["completed_by_role"] = role
+    ticket.pop("rbac_refused", None)
+    row = _audit(
+        "ticket.complete",
+        role,
+        {"ticket_id": ticket_id, "workflow_id": ticket.get("workflow_id"), "iso3": ticket.get("iso3")},
+    )
+    return {"ok": True, "ticket": _enrich_ticket(ticket), "audit_hash": row["hash"]}
 
 
 @app.get("/api/audit")

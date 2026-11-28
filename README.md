@@ -34,13 +34,13 @@ cd backend && . .venv/bin/activate && uvicorn main:app --reload --port 8000
 cd web && npm run dev
 ```
 
-Open http://localhost:3000 — public Rescue landing. Command center at `/app/overview`.
+Open http://localhost:3000 — public Rescue landing (login-free). Command center at `/app/overview` (or `/app/tracker` after Facility Sandbox at `/login`). Alias: `/command-center` → `/app`.
 
 Screen map: `docs/SCREEN_MAP.md`.
 
 ## Status
 
-Working prototype scaffolded: Next.js screens (public Rescue + `/app/*`) and FastAPI stubs with dual-mode audit/receipt. Wire real CSV ML + n8n JSON next.
+Working prototype: Next.js public Rescue + `/app/*` command center, FastAPI CSV ML (ridge forecasts), eco/supply APIs, dual-mode n8n workflows (exported JSON), Facility Sandbox + Facility Tracker (poll-based), landing explorer/supply previews.
 
 ## License / submission
 
