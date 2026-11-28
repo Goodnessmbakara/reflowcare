@@ -4,21 +4,21 @@ import { Providers } from "@/components/Providers";
 import "./globals.css";
 
 const plusJakartaSans = Plus_Jakarta_Sans({
-  variable: "--font-display",
+  variable: "--font-plus-jakarta",
   subsets: ["latin"],
   weight: ["600", "700", "800"],
   display: "swap",
 });
 
 const dmSans = DM_Sans({
-  variable: "--font-sans",
+  variable: "--font-dm-sans",
   subsets: ["latin"],
   weight: ["400", "500", "600"],
   display: "swap",
 });
 
 const jetbrainsMono = JetBrains_Mono({
-  variable: "--font-mono",
+  variable: "--font-jetbrains",
   subsets: ["latin"],
   weight: ["400", "500", "600"],
   display: "swap",
@@ -46,7 +46,9 @@ export default function RootLayout({
       lang="en"
       className={`${plusJakartaSans.variable} ${dmSans.variable} ${jetbrainsMono.variable}`}
     >
-      <body className="font-sans text-[15px] leading-[1.55] antialiased">
+      <body
+        className={`${dmSans.className} font-sans text-[15px] leading-[1.55] antialiased`}
+      >
         <Providers>{children}</Providers>
       </body>
     </html>

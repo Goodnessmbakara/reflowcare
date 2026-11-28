@@ -80,11 +80,12 @@ See `assets/brand/tokens.css` — import once in the app root.
 
 | Role | Font | Weight | Notes |
 |---|---|---|---|
-| **UI / product** | [Manrope](https://fonts.google.com/specimen/Manrope) | 500–700 | Primary interface font |
-| **Data / metrics** | [IBM Plex Sans](https://fonts.google.com/specimen/IBM+Plex+Sans) or Manrope Tabular | 600–700 | KPI numbers, £ / weeks / kWh |
+| **Display / headings** | [Plus Jakarta Sans](https://fonts.google.com/specimen/Plus+Jakarta+Sans) | 600–800 | `h1`–`h3`, hero titles (`font-display`) |
+| **UI / product** | [DM Sans](https://fonts.google.com/specimen/DM+Sans) | 400–600 | Body, nav, forms (`font-sans`) |
+| **Data / metrics** | [JetBrains Mono](https://fonts.google.com/specimen/JetBrains+Mono) | 400–600 | KPI numbers, eyebrows, code (`font-mono` / `.metric-num`) |
 | **Logo wordmark** | Locked in logo asset | — | Do not recreate “Reflowcare” in live type for the logo |
 
-Avoid Inter, Roboto, Arial, system-ui as the hero/UI face.
+Avoid Inter, Roboto, Arial, Manrope, system-ui as the hero/UI face.
 
 **Type scale (Tailwind-aligned):**
 - Display: `text-4xl/5xl` bold — page titles  
@@ -164,7 +165,7 @@ Inspired by Access (clarity), BD (health cue), Qventus (ops AI), Bluesight (phar
 ## 10. Handoff checklist for designers / frontend
 
 - [ ] Import `assets/brand/tokens.css`
-- [ ] Load Manrope (Google Fonts or `next/font`)
+- [ ] Load Plus Jakarta Sans + DM Sans + JetBrains Mono via `next/font` (see `web/src/app/layout.tsx`)
 - [ ] Nav: `reflowcare-logo-full` (light) / dark variant
 - [ ] Favicon: `reflowcare-mark`
 - [ ] Icons: Lucide only

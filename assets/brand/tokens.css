@@ -39,9 +39,11 @@
   --radius-md: 6px;
   --radius-lg: 8px;
 
-  /* Type */
-  --font-sans: "Manrope", "Avenir Next", "Helvetica Neue", sans-serif;
-  --font-metric: "Manrope", "IBM Plex Sans", ui-sans-serif, sans-serif;
+  /* Type — locked product stack */
+  --font-display: "Plus Jakarta Sans", sans-serif;
+  --font-sans: "DM Sans", "Avenir Next", "Helvetica Neue", sans-serif;
+  --font-metric: "JetBrains Mono", ui-monospace, monospace;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
 }
 
 /* Tailwind @theme bridge (v4) — optional */
