@@ -31,10 +31,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="flex items-center justify-between gap-2 lg:contents">
             <Link href="/" className="shrink-0 lg:order-1">
               <Image
-                src="/brand/reflowcare-logo-full.png"
+                src="/brand/reflowcare-logo-full.svg"
                 alt="ReflowCare"
                 width={140}
                 height={36}
+                unoptimized
                 priority
                 className="h-7 w-auto sm:h-9"
               />

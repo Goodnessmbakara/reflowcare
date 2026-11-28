@@ -41,10 +41,11 @@ export default function ImpactCardPage() {
         <div className="mx-auto flex max-w-lg items-center justify-between gap-2 sm:gap-3">
           <Link href="/" className="shrink-0">
             <Image
-              src="/brand/reflowcare-logo-full.png"
+              src="/brand/reflowcare-logo-full.svg"
               alt="ReflowCare"
               width={128}
               height={32}
+              unoptimized
               className="h-7 w-auto sm:h-8"
             />
           </Link>

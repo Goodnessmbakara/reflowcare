@@ -27,20 +27,30 @@
   --color-ok-green: #15803d;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-manrope), "Avenir Next", "Helvetica Neue", sans-serif;
+  --font-sans: var(--font-manrope), "Manrope", sans-serif;
 }
 
 html {
   scroll-behavior: smooth;
   overflow-x: clip;
+  font-family: var(--font-manrope), "Manrope", sans-serif;
 }
 
 body {
   overflow-x: clip;
   background: var(--mist);
   color: var(--reflow-teal-deep);
-  font-family: var(--font-manrope), "Avenir Next", "Helvetica Neue", sans-serif;
+  font-family: var(--font-manrope), "Manrope", sans-serif;
   -webkit-tap-highlight-color: transparent;
+}
+
+button,
+input,
+select,
+textarea,
+svg text,
+svg tspan {
+  font-family: inherit;
 }
 
 .no-scrollbar {
