@@ -18,16 +18,20 @@ from fastapi.responses import HTMLResponse, PlainTextResponse
 from pydantic import BaseModel, Field
 
 import engine
+import ledger_store
 import n8n_client
 from data_loader import load_assumptions, load_bundle
 
 Role = Literal["ward_ops", "pharmacist", "cfo"]
+ledger = ledger_store.store
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     load_bundle()
     load_assumptions()
+    mode = ledger.init()
+    print(f"[reflowcare] ledger mode={mode}")
     yield
 
 
@@ -47,10 +51,8 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-AUDIT: list[dict[str, Any]] = []
 RECEIPTS: dict[str, dict[str, Any]] = {}
 RESCUES: dict[str, dict[str, Any]] = {}
-TICKETS: dict[str, dict[str, Any]] = {}
 
 
 def _now() -> str:
@@ -60,7 +62,7 @@ def _now() -> str:
 def _audit(action: str, role: Role | None, detail: dict[str, Any], allowed: bool = True) -> dict[str, Any]:
     row_id = str(uuid.uuid4())
     ts = _now()
-    prev_hash = AUDIT[0]["hash"] if AUDIT else "GENESIS"
+    prev_hash = ledger.latest_audit_hash()
     canonical = json.dumps(
         {
             "id": row_id,
@@ -85,8 +87,7 @@ def _audit(action: str, role: Role | None, detail: dict[str, Any], allowed: bool
         "prev_hash": prev_hash,
         "hash": row_hash,
     }
-    AUDIT.insert(0, row)
-    return row
+    return ledger.append_audit(row)
 
 
 def _ensure_country(iso3: str) -> None:
@@ -171,8 +172,7 @@ def _create_ticket(
         "approval_links": n8n_client.build_approval_links(ticket_id, required_role),
         "payload": payload,
     }
-    TICKETS[ticket_id] = ticket
-    return ticket
+    return ledger.save_ticket(ticket)
 
 
 def _format_receipt_markdown(receipt_data: dict[str, Any]) -> str:
@@ -374,6 +374,7 @@ def supply_approve_swap(body: SwapApproveBody) -> dict[str, Any]:
     ticket["fulfillment"] = "in_transit"
     ticket["decided_role"] = body.role
     ticket["decided_at"] = _now()
+    ledger.save_ticket(ticket)
     row = _audit(
         "supply.swap_approve",
         body.role,
@@ -724,8 +725,9 @@ def automations_run(body: AutomationsBody) -> dict[str, Any]:
 def n8n_status() -> dict[str, Any]:
     return {
         **n8n_client.n8n_status_summary(),
-        "tickets_total": len(TICKETS),
-        "tickets_pending": sum(1 for t in TICKETS.values() if t["status"] == "pending_approval"),
+        "tickets_total": ledger.ticket_count(),
+        "tickets_pending": ledger.pending_count(),
+        "ledger": ledger.status(),
         "endpoints": {
             "watchdog": "GET /api/n8n/watchdog",
             "paired_swap": "POST /api/n8n/paired-swap",
@@ -910,13 +912,14 @@ def _apply_ticket_decision(
     signature_verified: bool,
     required_role: Role | None = None,
 ) -> dict[str, Any]:
-    ticket = TICKETS.get(ticket_id)
+    ticket = ledger.get_ticket(ticket_id)
     expected_role = (ticket or {}).get("required_role") or required_role
     if expected_role and role != expected_role:
         if ticket is not None:
             ticket["rbac_refused"] = True
             ticket["last_refused_role"] = role
             ticket["last_refused_at"] = _now()
+            ledger.save_ticket(ticket)
         _audit(
             "n8n.approval",
             role,
@@ -944,6 +947,7 @@ def _apply_ticket_decision(
             ticket.pop("rbac_refused", None)
         else:
             ticket["fulfillment"] = "none"
+        ledger.save_ticket(ticket)
 
     row = _audit(
         "n8n.approval",
@@ -1063,23 +1067,19 @@ def list_tickets(
     ui_stage: str | None = None,
     iso3: str | None = None,
 ) -> list[dict[str, Any]]:
-    items = list(TICKETS.values())
-    if status:
-        items = [t for t in items if t["status"] == status]
-    if iso3:
-        iso = iso3.upper()
-        items = [t for t in items if t.get("iso3") == iso]
+    items = ledger.list_tickets(status=status, iso3=iso3)
     enriched = [_enrich_ticket(t) for t in items]
     if ui_stage:
         enriched = [t for t in enriched if t.get("ui_stage") == ui_stage]
-    return list(reversed(enriched))
+    return enriched
 
 
 @app.get("/api/tickets/{ticket_id}")
 def get_ticket(ticket_id: str) -> dict[str, Any]:
-    if ticket_id not in TICKETS:
+    ticket = ledger.get_ticket(ticket_id)
+    if ticket is None:
         raise HTTPException(404, "Ticket not found")
-    return _enrich_ticket(TICKETS[ticket_id])
+    return _enrich_ticket(ticket)
 
 
 @app.post("/api/tickets/{ticket_id}/complete")
@@ -1087,9 +1087,9 @@ def complete_ticket(
     ticket_id: str,
     role: Role = Query(default="ward_ops"),
 ) -> dict[str, Any]:
-    if ticket_id not in TICKETS:
+    ticket = ledger.get_ticket(ticket_id)
+    if ticket is None:
         raise HTTPException(404, "Ticket not found")
-    ticket = TICKETS[ticket_id]
     if ticket.get("status") not in ("approved", "completed"):
         raise HTTPException(409, "Only approved tickets can be marked completed")
     ticket["status"] = "completed"
@@ -1097,6 +1097,7 @@ def complete_ticket(
     ticket["completed_at"] = _now()
     ticket["completed_by_role"] = role
     ticket.pop("rbac_refused", None)
+    ledger.save_ticket(ticket)
     row = _audit(
         "ticket.complete",
         role,
@@ -1107,7 +1108,12 @@ def complete_ticket(
 
 @app.get("/api/audit")
 def audit_log(limit: int = 50) -> list[dict[str, Any]]:
-    return AUDIT[:limit]
+    return ledger.list_audit(limit)
+
+
+@app.get("/api/ledger/status")
+def ledger_status() -> dict[str, Any]:
+    return ledger.status()
 
 
 @app.get("/api/receipt/{receipt_id}")

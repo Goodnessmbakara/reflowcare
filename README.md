@@ -40,7 +40,7 @@ Screen map: `docs/SCREEN_MAP.md`.
 
 ## Status
 
-Working prototype: Next.js public Rescue + `/app/*` command center, FastAPI CSV ML (ridge forecasts), eco/supply APIs, dual-mode n8n workflows (exported JSON), Facility Sandbox + Facility Tracker (poll-based), landing explorer/supply previews.
+Working prototype: Next.js public Rescue + `/app/*` command center, FastAPI CSV ML (ridge forecasts), eco/supply APIs, dual-mode n8n workflows (exported JSON), Facility Sandbox + Facility Tracker (poll-based), Neon dual-mode ticket/audit ledger (`DATABASE_URL`), landing explorer/supply previews.
 
 ## License / submission
 

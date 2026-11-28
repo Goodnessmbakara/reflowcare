@@ -69,15 +69,18 @@ export default function FacilityTrackerPage() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [lastPolled, setLastPolled] = useState<string | null>(null);
   const [filterIso, setFilterIso] = useState(false);
+  const [ledgerMode, setLedgerMode] = useState<string>("memory");
 
   const refresh = useCallback(async () => {
     try {
-      const [ticketRows, auditRows] = await Promise.all([
+      const [ticketRows, auditRows, ledger] = await Promise.all([
         api.tickets(filterIso && facility?.iso3 ? { iso3: facility.iso3 } : undefined),
         api.audit(40),
+        api.ledgerStatus().catch(() => ({ mode: "memory" })),
       ]);
       setTickets(ticketRows);
       setAudit(auditRows as AuditRow[]);
+      setLedgerMode(String((ledger as { mode?: string }).mode || "memory"));
       setLastPolled(new Date().toISOString());
       setError(null);
     } catch (e) {
@@ -184,8 +187,8 @@ export default function FacilityTrackerPage() {
           </h1>
           <p className="mt-1.5 max-w-2xl text-sm text-slate-600">
             Live board for burnout alerts, patient-load swaps, expiring supply transfers, and
-            intercepted POs. Syncs with n8n approval callbacks via polling (every 4s) — Supabase
-            Realtime is deferred.
+            intercepted POs. Syncs with n8n approval callbacks via polling (every 4s). Ledger
+            persists to Neon when configured, with in-memory fallback.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -219,6 +222,15 @@ export default function FacilityTrackerPage() {
         <span className="inline-flex items-center gap-1.5 rounded-full border border-eco-teal/30 bg-eco-teal/10 px-2.5 py-1 font-semibold text-eco-teal">
           <Radio className="h-3.5 w-3.5" />
           Polling live
+        </span>
+        <span
+          className={`inline-flex items-center rounded-full border px-2.5 py-1 font-semibold ${
+            ledgerMode === "neon"
+              ? "border-indigo-200 bg-indigo-50 text-indigo-800"
+              : "border-slate-200 bg-slate-50 text-slate-600"
+          }`}
+        >
+          Ledger: {ledgerMode === "neon" ? "Neon" : "memory"}
         </span>
         {lastPolled && <span>Last sync {new Date(lastPolled).toLocaleTimeString()}</span>}
         <span>Active role: {ROLE_SHORT_LABELS[role]}</span>

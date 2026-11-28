@@ -93,6 +93,7 @@ export const api = {
       method: "POST",
       body: JSON.stringify(body),
     }),
+  ledgerStatus: () => req<Record<string, unknown>>("/api/ledger/status"),
   audit: (limit = 50) => req<Record<string, unknown>[]>(`/api/audit?limit=${limit}`),
   tickets: (params?: { status?: string; ui_stage?: string; iso3?: string }) => {
     const qs = new URLSearchParams();

@@ -82,6 +82,8 @@ Full FR-1 traps / filters stay on `/app/overview`. Full FR-3 matchmaker stays on
 
 **Out of scope v1:** chat-with-CSV, **OAuth / password login**, native mobile, Track 2/3, multi-tenant facility DB, Supabase Realtime (deferred — tracker uses polling).
 
+**Ledger persistence:** FastAPI dual-mode store — **Neon Postgres** when `DATABASE_URL` is set (Vercel Marketplace `reflowcare-db`), else in-memory. Status: `GET /api/ledger/status`. Tracker still polls.
+
 **Allowed demo auth:** Facility Sandbox at `/login` (localStorage facility badge + role; no passwords).
 
 ---
