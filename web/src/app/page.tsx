@@ -137,7 +137,7 @@ export default function RescueLandingPage() {
     if (scrollToDashboard) {
       document.getElementById("rescue-result")?.scrollIntoView({
         behavior: "smooth",
-        block: "nearest",
+        block: "start",
       });
     }
     try {
@@ -158,10 +158,10 @@ export default function RescueLandingPage() {
   const supplyRiskAlert = /high|critical|d|f/i.test(result.grades.supply_waste_risk);
 
   return (
-    <div className="flex min-h-screen flex-col bg-white font-sans text-[15px] leading-[1.55]">
-      {/* Full-bleed sticky architectural top bar */}
-      <header className="sticky top-0 z-40 w-full border-b border-white/10 bg-reflow-teal-deep/95 text-white backdrop-blur-md">
-        <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-4 px-6 py-3 lg:px-12">
+    <div className="flex min-h-screen flex-col bg-white">
+      {/* Dark sticky floating pill top bar */}
+      <header className="pointer-events-none sticky top-0 z-40 px-3 pt-3 sm:px-6 sm:pt-4">
+        <div className="pointer-events-auto mx-auto flex max-w-6xl items-center justify-between gap-2 rounded-full border border-white/15 bg-reflow-teal-deep/95 px-3.5 py-2 text-white shadow-lg shadow-reflow-teal-deep/15 backdrop-blur-md sm:gap-4 sm:px-6 sm:py-2.5">
           <Link href="/" className="shrink-0">
             <Image
               src="/brand/reflowcare-logo-full-dark.svg"
@@ -176,27 +176,27 @@ export default function RescueLandingPage() {
 
           <nav
             aria-label="Primary"
-            className="hidden items-center gap-7 text-[15px] font-medium text-slate-200 md:flex"
+            className="hidden items-center gap-6 text-xs font-semibold text-slate-200 md:flex"
           >
-            <a href="#pillars" className="inline-flex items-center gap-1.5 transition-colors hover:text-white">
+            <a href="#pillars" className="inline-flex items-center gap-1.5 hover:text-white">
               <Layers className="h-3.5 w-3.5 text-eco-teal" />
               Pillars
             </a>
-            <a href="#impact" className="inline-flex items-center gap-1.5 transition-colors hover:text-white">
+            <a href="#impact" className="inline-flex items-center gap-1.5 hover:text-white">
               <Activity className="h-3.5 w-3.5 text-eco-teal" />
               Impact
             </a>
-            <a href="#roles" className="inline-flex items-center gap-1.5 transition-colors hover:text-white">
+            <a href="#roles" className="inline-flex items-center gap-1.5 hover:text-white">
               <Users className="h-3.5 w-3.5 text-eco-teal" />
               Roles
             </a>
-            <a href="#autopilot" className="inline-flex items-center gap-1.5 transition-colors hover:text-white">
+            <a href="#autopilot" className="inline-flex items-center gap-1.5 hover:text-white">
               <Workflow className="h-3.5 w-3.5 text-eco-teal" />
               Autopilot
             </a>
             <Link
-              href="/command-center"
-              className="inline-flex items-center gap-1.5 transition-colors hover:text-white"
+              href="/app/overview"
+              className="inline-flex items-center gap-1.5 hover:text-white"
             >
               <LayoutDashboard className="h-3.5 w-3.5 text-eco-teal" />
               Command Center
@@ -206,9 +206,9 @@ export default function RescueLandingPage() {
           <div className="flex items-center gap-2">
             <Link
               href="/login"
-              className="hidden items-center gap-1.5 rounded-lg border border-white/25 bg-white/10 px-3.5 py-2 text-[15px] font-medium text-white transition-colors hover:bg-white/15 sm:inline-flex"
+              className="hidden items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-3 py-1.5 text-xs font-bold text-white hover:bg-white/15 sm:inline-flex"
             >
-              <Building2 className="h-4 w-4 text-eco-teal" />
+              <Building2 className="h-3.5 w-3.5 text-eco-teal" />
               Facility Sign In
             </Link>
             <button
@@ -216,7 +216,7 @@ export default function RescueLandingPage() {
               onClick={() => setMobileNavOpen((open) => !open)}
               aria-expanded={mobileNavOpen}
               aria-label="Toggle navigation menu"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-white/20 text-white hover:bg-white/10 md:hidden"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/20 text-white hover:bg-white/10 md:hidden"
             >
               {mobileNavOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
             </button>
@@ -226,13 +226,13 @@ export default function RescueLandingPage() {
         {mobileNavOpen && (
           <nav
             aria-label="Mobile navigation"
-            className="border-t border-white/10 bg-reflow-teal-deep px-6 py-3 text-white md:hidden"
+            className="pointer-events-auto mx-auto mt-2 max-w-6xl rounded-2xl border border-white/15 bg-reflow-teal-deep/95 p-3 text-white shadow-xl backdrop-blur-md md:hidden"
           >
-            <div className="grid gap-1 text-[15px] font-medium">
+            <div className="grid gap-1 text-sm font-semibold">
               <a
                 href="#pillars"
                 onClick={() => setMobileNavOpen(false)}
-                className="flex min-h-[44px] items-center gap-2.5 rounded-lg px-3 text-slate-100 hover:bg-white/10"
+                className="flex min-h-[44px] items-center gap-2.5 rounded-xl px-3 text-slate-100 hover:bg-white/10"
               >
                 <Layers className="h-4 w-4 text-eco-teal" />
                 Pillars
@@ -240,7 +240,7 @@ export default function RescueLandingPage() {
               <a
                 href="#impact"
                 onClick={() => setMobileNavOpen(false)}
-                className="flex min-h-[44px] items-center gap-2.5 rounded-lg px-3 text-slate-100 hover:bg-white/10"
+                className="flex min-h-[44px] items-center gap-2.5 rounded-xl px-3 text-slate-100 hover:bg-white/10"
               >
                 <Activity className="h-4 w-4 text-eco-teal" />
                 Impact
@@ -248,7 +248,7 @@ export default function RescueLandingPage() {
               <a
                 href="#roles"
                 onClick={() => setMobileNavOpen(false)}
-                className="flex min-h-[44px] items-center gap-2.5 rounded-lg px-3 text-slate-100 hover:bg-white/10"
+                className="flex min-h-[44px] items-center gap-2.5 rounded-xl px-3 text-slate-100 hover:bg-white/10"
               >
                 <Users className="h-4 w-4 text-eco-teal" />
                 Roles
@@ -256,15 +256,15 @@ export default function RescueLandingPage() {
               <a
                 href="#autopilot"
                 onClick={() => setMobileNavOpen(false)}
-                className="flex min-h-[44px] items-center gap-2.5 rounded-lg px-3 text-slate-100 hover:bg-white/10"
+                className="flex min-h-[44px] items-center gap-2.5 rounded-xl px-3 text-slate-100 hover:bg-white/10"
               >
                 <Workflow className="h-4 w-4 text-eco-teal" />
                 Autopilot
               </a>
               <Link
-                href="/command-center"
+                href="/app/overview"
                 onClick={() => setMobileNavOpen(false)}
-                className="mt-1 flex min-h-[44px] items-center justify-between rounded-lg bg-white/10 px-3 text-white hover:bg-white/15"
+                className="mt-1 flex min-h-[44px] items-center justify-between rounded-xl bg-white/10 px-3 text-white hover:bg-white/15"
               >
                 <span className="inline-flex items-center gap-2.5">
                   <LayoutDashboard className="h-4 w-4 text-eco-teal" />
@@ -275,7 +275,7 @@ export default function RescueLandingPage() {
               <Link
                 href="/login"
                 onClick={() => setMobileNavOpen(false)}
-                className="flex min-h-[44px] items-center justify-between rounded-lg px-3 text-slate-100 hover:bg-white/10"
+                className="flex min-h-[44px] items-center justify-between rounded-xl px-3 text-slate-100 hover:bg-white/10"
               >
                 <span className="inline-flex items-center gap-2.5">
                   <Building2 className="h-4 w-4 text-eco-teal" />
@@ -289,33 +289,25 @@ export default function RescueLandingPage() {
       </header>
 
       <main className="flex-1">
-        {/* Section 1: Asymmetric 12-column Full-Width Hero Split (5 cols controls / 7 cols live KPI & swap preview) */}
-        <section
-          id="hero"
-          className="scroll-mt-24 w-full border-b border-slate-200 bg-white py-10 sm:py-14 lg:py-16"
-        >
-          <div className="mx-auto grid max-w-[1440px] items-start gap-8 px-6 lg:grid-cols-12 lg:items-center lg:gap-10 lg:px-12">
-            {/* Left 5 cols: Headline + Country Picker + Run Rescue CTA */}
-            <div className="lg:col-span-5">
-              <p className="eyebrow inline-flex items-center gap-2 text-eco-teal">
-                <span className="h-1.5 w-1.5 rounded-full bg-eco-teal" />
-                15-Second Country Rescue Model
+        {/* Section 1: Hero + 15-Second Rescue + Diagonal Capsule Photos */}
+        <section id="hero" className="relative scroll-mt-24 overflow-hidden bg-white">
+          <div className="mx-auto grid max-w-6xl items-center gap-6 px-4 pb-10 pt-6 sm:px-6 sm:pb-12 sm:pt-8 lg:grid-cols-12 lg:gap-8 lg:pb-14 lg:pt-10">
+            <div className="lg:col-span-6">
+              <h1 className="text-[2.1rem] font-bold uppercase leading-[1.18] tracking-tight text-reflow-teal-deep sm:text-5xl sm:leading-[1.14] lg:text-[3.25rem]">
+                <span className="block">Capacity &amp; Supply</span>
+                <span className="mt-1 block">Autopilot</span>
+              </h1>
+              <p className="mt-3 text-lg font-medium uppercase tracking-wide text-slate-500 sm:text-2xl">
+                For Zero-Waste Care
               </p>
 
-              <h1 className="mt-3 font-display text-4xl font-extrabold tracking-[-0.03em] leading-[1.08] text-reflow-teal-deep sm:text-5xl xl:text-[3.4rem]">
-                Capacity &amp; Supply Autopilot
-                <span className="mt-2 block text-2xl font-bold text-slate-500 sm:text-3xl">
-                  For Zero-Waste Care
-                </span>
-              </h1>
-
-              <p className="mt-5 text-[15px] leading-[1.55] text-slate-600">
+              <p className="mt-4 max-w-lg text-sm leading-relaxed text-slate-600 sm:text-base">
                 Shift elective backlogs between sister sites, move expiring stock before write-off,
-                and cut utility waste. Run a live country model in 15 seconds — no login required.
+                and cut utility waste. Run a live country model in 15 seconds.
               </p>
 
               {/* Unified 15-second rescue bar */}
-              <div className="mt-7 flex flex-col border border-slate-200 bg-white sm:flex-row sm:items-stretch">
+              <div className="mt-6 flex max-w-lg flex-col gap-1.5 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xs sm:flex-row sm:items-center">
                 <label htmlFor="rescue-country-select" className="sr-only">
                   Select country
                 </label>
@@ -323,7 +315,7 @@ export default function RescueLandingPage() {
                   id="rescue-country-select"
                   value={iso3}
                   onChange={(e) => runRescue(e.target.value, false)}
-                  className="min-h-[48px] flex-1 bg-transparent px-4 py-2.5 text-[15px] font-medium text-reflow-teal-deep focus:outline-none"
+                  className="min-h-[44px] flex-1 rounded-lg bg-transparent px-3 py-2 text-base font-semibold text-reflow-teal-deep focus:outline-none sm:text-sm"
                 >
                   {countries.map((c) => (
                     <option key={c.iso3} value={c.iso3}>
@@ -335,7 +327,7 @@ export default function RescueLandingPage() {
                   type="button"
                   onClick={() => runRescue(iso3, true)}
                   disabled={loading}
-                  className="inline-flex min-h-[48px] shrink-0 items-center justify-center gap-2 border-t border-slate-200 bg-reflow-teal px-6 py-3 text-[15px] font-semibold text-white transition-colors hover:bg-reflow-teal-deep disabled:opacity-60 sm:border-l sm:border-t-0"
+                  className="inline-flex min-h-[44px] w-full shrink-0 items-center justify-center gap-2 rounded-lg bg-reflow-teal px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-reflow-teal-deep disabled:opacity-60 sm:w-auto"
                 >
                   {loading ? (
                     <>
@@ -351,32 +343,52 @@ export default function RescueLandingPage() {
                 </button>
               </div>
 
-              <div className="mt-4 flex flex-wrap items-center gap-4 text-xs text-slate-500">
-                <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-slate-400">
-                  32 Health Systems · 212 Regions
-                </span>
-                <Link
-                  href="/command-center"
-                  className="inline-flex items-center gap-1 font-medium text-reflow-teal hover:underline"
-                >
-                  Open full Command Center
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </Link>
-              </div>
-
               {error && <p className="mt-3 text-sm font-medium text-health-red">{error}</p>}
             </div>
 
-            {/* Right 7 cols: Live Interactive Rescue KPI & Regional Swap Preview Card */}
-            <div
-              id="rescue-result"
-              className="scroll-mt-24 border border-slate-200 bg-white lg:col-span-7"
-            >
-              {/* Preview Header */}
-              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 bg-mist/60 px-5 py-4 sm:px-6">
+            {/* Diagonal 45-deg capsule photography composition */}
+            <div className="relative mx-auto h-[250px] w-full max-w-[320px] sm:h-[330px] sm:max-w-[440px] lg:col-span-6 lg:h-[350px] lg:max-w-[470px]">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute right-4 top-3 h-20 w-10 -rotate-45 rounded-full bg-eco-teal/15 sm:right-8 sm:top-4 sm:h-28 sm:w-14"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute bottom-3 left-6 h-20 w-10 -rotate-45 rounded-full border border-health-red/35 sm:bottom-4 sm:left-10 sm:h-28 sm:w-14"
+              />
+
+              <div className="absolute left-10 top-1 h-44 w-28 -rotate-45 overflow-hidden rounded-full shadow-md ring-4 ring-white sm:left-14 sm:top-0 sm:h-64 sm:w-40 lg:left-12 lg:h-[272px] lg:w-[168px]">
+                <Image
+                  src="/wf2/photos/hero-ward.jpg"
+                  alt="Clinicians collaborating at an acute hospital ward station"
+                  fill
+                  priority
+                  sizes="(max-width: 640px) 160px, 260px"
+                  className="rotate-45 scale-[1.45] object-cover object-top"
+                />
+              </div>
+
+              <div className="absolute bottom-1 right-8 h-40 w-24 -rotate-45 overflow-hidden rounded-full shadow-md ring-4 ring-white sm:bottom-0 sm:right-8 sm:h-56 sm:w-36 lg:right-10 lg:h-[236px] lg:w-[152px]">
+                <Image
+                  src="/wf2/photos/hero-pharmacy.jpg"
+                  alt="Hospital clinical pharmacist inspecting sterile medication trays"
+                  fill
+                  sizes="(max-width: 640px) 140px, 220px"
+                  className="rotate-45 scale-[1.45] object-cover object-top"
+                />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Dedicated Live Rescue Preview Dashboard Section */}
+        <section id="rescue-result" className="scroll-mt-24 border-t border-slate-100 bg-white py-12 sm:py-16">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6">
+            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-md shadow-reflow-teal-deep/8">
+              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 bg-mist/70 px-5 py-4 sm:px-6">
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="eyebrow inline-flex items-center gap-1.5 text-eco-teal">
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-eco-teal">
                       <span
                         className={`h-2 w-2 rounded-full bg-eco-teal ${loading ? "animate-pulse" : ""}`}
                       />
@@ -387,15 +399,12 @@ export default function RescueLandingPage() {
                       <SourceBadge layer="L2" />
                     </div>
                   </div>
-                  <div className="mt-1.5 flex flex-wrap items-baseline gap-2.5">
-                    <h2 className="font-display text-xl font-bold tracking-[-0.03em] leading-[1.08] text-reflow-teal-deep sm:text-2xl">
-                      {result.country_name}{" "}
-                      <span className="font-mono text-base font-medium text-slate-500 tabular-nums">
-                        ({result.iso3})
-                      </span>
+                  <div className="mt-1.5 flex flex-wrap items-center gap-2.5">
+                    <h2 className="text-xl font-semibold text-reflow-teal-deep sm:text-2xl">
+                      {result.country_name} ({result.iso3})
                     </h2>
                     {result.swap_hint && (
-                      <span className="inline-flex items-center gap-1.5 border border-reflow-teal/20 bg-white px-2.5 py-0.5 font-mono text-[11px] font-medium text-reflow-teal tabular-nums">
+                      <span className="rounded-full border border-reflow-teal/20 bg-white px-2.5 py-0.5 text-[11px] font-semibold text-reflow-teal">
                         {result.swap_hint.donor} → {result.swap_hint.receiver}
                       </span>
                     )}
@@ -406,7 +415,7 @@ export default function RescueLandingPage() {
                   {result.run_id ? (
                     <Link
                       href={`/impact/${result.run_id}`}
-                      className="inline-flex min-h-[38px] items-center gap-1.5 bg-reflow-teal px-3.5 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-reflow-teal-deep"
+                      className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-reflow-teal px-3.5 py-2 text-xs font-bold text-white hover:bg-reflow-teal-deep"
                     >
                       <Share2 className="h-3.5 w-3.5" />
                       Share Impact Card
@@ -416,7 +425,7 @@ export default function RescueLandingPage() {
                       type="button"
                       onClick={() => runRescue(iso3, false)}
                       disabled={loading}
-                      className="inline-flex min-h-[38px] items-center gap-1.5 bg-reflow-teal px-3.5 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-reflow-teal-deep disabled:opacity-60"
+                      className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-reflow-teal px-3.5 py-2 text-xs font-bold text-white hover:bg-reflow-teal-deep disabled:opacity-60"
                     >
                       <Share2 className="h-3.5 w-3.5" />
                       Share Impact Card
@@ -424,7 +433,7 @@ export default function RescueLandingPage() {
                   )}
                   <Link
                     href={`/app/country/${result.iso3}`}
-                    className="inline-flex min-h-[38px] items-center gap-1 border border-slate-200 bg-white px-3.5 py-2 text-[13px] font-medium text-reflow-teal-deep hover:bg-mist"
+                    className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-reflow-teal-deep hover:bg-mist"
                   >
                     Inspect Country
                     <ArrowRight className="h-3.5 w-3.5" />
@@ -433,7 +442,7 @@ export default function RescueLandingPage() {
                     type="button"
                     onClick={() => runRescue(result.iso3, false)}
                     disabled={loading}
-                    className="inline-flex min-h-[38px] items-center gap-1 border border-slate-200 bg-white px-3 py-2 text-[13px] font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-60"
+                    className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-60"
                   >
                     <RotateCcw className="h-3.5 w-3.5" />
                     Re-run
@@ -442,13 +451,13 @@ export default function RescueLandingPage() {
               </div>
 
               {/* Before -> After Wait Strip */}
-              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 bg-reflow-teal-deep px-5 py-4 text-white sm:px-6">
+              <div className="mx-5 mt-5 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-reflow-teal/15 bg-reflow-teal-deep px-4 py-3.5 text-white sm:mx-6 sm:px-5">
                 <div>
-                  <p className="eyebrow text-slate-300">
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-300">
                     {beforeWait !== null ? "Elective Wait · Before vs. After" : "Weeks Cut"}
                   </p>
                   {beforeWait !== null && afterWait !== null ? (
-                    <div className="mt-1 flex items-baseline gap-2.5">
+                    <div className="mt-0.5 flex items-baseline gap-2">
                       <span className="metric-num text-sm text-slate-300 line-through">
                         {beforeWait.toFixed(1)}w
                       </span>
@@ -458,18 +467,18 @@ export default function RescueLandingPage() {
                       </span>
                     </div>
                   ) : (
-                    <p className="mt-1 text-sm font-medium text-white">
+                    <p className="mt-0.5 text-sm font-semibold text-white">
                       Regional queue rebalance
                     </p>
                   )}
                 </div>
 
-                <p className="hidden font-mono text-xs text-slate-200 tabular-nums md:block">
+                <p className="hidden text-xs font-medium text-slate-200 md:block">
                   Waste diverted: {result.waste_kg.toLocaleString("en-GB")} kg · Carbon cut:{" "}
                   {result.co2e_tonnes} t CO₂e
                 </p>
 
-                <span className="metric-num inline-flex items-center gap-1 bg-eco-teal px-3 py-1 text-xs font-semibold text-white">
+                <span className="metric-num inline-flex items-center gap-1 rounded-full bg-eco-teal px-3 py-1 text-xs font-bold text-white">
                   <span>
                     −<AnimatedNumber value={result.weeks_cut} decimals={1} suffix="w" />
                   </span>
@@ -477,62 +486,77 @@ export default function RescueLandingPage() {
                 </span>
               </div>
 
-              {/* 4-column Flush Architectural KPI Strip */}
-              <div className="grid grid-cols-2 divide-x divide-y divide-slate-200 border-b border-slate-200 lg:grid-cols-4 lg:divide-y-0">
-                <div className="bg-white p-4 sm:p-5">
-                  <p className="eyebrow text-slate-500">Beds freed</p>
-                  <p className="metric-num mt-1.5 break-words text-xl text-reflow-teal sm:text-2xl">
+              {/* 4-column Live KPI Strip */}
+              <div className="grid grid-cols-2 gap-3 p-5 sm:gap-4 sm:p-6 lg:grid-cols-4">
+                <div className="rounded-lg border border-slate-100 bg-mist/40 p-3.5">
+                  <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                    Beds freed
+                  </p>
+                  <p className="metric-num mt-1 break-words text-lg text-reflow-teal sm:text-2xl">
                     <AnimatedNumber value={result.beds_unlocked} />
                   </p>
                 </div>
-                <div className="bg-white p-4 sm:p-5">
-                  <p className="eyebrow text-slate-500">Supply £ rescued</p>
-                  <p className="metric-num mt-1.5 break-words text-xl text-reflow-teal sm:text-2xl">
+                <div className="rounded-lg border border-slate-100 bg-mist/40 p-3.5">
+                  <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                    Supply £ rescued
+                  </p>
+                  <p className="metric-num mt-1 break-words text-lg text-reflow-teal sm:text-2xl">
                     <AnimatedNumber value={result.supply_gbp} prefix="£" />
                   </p>
-                  <p className="mt-1 font-mono text-[11px] text-slate-500 tabular-nums">
+                  <p className="mt-0.5 text-[11px] text-slate-500">
                     Total £{result.gbp_rescued.toLocaleString("en-GB")} ·{" "}
                     {result.kits_rescued.toLocaleString("en-GB")} kits
                   </p>
                 </div>
-                <div className="bg-eco-teal/5 p-4 sm:p-5">
-                  <p className="eyebrow text-slate-500">Electricity saved</p>
-                  <p className="metric-num mt-1.5 break-words text-xl text-eco-teal sm:text-2xl">
+                <div className="rounded-lg border border-eco-teal/20 bg-eco-teal/5 p-3.5">
+                  <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                    Electricity saved
+                  </p>
+                  <p className="metric-num mt-1 break-words text-lg text-eco-teal sm:text-2xl">
                     <AnimatedNumber value={result.kwh} suffix=" kWh" />
                   </p>
                 </div>
-                <div className="bg-eco-teal/5 p-4 sm:p-5">
-                  <p className="eyebrow text-slate-500">Water saved</p>
-                  <p className="metric-num mt-1.5 break-words text-xl text-eco-teal sm:text-2xl">
+                <div className="rounded-lg border border-eco-teal/20 bg-eco-teal/5 p-3.5">
+                  <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                    Water saved
+                  </p>
+                  <p className="metric-num mt-1 break-words text-lg text-eco-teal sm:text-2xl">
                     <AnimatedNumber value={result.liters} suffix=" L" />
                   </p>
-                  <p className="mt-1 font-mono text-[11px] text-slate-500 tabular-nums">
-                    {result.waste_kg.toLocaleString("en-GB")} kg · {result.co2e_tonnes} t CO₂e
+                  <p className="mt-0.5 text-[11px] text-slate-500">
+                    {result.waste_kg.toLocaleString("en-GB")} kg waste · {result.co2e_tonnes} t
+                    CO₂e
                   </p>
                 </div>
               </div>
 
-              {/* 3-column Flush Grade Strip */}
-              <div className="grid grid-cols-1 divide-y divide-slate-200 bg-slate-50/70 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-                <div className="px-5 py-3.5">
-                  <p className="eyebrow text-slate-500">Capacity</p>
-                  <p className="metric-num mt-1 text-base text-reflow-teal-deep">
+              {/* 3-column Grade Strip */}
+              <div className="grid grid-cols-1 gap-3 border-t border-slate-100 bg-slate-50/70 px-5 py-4 sm:grid-cols-3 sm:px-6">
+                <div className="rounded-lg border border-slate-200/80 bg-white px-3.5 py-2.5">
+                  <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                    Capacity
+                  </p>
+                  <p className="metric-num mt-0.5 text-base text-reflow-teal-deep">
                     {result.grades.capacity}
                   </p>
                 </div>
-                <div className="px-5 py-3.5">
-                  <p className="eyebrow text-slate-500">Supply risk</p>
+                <div className="rounded-lg border border-slate-200/80 bg-white px-3.5 py-2.5">
+                  <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                    Supply risk
+                  </p>
                   <p
-                    className={`metric-num mt-1 text-base ${
+                    className={`metric-num mt-0.5 text-base ${
                       supplyRiskAlert ? "text-health-red" : "text-reflow-teal-deep"
                     }`}
                   >
                     {result.grades.supply_waste_risk}
                   </p>
                 </div>
-                <div className="px-5 py-3.5">
-                  <p className="eyebrow text-slate-500">Green Care</p>
-                  <p className="metric-num mt-1 text-base text-eco-teal">
+                <div className="rounded-lg border border-slate-200/80 bg-white px-3.5 py-2.5">
+                  <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                    Green Care
+                  </p>
+                  <p className="metric-num mt-0.5 text-base text-eco-teal">
                     {result.grades.green_care}/100
                   </p>
                 </div>
@@ -544,16 +568,12 @@ export default function RescueLandingPage() {
         <ExplorerPreview />
         <SupplyPoolsPreview />
 
-        {/* Section 2: Mission Split with Skewed Highlight + Flush 3-Pillar Grid */}
-        <section
-          id="pillars"
-          className="scroll-mt-24 w-full border-b border-slate-200 bg-mist/60 py-14 sm:py-20"
-        >
-          <div className="mx-auto max-w-[1440px] px-6 lg:px-12">
+        {/* Section 2: Mission Split with Skewed Highlight + 3 Open Pillars */}
+        <section id="pillars" className="scroll-mt-24 border-t border-slate-100 bg-white py-14 sm:py-20">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6">
             <div className="grid items-start gap-8 lg:grid-cols-12">
               <div className="lg:col-span-5">
-                <p className="eyebrow text-eco-teal">Closed-Loop Architecture</p>
-                <h2 className="mt-2 font-display text-3xl font-bold tracking-[-0.03em] leading-[1.08] text-reflow-teal-deep sm:text-4xl">
+                <h2 className="text-3xl font-semibold leading-tight tracking-tight text-reflow-teal-deep sm:text-4xl">
                   Build a closed loop for{" "}
                   <span className="highlight-skew mt-1 bg-eco-teal text-white">
                     <span>zero-waste care</span>
@@ -562,7 +582,7 @@ export default function RescueLandingPage() {
               </div>
 
               <div className="lg:col-span-7">
-                <p className="text-[15px] leading-[1.55] text-slate-600">
+                <p className="text-base leading-relaxed text-slate-600">
                   Waiting lists, expiring pharmacy stock, and rising utility bills are all part of
                   the same capacity problem. ReflowCare gives your operations, pharmacy, and
                   finance teams one shared workspace to move electives to open beds, transfer
@@ -571,8 +591,8 @@ export default function RescueLandingPage() {
                 </p>
                 <div className="mt-7">
                   <Link
-                    href="/command-center"
-                    className="inline-flex min-h-[44px] items-center gap-2 border border-reflow-teal/40 bg-white px-5 py-2.5 text-[15px] font-medium text-reflow-teal transition-colors hover:bg-mist"
+                    href="/app/overview"
+                    className="inline-flex min-h-[42px] items-center gap-2 rounded-lg border border-reflow-teal/40 px-5 py-2.5 text-sm font-semibold text-reflow-teal transition-colors hover:bg-mist"
                   >
                     Open Command Center
                     <ArrowRight className="h-4 w-4" />
@@ -581,68 +601,54 @@ export default function RescueLandingPage() {
               </div>
             </div>
 
-            <div className="mt-14 grid divide-y divide-slate-200 border border-slate-200 bg-white md:grid-cols-3 md:divide-x md:divide-y-0">
-              <div className="flex items-start gap-5 p-6 lg:p-8">
+            <div className="mt-16 grid gap-8 sm:mt-24 md:grid-cols-3 md:gap-10">
+              <div className="flex items-start gap-5">
                 <CapacityIllustration />
                 <div>
-                  <h3 className="font-display text-lg font-bold tracking-[-0.03em] leading-[1.08] text-reflow-teal-deep">
-                    Capacity
-                  </h3>
-                  <p className="mt-2 text-[15px] leading-[1.55] text-slate-600">
-                    Spot regional wait-time gaps early (
-                    <span className="font-mono text-sm text-reflow-teal-deep tabular-nums">
-                      12.2w
-                    </span>{" "}
-                    to{" "}
-                    <span className="font-mono text-sm text-reflow-teal-deep tabular-nums">
-                      19.3w
-                    </span>{" "}
-                    across UK trusts) and open existing acute beds instead of funding new ward
-                    capacity.
+                  <h3 className="text-lg font-semibold text-reflow-teal-deep">Capacity</h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
+                    Spot regional wait-time gaps early (12.2w to 19.3w across UK trusts) and open
+                    existing acute beds instead of funding new ward capacity.
                   </p>
                   <Link
                     href="/app/simulate"
-                    className="mt-4 inline-flex items-center gap-1 text-[13px] font-semibold text-reflow-teal hover:underline"
+                    className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-reflow-teal hover:underline"
                   >
                     Open capacity simulator →
                   </Link>
                 </div>
               </div>
 
-              <div className="flex items-start gap-5 p-6 lg:p-8">
+              <div className="flex items-start gap-5">
                 <SupplyIllustration />
                 <div>
-                  <h3 className="font-display text-lg font-bold tracking-[-0.03em] leading-[1.08] text-reflow-teal-deep">
-                    Supply
-                  </h3>
-                  <p className="mt-2 text-[15px] leading-[1.55] text-slate-600">
-                    Flag stock expiring within{" "}
-                    <span className="font-mono text-sm text-reflow-teal-deep tabular-nums">60d</span>{" "}
-                    when theatre throughput slows, route transfers to sister sites, and stop
-                    duplicate purchase orders before sign-off.
+                  <h3 className="text-lg font-semibold text-reflow-teal-deep">Supply</h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
+                    Flag stock expiring within 60 days when theatre throughput slows, route
+                    transfers to sister sites, and stop duplicate purchase orders before sign-off.
                   </p>
                   <Link
                     href="/app/supply"
-                    className="mt-4 inline-flex items-center gap-1 text-[13px] font-semibold text-reflow-teal hover:underline"
+                    className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-reflow-teal hover:underline"
                   >
                     Inspect supply exchange →
                   </Link>
                 </div>
               </div>
 
-              <div className="flex items-start gap-5 p-6 lg:p-8">
+              <div className="flex items-start gap-5">
                 <EcoIllustration />
                 <div>
-                  <h3 className="font-display text-lg font-bold tracking-[-0.03em] leading-[1.08] text-reflow-teal-deep">
+                  <h3 className="text-lg font-semibold text-reflow-teal-deep">
                     Eco (SDG 12)
                   </h3>
-                  <p className="mt-2 text-[15px] leading-[1.55] text-slate-600">
+                  <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
                     Turn every freed bed-day and rescued surgical kit into auditable energy, water,
                     clinical waste, and carbon figures your finance team can verify.
                   </p>
                   <Link
                     href="/app/eco"
-                    className="mt-4 inline-flex items-center gap-1 text-[13px] font-semibold text-eco-teal hover:underline"
+                    className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-eco-teal hover:underline"
                   >
                     View SDG 12 ledger →
                   </Link>
@@ -656,41 +662,40 @@ export default function RescueLandingPage() {
         <ImpactSineWave />
 
         {/* Section 4: Role Lenses + 4-Stage Operational Workflows */}
-        <section
-          id="roles"
-          className="scroll-mt-24 w-full border-b border-slate-200 bg-mist/60 py-14 sm:py-20"
-        >
-          <div className="mx-auto max-w-[1440px] px-6 lg:px-12">
+        <section id="roles" className="scroll-mt-24 border-t border-slate-200/70 bg-mist/60 px-4 py-14 sm:px-6 sm:py-20">
+          <div className="mx-auto max-w-6xl">
             <div className="max-w-2xl">
-              <p className="eyebrow text-reflow-teal/80">Role-Based Access</p>
-              <h2 className="mt-2 font-display text-2xl font-bold tracking-[-0.03em] leading-[1.08] text-reflow-teal-deep sm:text-3xl">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-reflow-teal/75">
+                Role-Based Access
+              </p>
+              <h2 className="mt-2 text-2xl font-semibold tracking-[-0.02em] text-reflow-teal-deep sm:text-3xl">
                 Built for Ward Ops, Pharmacy, and Finance
               </h2>
             </div>
 
-            <div className="mt-8 grid divide-y divide-slate-200 border border-slate-200 bg-white md:grid-cols-3 md:divide-x md:divide-y-0">
+            <div className="mt-8 grid gap-5 md:grid-cols-3">
               <Link
                 href="/app/simulate"
-                className="group flex flex-col justify-between p-6 transition-colors hover:bg-mist/40 lg:p-8"
+                className="group flex flex-col justify-between rounded-lg border border-slate-200 bg-white p-6 transition-colors hover:border-reflow-teal/40"
               >
                 <div>
                   <div className="flex min-h-9 items-center justify-between gap-2">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center border border-slate-200 bg-mist/60 text-reflow-teal">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-slate-200/90 bg-mist/60 text-reflow-teal">
                       <UserCog className="h-4 w-4" strokeWidth={1.75} />
                     </span>
-                    <span className="eyebrow shrink-0 border border-reflow-teal/20 bg-mist px-2.5 py-1 leading-none text-reflow-teal">
+                    <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-reflow-teal/20 bg-mist px-2.5 py-1 text-[11px] font-semibold leading-none text-reflow-teal">
                       Capacity · Backlog
                     </span>
                   </div>
-                  <h3 className="mt-5 font-display text-lg font-bold tracking-[-0.03em] leading-[1.08] text-reflow-teal-deep">
+                  <h3 className="mt-4 text-base font-semibold tracking-[-0.01em] text-reflow-teal-deep">
                     For Ward Ops
                   </h3>
-                  <p className="mt-2.5 text-[15px] leading-[1.55] text-slate-600">
+                  <p className="mt-2 text-sm font-normal leading-relaxed text-slate-600">
                     Rebalance elective waitlists, trim excess length of stay, and catch nurse
                     burnout two quarters before ED waits spike.
                   </p>
                 </div>
-                <span className="mt-6 inline-flex items-center gap-1.5 text-[13px] font-semibold text-reflow-teal group-hover:underline">
+                <span className="mt-5 inline-flex items-center gap-1.5 text-xs font-semibold text-reflow-teal group-hover:underline">
                   Simulate load
                   <ArrowRight className="h-3.5 w-3.5" />
                 </span>
@@ -698,31 +703,26 @@ export default function RescueLandingPage() {
 
               <Link
                 href="/app/supply"
-                className="group flex flex-col justify-between p-6 transition-colors hover:bg-mist/40 lg:p-8"
+                className="group flex flex-col justify-between rounded-lg border border-slate-200 bg-white p-6 transition-colors hover:border-reflow-teal/40"
               >
                 <div>
                   <div className="flex min-h-9 items-center justify-between gap-2">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center border border-slate-200 bg-mist/60 text-reflow-teal">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-slate-200/90 bg-mist/60 text-reflow-teal">
                       <Pill className="h-4 w-4" strokeWidth={1.75} />
                     </span>
-                    <span className="eyebrow shrink-0 border border-health-red/20 bg-health-red/10 px-2.5 py-1 leading-none text-health-red">
+                    <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-health-red/20 bg-health-red/10 px-2.5 py-1 text-[11px] font-semibold leading-none text-health-red">
                       60d expiry · PO guard
                     </span>
                   </div>
-                  <h3 className="mt-5 font-display text-lg font-bold tracking-[-0.03em] leading-[1.08] text-reflow-teal-deep">
+                  <h3 className="mt-4 text-base font-semibold tracking-[-0.01em] text-reflow-teal-deep">
                     For Pharmacists
                   </h3>
-                  <p className="mt-2.5 text-[15px] leading-[1.55] text-slate-600">
-                    Track{" "}
-                    <span className="font-mono text-sm text-reflow-teal-deep tabular-nums">60d</span>{" "}
-                    expiry pools, approve sister-hospital transfers, and block duplicate{" "}
-                    <span className="font-mono text-sm text-reflow-teal-deep tabular-nums">
-                      500-kit
-                    </span>{" "}
-                    purchase orders automatically.
+                  <p className="mt-2 text-sm font-normal leading-relaxed text-slate-600">
+                    Track 60-day expiry pools, approve sister-hospital transfers, and block
+                    duplicate 500-kit purchase orders automatically.
                   </p>
                 </div>
-                <span className="mt-6 inline-flex items-center gap-1.5 text-[13px] font-semibold text-reflow-teal group-hover:underline">
+                <span className="mt-5 inline-flex items-center gap-1.5 text-xs font-semibold text-reflow-teal group-hover:underline">
                   Review stock swaps
                   <ArrowRight className="h-3.5 w-3.5" />
                 </span>
@@ -730,30 +730,26 @@ export default function RescueLandingPage() {
 
               <Link
                 href="/app/audit"
-                className="group flex flex-col justify-between p-6 transition-colors hover:bg-mist/40 lg:p-8"
+                className="group flex flex-col justify-between rounded-lg border border-slate-200 bg-white p-6 transition-colors hover:border-reflow-teal/40"
               >
                 <div>
                   <div className="flex min-h-9 items-center justify-between gap-2">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center border border-slate-200 bg-mist/60 text-reflow-teal">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-slate-200/90 bg-mist/60 text-reflow-teal">
                       <BadgeCheck className="h-4 w-4" strokeWidth={1.75} />
                     </span>
-                    <span className="eyebrow shrink-0 border border-eco-teal/20 bg-eco-teal/10 px-2.5 py-1 leading-none text-eco-teal">
+                    <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-eco-teal/20 bg-eco-teal/10 px-2.5 py-1 text-[11px] font-semibold leading-none text-eco-teal">
                       Audit · SDG 12
                     </span>
                   </div>
-                  <h3 className="mt-5 font-display text-lg font-bold tracking-[-0.03em] leading-[1.08] text-reflow-teal-deep">
+                  <h3 className="mt-4 text-base font-semibold tracking-[-0.01em] text-reflow-teal-deep">
                     For Health Authority CFOs
                   </h3>
-                  <p className="mt-2.5 text-[15px] leading-[1.55] text-slate-600">
-                    Adjust bed-day (
-                    <span className="font-mono text-sm text-reflow-teal-deep tabular-nums">
-                      £562
-                    </span>
-                    ) and utility cost assumptions, review the full approval log, and export SDG 12
-                    savings certificates.
+                  <p className="mt-2 text-sm font-normal leading-relaxed text-slate-600">
+                    Adjust bed-day (£562) and utility cost assumptions, review the full approval
+                    log, and export SDG 12 savings certificates.
                   </p>
                 </div>
-                <span className="mt-6 inline-flex items-center gap-1.5 text-[13px] font-semibold text-reflow-teal group-hover:underline">
+                <span className="mt-5 inline-flex items-center gap-1.5 text-xs font-semibold text-reflow-teal group-hover:underline">
                   Inspect audit ledger
                   <ArrowRight className="h-3.5 w-3.5" />
                 </span>
@@ -763,33 +759,37 @@ export default function RescueLandingPage() {
             <div id="autopilot" className="scroll-mt-24 mt-14 border-t border-slate-200 pt-10 sm:pt-12">
               <div className="flex flex-wrap items-end justify-between gap-4">
                 <div>
-                  <p className="eyebrow text-reflow-teal/80">Automated Operational Workflows</p>
-                  <h3 className="mt-2 font-display text-xl font-bold tracking-[-0.03em] leading-[1.08] text-reflow-teal-deep sm:text-2xl">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-reflow-teal/75">
+                    Automated Operational Workflows
+                  </p>
+                  <h3 className="mt-1.5 text-xl font-semibold tracking-[-0.02em] text-reflow-teal-deep sm:text-2xl">
                     Four workflows built around real sign-off
                   </h3>
                 </div>
                 <Link
                   href="/app/autopilot"
-                  className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 bg-reflow-teal px-5 py-2.5 text-[15px] font-medium text-white transition-colors hover:bg-reflow-teal-deep sm:w-auto"
+                  className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-lg bg-reflow-teal px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-reflow-teal-deep sm:w-auto"
                 >
                   Launch Autopilot
-                  <ArrowRight className="h-4 w-4" />
+                  <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
               </div>
 
-              <div className="mt-7 border border-slate-200 bg-white">
+              <div className="mt-7 overflow-hidden rounded-lg border border-slate-200 bg-white">
                 <ol className="grid divide-y divide-slate-200 sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4 lg:divide-x">
                   {WORKFLOW_CARDS.map((wf, idx) => (
                     <li
                       key={wf.num}
-                      className={`p-6 lg:p-7 ${
+                      className={`p-6 ${
                         idx >= 2 ? "sm:border-t sm:border-slate-200 lg:border-t-0" : ""
                       } ${
                         idx % 2 === 1 ? "sm:border-l sm:border-slate-200 lg:border-l-0" : ""
                       }`}
                     >
                       <div className="flex items-center justify-between">
-                        <span className="metric-num text-xs text-slate-400">{wf.num}</span>
+                        <span className="metric-num text-xs font-semibold text-slate-400">
+                          {wf.num}
+                        </span>
                         {idx < WORKFLOW_CARDS.length - 1 && (
                           <ArrowRight
                             aria-hidden="true"
@@ -797,10 +797,12 @@ export default function RescueLandingPage() {
                           />
                         )}
                       </div>
-                      <p className="mt-3 font-display text-base font-bold tracking-[-0.02em] text-reflow-teal-deep">
+                      <p className="mt-3 text-sm font-semibold tracking-[-0.01em] text-reflow-teal-deep">
                         {wf.title}
                       </p>
-                      <p className="mt-2 text-[15px] leading-[1.55] text-slate-600">{wf.desc}</p>
+                      <p className="mt-1.5 text-[13px] font-normal leading-relaxed text-slate-600">
+                        {wf.desc}
+                      </p>
                     </li>
                   ))}
                 </ol>
@@ -810,22 +812,16 @@ export default function RescueLandingPage() {
         </section>
 
         {/* Section 5: Editorial Evidence & Data-Integrity Quote Band */}
-        <section
-          id="story"
-          className="scroll-mt-24 w-full border-b border-slate-200 bg-white py-14 sm:py-20"
-        >
-          <div className="mx-auto grid max-w-[1440px] items-center gap-12 px-6 lg:grid-cols-12 lg:px-12">
+        <section id="story" className="scroll-mt-24 border-t border-slate-100 bg-white px-4 py-14 sm:px-6 sm:py-20">
+          <div className="mx-auto grid max-w-6xl items-center gap-12 lg:grid-cols-12">
             <div className="lg:col-span-7">
               <Quote className="h-10 w-10 text-health-red/30" strokeWidth={1.75} />
 
               <blockquote className="mt-4 text-lg font-medium leading-relaxed text-slate-700 sm:text-2xl">
-                Higher budgets alone do not clear waiting lists. New Zealand spends{" "}
-                <span className="font-mono font-semibold text-reflow-teal-deep tabular-nums">
-                  64%
-                </span>{" "}
-                less per capita than the US while keeping surgery waits shorter and staff burnout
-                lower. Even on the data side, joining annual Q4 workforce surveys straight onto
-                quarterly hospital metrics drops{" "}
+                Higher budgets alone do not clear waiting lists. New Zealand spends 64% less per
+                capita than the US while keeping surgery waits shorter and staff burnout lower.
+                Even on the data side, joining annual Q4 workforce surveys straight onto quarterly
+                hospital metrics drops{" "}
                 <span className="highlight-skew bg-health-red text-white">
                   <span>75% of records</span>
                 </span>
@@ -840,11 +836,11 @@ export default function RescueLandingPage() {
               <div className="flex flex-wrap items-center gap-3">
                 <Link
                   href="/app/overview"
-                  className="inline-flex min-h-[42px] items-center gap-2 border border-reflow-teal/40 px-4 py-2 text-[15px] font-medium text-reflow-teal transition-colors hover:bg-mist"
+                  className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-reflow-teal/40 px-4 py-2 text-xs font-bold text-reflow-teal transition-colors hover:bg-mist"
                 >
                   <span className="h-2 w-2 rounded-full bg-health-red" />
                   Inspect the 5 Data Traps
-                  <ArrowRight className="h-4 w-4" />
+                  <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
                 <SourceBadge layer="L1" />
                 <SourceBadge layer="L2" />
@@ -868,10 +864,10 @@ export default function RescueLandingPage() {
                 </div>
               </div>
 
-              <p className="mt-5 font-display text-base font-bold tracking-[-0.02em] text-reflow-teal-deep">
+              <p className="mt-5 text-base font-semibold text-reflow-teal-deep">
                 Data Integrity · Causal Q4 Fill
               </p>
-              <p className="mt-1 font-mono text-[11px] uppercase tracking-[0.14em] text-slate-500">
+              <p className="mt-1 text-xs text-slate-500">
                 Validated R² / MAE models · Signed approvals · Full audit trail
               </p>
             </div>

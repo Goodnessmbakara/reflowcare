@@ -141,21 +141,18 @@ export function ExplorerPreview() {
   const deu2024 = shock.find((r) => Number(r.year) === 2024)?.deu_wait;
 
   return (
-    <section
-      id="explorer"
-      className="scroll-mt-24 w-full border-b border-slate-200 bg-mist/60 py-14 sm:py-20"
-    >
-      <div className="mx-auto max-w-[1440px] px-6 lg:px-12">
+    <section id="explorer" className="scroll-mt-24 border-t border-slate-100 bg-mist/30 py-14 sm:py-20">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="max-w-2xl">
-            <p className="eyebrow inline-flex items-center gap-1.5 text-eco-teal">
+            <p className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-eco-teal">
               <Globe2 className="h-3.5 w-3.5" />
               32-Country Recovery &amp; Efficiency Explorer
             </p>
-            <h2 className="mt-2 font-display text-2xl font-bold tracking-[-0.03em] leading-[1.08] text-reflow-teal-deep sm:text-3xl">
+            <h2 className="mt-2 text-2xl font-semibold tracking-tight text-reflow-teal-deep sm:text-3xl">
               Spending vs elective wait — and the UK divergence cliff
             </h2>
-            <p className="mt-2.5 text-[15px] leading-[1.55] text-slate-600">
+            <p className="mt-2 text-sm leading-relaxed text-slate-600">
               Interactive preview of the global frontier. Open the full command-center overview for
               year/quarter filters, workforce traps, and ML forecast metrics.
             </p>
@@ -167,14 +164,14 @@ export function ExplorerPreview() {
         </div>
 
         <div className="mt-6 flex flex-wrap items-center gap-3">
-          <label className="eyebrow text-slate-500" htmlFor="explorer-income">
+          <label className="text-xs font-semibold text-slate-500" htmlFor="explorer-income">
             Income group
           </label>
           <select
             id="explorer-income"
             value={income}
             onChange={(e) => setIncome(e.target.value)}
-            className="border border-slate-200 bg-white px-3 py-2 text-[15px] font-medium text-reflow-teal-deep"
+            className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-reflow-teal-deep"
           >
             <option value="">All ({data?.countries?.length || 32})</option>
             {incomeGroups.map((g) => (
@@ -184,7 +181,7 @@ export function ExplorerPreview() {
             ))}
           </select>
           {rtt && (
-            <span className="border border-reflow-teal/20 bg-white px-3 py-1.5 font-mono text-[11px] font-medium text-reflow-teal tabular-nums">
+            <span className="rounded-full border border-reflow-teal/20 bg-white px-3 py-1.5 text-[11px] font-semibold text-reflow-teal">
               UK NHS RTT 2026 · ~{rtt.pathways_m ?? 7.4}M pathways · median {rtt.median_weeks ?? 12.2}w ·{" "}
               {rtt.pct_within_18w ?? 65.8}% ≤18w
             </span>
@@ -193,15 +190,14 @@ export function ExplorerPreview() {
 
         {error && <p className="mt-4 text-sm text-health-red">{error}</p>}
 
-        {/* Flush architectural 12-col split */}
-        <div className="mt-6 grid divide-y divide-slate-200 border border-slate-200 bg-white lg:grid-cols-12 lg:divide-x lg:divide-y-0">
-          <div className="p-5 lg:col-span-7 lg:p-6">
-            <p className="font-mono text-xs text-slate-500 tabular-nums">
+        <div className="mt-6 grid gap-6 lg:grid-cols-12">
+          <div className="rounded-2xl border border-slate-200 bg-white p-4 lg:col-span-7">
+            <p className="text-xs font-semibold text-slate-500">
               Health spend / cap vs elective wait
               {typeof data?.spend_wait_r === "number" ? ` · r = ${data.spend_wait_r}` : ""}
               {!loading && points.length > 0 ? ` · ${points.length} countries` : ""}
             </p>
-            <div className="relative mt-3 h-64 w-full min-w-0 sm:h-72">
+            <div className="relative mt-2 h-64 w-full min-w-0 sm:h-72">
               {loading ? (
                 <div className="flex h-full items-center justify-center gap-2 text-sm text-slate-400">
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -232,12 +228,12 @@ export function ExplorerPreview() {
                         const pt = payload?.[0]?.payload as FrontierPoint | undefined;
                         if (!pt) return null;
                         return (
-                          <div className="border border-slate-200 bg-white px-3 py-2 text-xs shadow-sm">
-                            <p className="font-semibold text-reflow-teal-deep">
-                              {pt.name} <span className="font-mono">({pt.iso3})</span>
+                          <div className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs shadow-sm">
+                            <p className="font-bold text-reflow-teal-deep">
+                              {pt.name} ({pt.iso3})
                             </p>
-                            <p className="font-mono tabular-nums">Spend: ${pt.x_spend.toLocaleString()}</p>
-                            <p className="font-mono tabular-nums">Wait: {pt.y_wait}w</p>
+                            <p>Spend: ${pt.x_spend.toLocaleString()}</p>
+                            <p>Wait: {pt.y_wait}w</p>
                           </div>
                         );
                       }}
@@ -251,7 +247,7 @@ export function ExplorerPreview() {
                   <button
                     type="button"
                     onClick={() => setIncome("")}
-                    className="text-xs font-semibold text-reflow-teal hover:underline"
+                    className="text-xs font-bold text-reflow-teal hover:underline"
                   >
                     Show all countries
                   </button>
@@ -260,41 +256,31 @@ export function ExplorerPreview() {
             </div>
           </div>
 
-          <div className="flex flex-col justify-between p-5 lg:col-span-5 lg:p-6">
-            <div>
-              <p className="eyebrow text-slate-400">UK 2018–2024 divergence</p>
-              <p className="mt-3 text-[15px] leading-[1.55] text-slate-600">
+          <div className="space-y-4 lg:col-span-5">
+            <div className="rounded-2xl border border-slate-200 bg-white p-5">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                UK 2018–2024 divergence
+              </p>
+              <p className="mt-2 text-sm text-slate-600">
                 Synthetic L1 elective wait:{" "}
-                <strong className="font-mono text-reflow-teal-deep tabular-nums">
+                <strong className="text-reflow-teal-deep">
                   {uk2019 != null ? `${uk2019}w (2019)` : "2019"} →{" "}
                   {uk2024 != null ? `${uk2024}w (2024)` : "2024"}
                 </strong>
-                {deu2024 != null ? (
-                  <>
-                    {" · Germany recovered to "}
-                    <span className="font-mono font-semibold text-eco-teal tabular-nums">
-                      {deu2024}w
-                    </span>
-                  </>
-                ) : (
-                  ""
-                )}
-                .
+                {deu2024 != null ? ` · Germany recovered to ${deu2024}w` : ""}.
               </p>
-              <p className="mt-3 text-[15px] leading-[1.55] text-slate-600">
+              <p className="mt-3 text-sm text-slate-600">
                 Beside that cliff, the L2 NHS England RTT Sep 2026 strip keeps 2025–2026 pressure
                 visible without blending unlabeled totals.
               </p>
             </div>
-            <div className="mt-6 border-t border-slate-200 pt-5">
-              <Link
-                href="/app/overview"
-                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 bg-reflow-teal px-5 py-3 text-[15px] font-medium text-white transition-colors hover:bg-reflow-teal-deep sm:w-auto"
-              >
-                Open full 32-country overview
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-            </div>
+            <Link
+              href="/app/overview"
+              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-reflow-teal px-4 py-3 text-sm font-bold text-white hover:bg-reflow-teal-deep sm:w-auto"
+            >
+              Open full 32-country overview
+              <ArrowRight className="h-4 w-4" />
+            </Link>
           </div>
         </div>
       </div>

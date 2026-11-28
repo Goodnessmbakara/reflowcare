@@ -121,7 +121,7 @@ export function ImpactSineWave() {
   return (
     <section
       id="impact"
-      className="relative scroll-mt-24 w-full overflow-hidden border-b border-slate-200 bg-white py-14 sm:py-24"
+      className="relative scroll-mt-24 overflow-hidden border-t border-slate-100 bg-white py-14 sm:py-24"
     >
       {/* Framing corner capsules */}
       <div
@@ -133,10 +133,12 @@ export function ImpactSineWave() {
         className="pointer-events-none absolute -bottom-24 -right-20 hidden h-44 w-72 rotate-45 rounded-full border border-eco-teal/35 sm:block"
       />
 
-      <div className="mx-auto max-w-[1440px] px-6 lg:px-12">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="mx-auto max-w-2xl text-center">
-          <p className="eyebrow text-eco-teal">Clinical &amp; Cost Benchmarks</p>
-          <h2 className="mt-2 font-display text-3xl font-bold tracking-[-0.03em] leading-[1.08] text-reflow-teal-deep sm:text-4xl">
+          <p className="text-[11px] font-bold uppercase tracking-widest text-eco-teal">
+            Clinical &amp; Cost Benchmarks
+          </p>
+          <h2 className="mt-2 text-3xl font-semibold tracking-tight text-reflow-teal-deep sm:text-4xl">
             Why beds, supplies, and energy move together
           </h2>
           <div className="mt-3 flex flex-wrap items-center justify-center gap-2 text-xs text-slate-500">
@@ -151,7 +153,7 @@ export function ImpactSineWave() {
         {/* Desktop sine wave */}
         <div
           style={{ height: `${CONTAINER_H}px` }}
-          className="relative mx-auto mt-12 hidden w-full max-w-[1280px] lg:block"
+          className="relative mx-auto mt-12 hidden max-w-5xl lg:block"
         >
           <svg
             viewBox={`0 0 1000 ${SVG_H}`}
@@ -221,7 +223,7 @@ export function ImpactSineWave() {
               <div
                 key={node.id}
                 style={posStyle}
-                className="absolute flex w-48 -translate-x-1/2 flex-col items-center text-center"
+                className="absolute flex w-44 -translate-x-1/2 flex-col items-center text-center"
               >
                 {node.position === "above" && (
                   <div className="relative mb-2.5 h-16 w-16 overflow-hidden rounded-full bg-mist shadow-sm ring-2 ring-reflow-teal/15">
@@ -237,12 +239,12 @@ export function ImpactSineWave() {
                 )}
 
                 <span
-                  className={`inline-flex items-center rounded-full px-3.5 py-1 font-mono text-xs font-semibold tracking-tight tabular-nums shadow-xs ${toneStyle.pill}`}
+                  className={`inline-flex items-center rounded-full px-3.5 py-1 text-xs font-semibold tracking-tight shadow-xs ${toneStyle.pill}`}
                 >
                   {node.pill}
                 </span>
 
-                <p className="mt-1.5 text-xs leading-snug text-slate-600">
+                <p className="mt-1.5 text-[11px] leading-snug text-slate-600">
                   {node.caption}
                 </p>
 
@@ -292,7 +294,7 @@ export function ImpactSineWave() {
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <span
-                      className={`inline-flex items-center rounded-full px-3 py-0.5 font-mono text-xs font-semibold tabular-nums ${toneStyle.pill}`}
+                      className={`inline-flex items-center rounded-full px-3 py-0.5 text-xs font-semibold ${toneStyle.pill}`}
                     >
                       {node.pill}
                     </span>

@@ -56,34 +56,36 @@ export default function ReceiptPage() {
   if (!data) return <p className="text-sm text-slate-500">Loading receipt…</p>;
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-5">
+    <div className="mx-auto max-w-2xl space-y-6">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="eyebrow text-eco-teal">CFO &amp; SDG 12 Certificate</p>
-          <h1 className="mt-1.5 font-display text-2xl font-bold tracking-[-0.03em] leading-[1.08] text-reflow-teal-deep sm:text-3xl">
+          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+            CFO &amp; SDG 12 certificate
+          </p>
+          <h1 className="text-2xl font-semibold text-reflow-teal-deep">
             {String(data.country_name)}
           </h1>
-          <p className="mt-1 font-mono text-xs text-slate-500 tabular-nums">Receipt {id}</p>
+          <p className="text-xs text-slate-500">Receipt {id}</p>
         </div>
         <div className="flex w-full flex-wrap gap-2 sm:w-auto">
           <button
             type="button"
             onClick={downloadMd}
-            className="min-h-[40px] flex-1 border border-slate-200 bg-white px-4 py-1.5 text-[13px] font-semibold text-reflow-teal-deep hover:bg-mist sm:flex-none"
+            className="min-h-[40px] flex-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-reflow-teal-deep hover:bg-mist sm:flex-none"
           >
             Markdown
           </button>
           <button
             type="button"
             onClick={downloadJson}
-            className="min-h-[40px] flex-1 border border-slate-200 bg-white px-4 py-1.5 text-[13px] font-semibold text-reflow-teal-deep hover:bg-mist sm:flex-none"
+            className="min-h-[40px] flex-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-reflow-teal-deep hover:bg-mist sm:flex-none"
           >
             JSON
           </button>
           <button
             type="button"
             onClick={printCert}
-            className="min-h-[40px] flex-1 bg-reflow-teal px-4 py-1.5 text-[13px] font-semibold text-white hover:bg-reflow-teal-deep sm:flex-none"
+            className="min-h-[40px] flex-1 rounded-lg bg-reflow-teal px-3 py-1.5 text-xs font-semibold text-white hover:bg-reflow-teal-deep sm:flex-none"
           >
             Print (CFO)
           </button>
@@ -91,15 +93,14 @@ export default function ReceiptPage() {
       </div>
 
       {role !== "cfo" && (
-        <div className="border border-slate-200 bg-white px-4 py-3 text-xs text-slate-600">
+        <div className="rounded-lg border border-slate-200 bg-mist px-4 py-2.5 text-xs text-slate-600">
           Viewing in <strong>{ROLE_LABELS[role]}</strong> mode. Switch to{" "}
           <strong>CFO</strong> in the top bar to export or print this certificate.
         </div>
       )}
 
-      {/* Flush 8-cell KPI Grid */}
-      <div className="grid grid-cols-2 divide-x divide-y divide-slate-200 border border-slate-200 bg-white sm:grid-cols-4">
-        <Cell label="Weeks cut" value={`${String(data.weeks_cut)}w`} />
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <Cell label="Weeks cut" value={String(data.weeks_cut)} />
         <Cell label="Beds" value={String(data.beds_unlocked)} />
         <Cell label="£ rescued" value={`£${Number(data.gbp_rescued).toLocaleString()}`} />
         <Cell label="Kits" value={String(data.kits_rescued)} />
@@ -109,40 +110,36 @@ export default function ReceiptPage() {
         <Cell label="CO₂e t" value={String(data.co2e_tonnes)} />
       </div>
 
-      <div className="border border-slate-200 bg-white p-5 text-xs text-slate-600">
-        <p className="font-display text-base font-bold text-reflow-teal-deep">
-          Certificate provenance
-        </p>
-        <div className="mt-3 grid gap-2 font-mono sm:grid-cols-2 lg:grid-cols-4">
-          <p className="tabular-nums">Issued at: {String(data.created_at || "—")}</p>
+      <div className="rounded-lg border border-slate-200 bg-white p-4 text-xs text-slate-600">
+        <p className="font-semibold text-reflow-teal-deep">Certificate provenance</p>
+        <div className="mt-2 grid gap-1 sm:grid-cols-2">
+          <p>Issued at: {String(data.created_at || "—")}</p>
           <p>Delivery mode: {String(data.mode || "local_fallback")}</p>
           <p>Issued by role: {String(data.issued_by_role || "cfo")}</p>
-          <p className="truncate tabular-nums">
+          <p className="truncate">
             Audit hash:{" "}
-            {data.audit_hash ? String(data.audit_hash).slice(0, 18) + "…" : "pending"}
+            <code>{data.audit_hash ? String(data.audit_hash).slice(0, 18) + "…" : "pending"}</code>
           </p>
         </div>
       </div>
 
-      <div className="flex items-center justify-between">
-        <div className="flex gap-2">
-          <SourceBadge layer="L1" />
-          <SourceBadge layer="L2" />
-        </div>
-
-        <Link href="/app/autopilot" className="text-sm font-semibold text-reflow-teal hover:underline">
-          ← Back to autopilot
-        </Link>
+      <div className="flex gap-2">
+        <SourceBadge layer="L1" />
+        <SourceBadge layer="L2" />
       </div>
+
+      <Link href="/app/autopilot" className="text-sm font-semibold text-reflow-teal hover:underline">
+        ← Back to autopilot
+      </Link>
     </div>
   );
 }
 
 function Cell({ label, value }: { label: string; value: string }) {
   return (
-    <div className="p-4 lg:p-5">
-      <p className="eyebrow text-slate-500">{label}</p>
-      <p className="metric-num mt-1.5 break-words text-lg text-reflow-teal sm:text-xl">{value}</p>
+    <div className="rounded-lg border border-slate-200 bg-white p-3">
+      <p className="text-[10px] uppercase text-slate-500">{label}</p>
+      <p className="metric-num break-words text-base text-reflow-teal sm:text-lg">{value}</p>
     </div>
   );
 }

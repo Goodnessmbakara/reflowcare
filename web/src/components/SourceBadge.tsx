@@ -5,7 +5,7 @@ export function SourceBadge({ layer }: { layer: "L1" | "L2" }) {
       : "bg-eco-teal/10 text-eco-teal";
   return (
     <span
-      className={`inline-flex items-center rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] tabular-nums ${cls}`}
+      className={`inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${cls}`}
     >
       {layer}
     </span>
