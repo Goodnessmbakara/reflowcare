@@ -31,7 +31,6 @@ import {
   EcoIllustration,
   SupplyIllustration,
 } from "@/components/landing/PillarIllustrations";
-import { SectionRail } from "@/components/landing/SectionRail";
 
 type CountryOpt = { iso3: string; name: string; wait_weeks?: number };
 
@@ -808,7 +807,6 @@ export default function RescueLandingPage() {
       </main>
 
       <LandingFooter />
-      <SectionRail />
     </div>
   );
 }
