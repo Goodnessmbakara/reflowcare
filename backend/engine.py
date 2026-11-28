@@ -245,16 +245,12 @@ def build_country(iso3: str) -> dict[str, Any]:
     }
     if iso3.upper() == "GBR":
         raw = load_assumptions().get("raw") or {}
-        rtt = (raw.get("live_pressure") or {}).get("nhs_rtt_sep_2026") or {
-            "pathways_m": 7.4,
-            "median_weeks": 12.2,
-            "pct_within_18w": 65.8,
-        }
+        rtt = raw.get("uk_live_pressure_snapshot") or {}
         out["uk_rtt_2026"] = {
             "label": "NHS England RTT Sep 2026 (L2)",
-            "pathways_m": rtt.get("pathways_m", 7.4),
-            "median_weeks": rtt.get("median_weeks", 12.2),
-            "pct_within_18w": rtt.get("pct_within_18w", 65.8),
+            "pathways_m": rtt.get("rtt_pathways_millions", 7.4),
+            "median_weeks": rtt.get("median_wait_weeks", 12.2),
+            "pct_within_18w": rtt.get("pct_waiting_up_to_18_weeks", 65.8),
         }
     return out
 
@@ -324,7 +320,9 @@ def rescue_metrics(iso3: str, assumptions: dict[str, float] | None = None) -> di
     kwh = int(bed_days * float(a["kwh_per_bed_day"]))
     liters = int(bed_days * float(a["liters_per_bed_day"]))
     waste_kg = round(bed_days * float(a["waste_kg_per_bed_day"]) + kits * 0.85, 1)
-    co2e_t = round((bed_days * float(load_assumptions().get("co2e_kg_per_bed_day", 42)) + waste_kg * 2.8) / 1000, 2)
+    co2e_factor = float((assumptions or {}).get("co2e_kg_per_bed_day") or load_assumptions().get("co2e_kg_per_bed_day", 42))
+    co2e_t = round((bed_days * co2e_factor + waste_kg * 2.8) / 1000, 2)
+    incineration_gbp_avoided = int(round((waste_kg / 1000.0) * float(a["incineration_fee"])))
     weeks_cut = round(max(0.8, sim["weeks_cut"]), 2)
     green = detail["country"].get("green") or 50
     capacity_grade = "A" if weeks_cut >= 3 else "B" if weeks_cut >= 1.5 else "C"
@@ -337,6 +335,7 @@ def rescue_metrics(iso3: str, assumptions: dict[str, float] | None = None) -> di
         "gbp_rescued": sim["gbp_saved"] + supply_gbp,
         "capacity_gbp": sim["gbp_saved"],
         "supply_gbp": supply_gbp,
+        "incineration_gbp_avoided": incineration_gbp_avoided,
         "kits_rescued": kits,
         "kwh": kwh,
         "liters": liters,
@@ -403,6 +402,101 @@ def supply_board(iso3: str) -> dict[str, Any]:
             "donor": donors[0]["system_code"] if donors else None,
             "receiver": receivers[0]["system_code"] if receivers else None,
         },
+    }
+
+
+def build_fhir_supply_request(
+    iso3: str,
+    donor: str | None,
+    receiver: str | None,
+    sku: str = "surgical_kit",
+    qty: int = 120,
+) -> dict[str, Any]:
+    """Return an HL7 FHIR-shaped SupplyRequest interoperability preview."""
+    return {
+        "resourceType": "SupplyRequest",
+        "status": "active",
+        "itemCodeableConcept": {"text": sku},
+        "quantity": {"value": qty},
+        "deliverFrom": {"display": donor or f"{iso3.upper()}-DONOR"},
+        "deliverTo": {"display": receiver or f"{iso3.upper()}-RECEIVER"},
+        "note": [{"text": "FHIR-shaped interoperability preview — ReflowCare"}],
+    }
+
+
+def watchdog_scan(
+    iso3: str | None = None,
+    burnout_threshold: float = 68.0,
+    ed_threshold: float = 70.0,
+    limit: int = 20,
+) -> dict[str, Any]:
+    """Scan 2024 regional systems and project 2-quarter-ahead burnout and ED crash risks."""
+    b = load_bundle()
+    iso_filter = iso3.upper() if iso3 else None
+    total_scanned = 0
+    flagged: list[dict[str, Any]] = []
+
+    for s in b["systems"]:
+        c = b["country_by_id"].get(s["country_id"], {})
+        c_iso3 = str(c.get("iso3") or "").upper()
+        if iso_filter and c_iso3 != iso_filter:
+            continue
+
+        rows = [r for r in b["facts"] if r["system_id"] == s["system_id"] and r["year"] == 2024]
+        if not rows:
+            continue
+        total_scanned += 1
+
+        burns = [r["burnout_index"] for r in rows if r["burnout_index"] is not None]
+        vacs = [r["vacancy_rate_pct"] for r in rows if r["vacancy_rate_pct"] is not None]
+        burnout = round(_mean(burns), 2) if burns else 0.0
+        vacancy = round(_mean(vacs), 2) if vacs else 0.0
+        ed_4hr = round(_mean([r["ed_4hr_pct"] for r in rows]), 2)
+        wait_weeks = round(_mean([r["elective_wait_weeks"] for r in rows]), 2)
+        icu_occ = round(_mean([r["icu_occupancy_pct"] for r in rows]), 2)
+
+        projected_burnout_2q = round(burnout + max(0.0, vacancy - 7.0) * 0.45, 2)
+        projected_ed_4hr_2q = round(max(45.0, ed_4hr - max(0.0, projected_burnout_2q - 62.0) * 0.45), 2)
+
+        if (
+            burnout >= burnout_threshold
+            or ed_4hr <= ed_threshold
+            or projected_burnout_2q >= burnout_threshold
+            or projected_ed_4hr_2q <= ed_threshold
+        ):
+            severity = "critical" if (projected_burnout_2q >= 72 or projected_ed_4hr_2q <= 65) else "high"
+            flagged.append(
+                {
+                    "_rank": 2 if severity == "critical" else 1,
+                    "iso3": c_iso3,
+                    "country_name": c.get("country_name"),
+                    "system_code": s["system_code"],
+                    "system_name": s["system_name"],
+                    "severity": severity,
+                    "burnout_index": burnout,
+                    "vacancy_rate_pct": vacancy,
+                    "ed_4hr_pct": ed_4hr,
+                    "elective_wait_weeks": wait_weeks,
+                    "icu_occupancy_pct": icu_occ,
+                    "projected_burnout_2q": projected_burnout_2q,
+                    "projected_ed_4hr_2q": projected_ed_4hr_2q,
+                }
+            )
+
+    flagged.sort(
+        key=lambda item: (item["_rank"], item["projected_burnout_2q"], -item["projected_ed_4hr_2q"]),
+        reverse=True,
+    )
+    alerts = [{k: v for k, v in item.items() if k != "_rank"} for item in flagged[:limit]]
+    return {
+        "scope": iso_filter or "GLOBAL",
+        "scanned_regions": total_scanned,
+        "flagged_count": len(flagged),
+        "thresholds": {
+            "burnout_index": burnout_threshold,
+            "ed_4hr_pct": ed_threshold,
+        },
+        "alerts": alerts,
     }
 
 

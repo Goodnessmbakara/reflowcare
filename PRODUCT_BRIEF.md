@@ -75,7 +75,7 @@ Hospitals today are stuck in a costly triple trap:
 
 ## 6. How This Wins Both the Judges & the 1,000-Point Public Vote
 
-- **1,000-point vote hook:** No login. Pick a country, tap **Run Autonomous Rescue**, and in under 2 seconds see weeks cut, beds freed, medicines rescued, and electricity/water saved, then a shareable Impact Card. A vote only counts if the person verifies by email OTP and assigns **all 1,000 points**. Ask supporters to vote on their own mobile data.
+- **Shareable demo hook:** No login. Pick a country, tap **Run Autonomous Rescue**, and in under 2 seconds see weeks cut, beds freed, medicines rescued, and electricity/water saved, then a shareable Impact Card. Public voting is only on the official LMS (`10alytics.io/hackathon/vote`) — share that link separately when voting opens.
 - **Judges the product must visibly answer:**
   - **Keyao An (OpenAI / ex-WhatsApp):** agents act only inside a role, and approval arrives on WhatsApp.
   - **Victor Asanmi (Experian IAM):** every block and transfer records who approved it, under which permission, and when.

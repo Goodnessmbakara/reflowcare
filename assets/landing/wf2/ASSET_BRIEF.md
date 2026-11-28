@@ -1,6 +1,6 @@
 # Wireframe 2 — asset brief (15-second Rescue)
 
-Landing path: brand → country select → Run Autonomous Rescue → result stage → Impact Card → vote.
+Landing path: brand → country select → Run Autonomous Rescue → result stage → Impact Card (share). No in-product vote CTA.
 
 ## Needed slots
 

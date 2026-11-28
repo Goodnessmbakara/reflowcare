@@ -14,7 +14,7 @@ Public (no login)          Command center (demo roles)
 ─────────────────          ───────────────────────────
 /                          /app → /app/overview
 /impact/[runId]            /app/country/[iso3]
-/vote                      /app/simulate
+                           /app/simulate
                            /app/supply
                            /app/eco
                            /app/autopilot
@@ -39,13 +39,14 @@ Public (no login)          Command center (demo roles)
 
 ## Screen inventory (P0)
 
-### A. Public / vote
+### A. Public Rescue
 
 | Route | Purpose | Primary components | Assets |
 |---|---|---|---|
-| `/` | 15s Rescue landing (WF2) | CountrySelect, RunRescueButton, ResultStage, GradeTiles, CTAs | `wf2/generated/*`, `wf2/ui/*` |
+| `/` | 15s Rescue landing (WF2) | CountrySelect, RunRescueButton, ResultStage, GradeTiles, Share CTA | `wf2/generated/*`, `wf2/ui/*` |
 | `/impact/[runId]` | Shareable Impact Card | ImpactCertificate, share/print | `impact-card.png` |
-| `/vote` | LMS vote instructions | VotePrompt (1,000 pts, OTP, own data) | — |
+
+Voting is on the official LMS only (`10alytics.io/hackathon/vote`) — not in-product.
 
 ### B. Command center
 
@@ -87,7 +88,7 @@ Public (no login)          Command center (demo roles)
 ## Build phases
 
 1. Scaffold (Next.js + tokens + FastAPI stubs + AppShell + RoleProvider)
-2. Public Rescue (`/` · `/impact` · `/vote`)
+2. Public Rescue (`/` · `/impact`)
 3. Overview + traps
 4. Simulate
 5. Supply + PO

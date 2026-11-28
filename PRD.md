@@ -93,7 +93,7 @@ The Autopilot tab runs **four** workflows. The primary path calls **n8n** over a
 4. **CFO & SDG 12 receipt:** Downloadable certificate (Markdown / JSON / print view) of £ saved, beds freed, kWh, liters, waste, and CO₂e.
 
 ### FR-6: 15-Second Public Rescue (`P0`)
-No login. User picks a country, taps **Run Autonomous Rescue**, and within 2 seconds sees animated weeks cut, beds freed, supply £ rescued, and electricity/water saved. The shareable Impact Card also shows three grades: Capacity, Supply Waste Risk, and Green Care Score, plus a voting prompt. Voters must allocate **all 1,000 points** after email OTP, on their own connection.
+No login. User picks a country, taps **Run Autonomous Rescue**, and within 2 seconds sees animated weeks cut, beds freed, supply £ rescued, and electricity/water saved. The shareable Impact Card also shows three grades: Capacity, Supply Waste Risk, and Green Care Score. LMS public voting stays on `10alytics.io/hackathon/vote` — not in-product.
 
 ### FR-7: Role-Based Access Switcher (`P0`)
 Top-bar roles: **Ward Operations Lead**, **Regional Chief Pharmacist**, **Health Authority CFO**. Moving patients, approving a swap, and blocking a PO each require the matching role. Unauthorized actions are refused and still written to the audit log.

@@ -1,25 +1,47 @@
-"""ReflowCare FastAPI — L1 CSV engine + dual-mode automations for all P0 screens."""
+"""ReflowCare FastAPI — L1 CSV engine + dual-mode n8n workflows for all P0 screens."""
 
 from __future__ import annotations
 
+import hashlib
+import html
+import json
+import os
 import time
 import uuid
+from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from typing import Any, Literal
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import HTMLResponse, PlainTextResponse
 from pydantic import BaseModel, Field
 
 import engine
+import n8n_client
 from data_loader import load_assumptions, load_bundle
 
 Role = Literal["ward_ops", "pharmacist", "cfo"]
 
-app = FastAPI(title="ReflowCare API", version="0.2.0")
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    load_bundle()
+    load_assumptions()
+    yield
+
+
+def _cors_origins() -> list[str]:
+    raw = (os.getenv("REFLOWCARE_CORS_ORIGINS") or "").strip()
+    if not raw:
+        return ["*"]
+    return [origin.strip() for origin in raw.split(",") if origin.strip()] or ["*"]
+
+
+app = FastAPI(title="ReflowCare API", version="0.3.0", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=_cors_origins(),
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -28,6 +50,7 @@ app.add_middleware(
 AUDIT: list[dict[str, Any]] = []
 RECEIPTS: dict[str, dict[str, Any]] = {}
 RESCUES: dict[str, dict[str, Any]] = {}
+TICKETS: dict[str, dict[str, Any]] = {}
 
 
 def _now() -> str:
@@ -35,13 +58,32 @@ def _now() -> str:
 
 
 def _audit(action: str, role: Role | None, detail: dict[str, Any], allowed: bool = True) -> dict[str, Any]:
+    row_id = str(uuid.uuid4())
+    ts = _now()
+    prev_hash = AUDIT[0]["hash"] if AUDIT else "GENESIS"
+    canonical = json.dumps(
+        {
+            "id": row_id,
+            "ts": ts,
+            "action": action,
+            "role": role,
+            "allowed": allowed,
+            "detail": detail,
+            "prev_hash": prev_hash,
+        },
+        sort_keys=True,
+        default=str,
+    ).encode("utf-8")
+    row_hash = hashlib.sha256(canonical).hexdigest()
     row = {
-        "id": str(uuid.uuid4()),
-        "ts": _now(),
+        "id": row_id,
+        "ts": ts,
         "action": action,
         "role": role,
         "allowed": allowed,
         "detail": detail,
+        "prev_hash": prev_hash,
+        "hash": row_hash,
     }
     AUDIT.insert(0, row)
     return row
@@ -50,6 +92,64 @@ def _audit(action: str, role: Role | None, detail: dict[str, Any], allowed: bool
 def _ensure_country(iso3: str) -> None:
     if iso3.upper() not in load_bundle()["country_by_iso3"]:
         raise HTTPException(404, f"Unknown country {iso3}")
+
+
+def _resolve_po_iso3(region: str, iso3: str) -> str:
+    country_map = load_bundle()["country_by_iso3"]
+    candidate_iso = iso3.upper()
+    prefix = region.split("-", 1)[0].upper() if "-" in region else ""
+    if len(prefix) == 3 and prefix in country_map and candidate_iso == "GBR" and prefix != "GBR":
+        candidate_iso = prefix
+    _ensure_country(candidate_iso)
+    return candidate_iso
+
+
+def _create_ticket(
+    workflow_id: str,
+    iso3: str,
+    required_role: Role,
+    summary: str,
+    payload: dict[str, Any],
+) -> dict[str, Any]:
+    ticket_id = str(uuid.uuid4())[:8]
+    ticket = {
+        "ticket_id": ticket_id,
+        "workflow_id": workflow_id,
+        "iso3": iso3.upper(),
+        "required_role": required_role,
+        "status": "pending_approval",
+        "summary": summary,
+        "created_at": _now(),
+        "approval_links": n8n_client.build_approval_links(ticket_id, required_role),
+        "payload": payload,
+    }
+    TICKETS[ticket_id] = ticket
+    return ticket
+
+
+def _format_receipt_markdown(receipt_data: dict[str, Any]) -> str:
+    return (
+        f"# ReflowCare CFO & SDG 12 Receipt\n\n"
+        f"- **Receipt ID:** `{receipt_data['id']}`\n"
+        f"- **Country:** {receipt_data['country_name']} ({receipt_data['iso3']})\n"
+        f"- **Mode:** `{receipt_data['mode']}`\n"
+        f"- **Issued At:** {receipt_data['created_at']}\n\n"
+        f"## Financial & Capacity Impact\n"
+        f"- **Elective Wait Cut:** {receipt_data['weeks_cut']} weeks\n"
+        f"- **Beds Unlocked:** {receipt_data['beds_unlocked']}\n"
+        f"- **Total Rescued Value:** £{receipt_data['gbp_rescued']:,} "
+        f"(Capacity £{receipt_data['capacity_gbp']:,} + Supply £{receipt_data['supply_gbp']:,})\n"
+        f"- **Surgical Kits Rescued:** {receipt_data['kits_rescued']}\n"
+        f"- **Incineration Fees Avoided:** £{receipt_data.get('incineration_gbp_avoided', 0):,}\n\n"
+        f"## SDG 12 Environmental Ledger\n"
+        f"- **Electricity Saved:** {receipt_data['kwh']:,} kWh\n"
+        f"- **Water Saved:** {receipt_data['liters']:,} L\n"
+        f"- **Clinical Waste Diverted:** {receipt_data['waste_kg']} kg\n"
+        f"- **Carbon Cut:** {receipt_data['co2e_tonnes']} t CO₂e\n\n"
+        f"---\n"
+        f"*L1: Core regional performance & workforce metrics are from the official 10Alytics 2026 synthetic Track 1 dataset (2018–2024).*  \n"
+        f"*L2: Unit costs & eco factors come from cited public benchmarks (King's Fund £562/bed-day, NPA £480m/3,400t, NHS RTT Sep 2026).*\n"
+    )
 
 
 class RescueBody(BaseModel):
@@ -71,6 +171,7 @@ class AutomationsBody(BaseModel):
     iso3: str = "GBR"
     role: Role = "ward_ops"
     assumptions: dict[str, float] | None = None
+    dispatch_n8n: bool = True
 
 
 class POBody(BaseModel):
@@ -79,6 +180,26 @@ class POBody(BaseModel):
     qty: int = 500
     role: Role = "pharmacist"
     iso3: str = "GBR"
+    assumptions: dict[str, float] | None = None
+    dispatch_n8n: bool = False
+
+
+class PairedSwapBody(BaseModel):
+    iso3: str = "GBR"
+    rebalance_pct: float = Field(25, ge=0, le=40)
+    los_target_days: float = Field(5.5, ge=4.0, le=12.0)
+    vacancy_reduction_pct: float = Field(2.0, ge=0, le=5.0)
+    role: Role = "ward_ops"
+    assumptions: dict[str, float] | None = None
+    dispatch_n8n: bool = False
+
+
+class CfoReceiptBody(BaseModel):
+    iso3: str = "GBR"
+    role: Role = "cfo"
+    ticket_id: str | None = None
+    assumptions: dict[str, float] | None = None
+    dispatch_n8n: bool = False
 
 
 class WebhookBody(BaseModel):
@@ -86,12 +207,9 @@ class WebhookBody(BaseModel):
     approved: bool = True
     role: Role
     actor: str = "demo-approver"
-
-
-@app.on_event("startup")
-def warm_data() -> None:
-    load_bundle()
-    load_assumptions()
+    channel: str = "ui"
+    workflow_id: str | None = None
+    required_role: Role | None = None
 
 
 @app.get("/api/health")
@@ -103,6 +221,7 @@ def health() -> dict[str, Any]:
         "facts": len(b["facts"]),
         "countries": len(b["countries"]),
         "trap1_drop_pct": b["trap1"]["drop_pct"],
+        "n8n": n8n_client.n8n_status_summary(),
     }
 
 
@@ -121,7 +240,7 @@ def rescue(body: RescueBody) -> dict[str, Any]:
     run_id = str(uuid.uuid4())[:8]
     payload = {"run_id": run_id, "created_at": _now(), **metrics}
     RESCUES[run_id] = payload
-    _audit("rescue.run", None, {"run_id": run_id, "iso3": body.iso3})
+    _audit("rescue.run", None, {"run_id": run_id, "iso3": body.iso3.upper()})
     return payload
 
 
@@ -176,65 +295,241 @@ def simulate(body: SimulateBody) -> dict[str, Any]:
     return result
 
 
-@app.post("/api/purchase-orders/test")
-def po_test(body: POBody) -> dict[str, Any]:
+def _evaluate_po(body: POBody) -> dict[str, Any]:
     if body.role != "pharmacist":
         _audit("po.test", body.role, body.model_dump(), allowed=False)
         raise HTTPException(403, "Pharmacist role required to test / block PO")
-    board = engine.supply_board(body.iso3)
-    a = load_assumptions()
-    blocked = body.qty >= 200 and board["match"].get("donor") is not None
-    decision = {
+
+    resolved_iso = _resolve_po_iso3(body.region, body.iso3)
+    board = engine.supply_board(resolved_iso)
+    a = {**load_assumptions(), **(body.assumptions or {})}
+    donor = board["match"].get("donor")
+    receiver = board["match"].get("receiver") or body.region
+    blocked = body.qty >= 200 and donor is not None
+    gbp_protected = int(body.qty * float(a["kit_value"]) * 0.9) if blocked else 0
+
+    decision: dict[str, Any] = {
         "blocked": blocked,
         "reason": "Sister hospital surplus covers demand" if blocked else "No surplus — allow order",
+        "iso3": resolved_iso,
         "region": body.region,
         "sku": body.sku,
         "qty": body.qty,
-        "surplus_region": board["match"].get("donor") if blocked else None,
-        "gbp_protected": int(body.qty * float(a["kit_value"]) * 0.9) if blocked else 0,
+        "surplus_region": donor if blocked else None,
+        "gbp_protected": gbp_protected,
+        "fhir_preview": engine.build_fhir_supply_request(
+            resolved_iso,
+            donor,
+            receiver,
+            sku=body.sku,
+            qty=body.qty,
+        )
+        if blocked
+        else None,
     }
+
+    if blocked:
+        ticket = _create_ticket(
+            workflow_id="po_blocker",
+            iso3=resolved_iso,
+            required_role="pharmacist",
+            summary=f"PO blocked ({body.qty} {body.sku}) — transfer from {donor} to {body.region} (£{gbp_protected:,})",
+            payload={"decision": decision},
+        )
+        decision["ticket_id"] = ticket["ticket_id"]
+        decision["approval_links"] = ticket["approval_links"]
+        decision["whatsapp_text"] = (
+            f"[ReflowCare PO Blocker] Intercepted {body.qty}x {body.sku} order for {body.region}. "
+            f"Surplus at {donor} saves £{gbp_protected:,}. "
+            f"Approve swap: {ticket['approval_links']['approve_url']}"
+        )
+        decision["slack_text"] = (
+            f"*PO Blocked* `{body.region}` ({body.qty} `{body.sku}`) → Redirect from `{donor}` "
+            f"(£{gbp_protected:,} protected). Ticket `{ticket['ticket_id']}`."
+        )
+    else:
+        decision["whatsapp_text"] = (
+            f"[ReflowCare PO Check] Approved {body.qty}x {body.sku} for {body.region} (no sister surplus)."
+        )
+        decision["slack_text"] = f"*PO Allowed* `{body.region}` ({body.qty} `{body.sku}`)."
+
+    if body.dispatch_n8n:
+        decision["delivery"] = n8n_client.dispatch_to_n8n("po_blocker", decision)
+
     _audit("po.test", body.role, decision, allowed=True)
     return decision
 
 
+@app.post("/api/purchase-orders/test")
+def po_test(body: POBody) -> dict[str, Any]:
+    return _evaluate_po(body)
+
+
 @app.post("/api/automations/run")
 def automations_run(body: AutomationsBody) -> dict[str, Any]:
-    _ensure_country(body.iso3)
-    metrics = engine.rescue_metrics(body.iso3, body.assumptions)
-    board = engine.supply_board(body.iso3)
-    ticket_id = str(uuid.uuid4())[:8]
-    receipt_id = str(uuid.uuid4())[:8]
-    surplus_n = sum(1 for p in board["pools"] if p["status"] == "surplus")
+    iso = body.iso3.upper()
+    _ensure_country(iso)
+    metrics = engine.rescue_metrics(iso, body.assumptions)
+    board = engine.supply_board(iso)
+    scan = engine.watchdog_scan(iso3=iso, limit=10)
     donor = board["match"].get("donor")
     receiver = board["match"].get("receiver")
+    fhir_swap = engine.build_fhir_supply_request(iso, donor, receiver, sku="surgical_kit", qty=120)
+
+    swap_summary = (
+        f"{donor or '?'} → {receiver or '?'} · "
+        f"Net +£{metrics['gbp_rescued']:,} · +{metrics['beds_unlocked']} beds"
+    )
+    swap_ticket = _create_ticket(
+        workflow_id="paired_swap",
+        iso3=iso,
+        required_role="ward_ops",
+        summary=swap_summary,
+        payload={"metrics": metrics, "fhir_preview": fhir_swap},
+    )
+    ticket_id = swap_ticket["ticket_id"]
+
+    a = {**load_assumptions(), **(body.assumptions or {})}
+    po_blocked = donor is not None
+    po_gbp = int(500 * float(a["kit_value"]) * 0.9) if po_blocked else 0
+    po_ticket = (
+        _create_ticket(
+            workflow_id="po_blocker",
+            iso3=iso,
+            required_role="pharmacist",
+            summary=f"Intercepted 500 surgical_kit PO — surplus at {donor} saves £{po_gbp:,}",
+            payload={"donor": donor, "receiver": receiver, "qty": 500, "gbp_protected": po_gbp},
+        )
+        if po_blocked
+        else None
+    )
+
+    receipt_id = str(uuid.uuid4())[:8]
+    cfg = n8n_client.get_n8n_config()
+    receipt_url = f"{cfg['public_web_url']}/app/receipt/{receipt_id}"
+
+    watchdog_payload = {
+        "workflow_id": "watchdog",
+        "iso3": iso,
+        **scan,
+        "whatsapp_text": (
+            f"[ReflowCare Watchdog] {iso}: {scan['flagged_count']}/{scan['scanned_regions']} regions flagged "
+            f"for 2-quarter burnout/ED strain."
+        ),
+    }
+    paired_swap_payload = {
+        "workflow_id": "paired_swap",
+        "iso3": iso,
+        "ticket_id": ticket_id,
+        "donor": donor,
+        "receiver": receiver,
+        "metrics": metrics,
+        "fhir_preview": fhir_swap,
+        "approval_links": swap_ticket["approval_links"],
+        "whatsapp_text": (
+            f"[ReflowCare Swap] {swap_summary} (ticket {ticket_id}). "
+            f"Approve: {swap_ticket['approval_links']['approve_url']}"
+        ),
+    }
+    po_payload = {
+        "workflow_id": "po_blocker",
+        "iso3": iso,
+        "blocked": po_blocked,
+        "donor": donor,
+        "qty": 500,
+        "sku": "surgical_kit",
+        "gbp_protected": po_gbp,
+        "ticket_id": po_ticket["ticket_id"] if po_ticket else None,
+        "approval_links": po_ticket["approval_links"] if po_ticket else None,
+    }
+
+    receipt_record: dict[str, Any] = {
+        "id": receipt_id,
+        "created_at": _now(),
+        "mode": "local_fallback",
+        "receipt_url": receipt_url,
+        **metrics,
+    }
+    receipt_record["markdown"] = _format_receipt_markdown(receipt_record)
+
+    deliveries: dict[str, dict[str, Any]] = {}
+    if body.dispatch_n8n:
+        deliveries["watchdog"] = n8n_client.dispatch_to_n8n("watchdog", watchdog_payload)
+        deliveries["paired_swap"] = n8n_client.dispatch_to_n8n("paired_swap", paired_swap_payload)
+        deliveries["po_blocker"] = n8n_client.dispatch_to_n8n("po_blocker", po_payload)
+        deliveries["cfo_receipt"] = n8n_client.dispatch_to_n8n(
+            "cfo_receipt",
+            {
+                "workflow_id": "cfo_receipt",
+                "receipt_id": receipt_id,
+                "receipt_url": receipt_url,
+                "markdown": receipt_record["markdown"],
+                **metrics,
+            },
+        )
+    else:
+        for wf_id in ("watchdog", "paired_swap", "po_blocker", "cfo_receipt"):
+            deliveries[wf_id] = {
+                "delivered": False,
+                "mode": "local_fallback",
+                "reason": "dispatch_n8n=false",
+                "url_configured": bool(cfg["workflows"].get(wf_id)),
+            }
+
+    delivered_count = sum(1 for d in deliveries.values() if d.get("delivered"))
+    if delivered_count == 4:
+        mode = "n8n_live"
+        ledger_hint = "All 4 workflows delivered to n8n webhooks"
+    elif delivered_count > 0:
+        mode = "n8n_partial"
+        ledger_hint = f"{delivered_count}/4 workflows delivered to n8n; remainder via local dual-mode"
+    else:
+        mode = "local_fallback"
+        ledger_hint = "n8n asleep — same outcomes via local dual-mode"
+
+    receipt_record["mode"] = mode
+    receipt_record["markdown"] = _format_receipt_markdown(receipt_record)
+    RECEIPTS[receipt_id] = receipt_record
+
     workflows = [
         {
             "id": "watchdog",
             "name": "Burnout watchdog",
-            "status": "alert" if surplus_n else "ok",
+            "status": "alert" if scan["flagged_count"] else "ok",
             "summary": (
-                f"{surplus_n} regions in {body.iso3} flagged high strain / surplus risk"
-                if surplus_n
-                else f"No high-strain surplus flags in {body.iso3}"
+                f"{scan['flagged_count']} of {scan['scanned_regions']} regions in {iso} "
+                f"flagged for 2-quarter burnout / ED strain"
+                if scan["flagged_count"]
+                else f"No high-strain burnout flags in {iso}"
             ),
+            "flagged_count": scan["flagged_count"],
+            "alerts": scan["alerts"][:3],
+            "delivery": deliveries["watchdog"],
         },
         {
             "id": "paired_swap",
             "name": "Paired load + supply swap",
             "status": "ready",
-            "summary": (
-                f"{donor or '?'} → {receiver or '?'} · "
-                f"Net +£{metrics['gbp_rescued']:,} · +{metrics['beds_unlocked']} beds · ticket {ticket_id}"
-            ),
+            "summary": f"{swap_summary} · ticket {ticket_id}",
             "ticket_id": ticket_id,
             "requires_role": "ward_ops",
+            "approval_links": swap_ticket["approval_links"],
+            "fhir_preview": fhir_swap,
+            "delivery": deliveries["paired_swap"],
         },
         {
             "id": "po_blocker",
             "name": "PO blocker (500 surgical kits)",
-            "status": "blocked" if donor else "ok",
-            "summary": "Intercepted — sister surplus available" if donor else "No surplus match",
+            "status": "blocked" if po_blocked else "ok",
+            "summary": (
+                f"Intercepted — {donor} surplus saves £{po_gbp:,}"
+                if po_blocked
+                else "No surplus match"
+            ),
+            "ticket_id": po_ticket["ticket_id"] if po_ticket else None,
             "requires_role": "pharmacist",
+            "approval_links": po_ticket["approval_links"] if po_ticket else None,
+            "delivery": deliveries["po_blocker"],
         },
         {
             "id": "cfo_receipt",
@@ -242,35 +537,352 @@ def automations_run(body: AutomationsBody) -> dict[str, Any]:
             "status": "ready",
             "summary": f"Certificate {receipt_id}",
             "receipt_id": receipt_id,
+            "receipt_url": receipt_url,
             "requires_role": "cfo",
+            "delivery": deliveries["cfo_receipt"],
         },
     ]
-    receipt = {
+
+    _audit(
+        "automations.run",
+        body.role,
+        {"iso3": iso, "receipt_id": receipt_id, "ticket_id": ticket_id, "mode": mode},
+    )
+    return {
+        "mode": mode,
+        "workflows": workflows,
+        "ledger_hint": ledger_hint,
+        "receipt_id": receipt_id,
+        "metrics": metrics,
+        "deliveries": deliveries,
+        "tickets": {
+            "paired_swap": swap_ticket,
+            "po_blocker": po_ticket,
+        },
+    }
+
+
+@app.get("/api/n8n/status")
+def n8n_status() -> dict[str, Any]:
+    return {
+        **n8n_client.n8n_status_summary(),
+        "tickets_total": len(TICKETS),
+        "tickets_pending": sum(1 for t in TICKETS.values() if t["status"] == "pending_approval"),
+        "endpoints": {
+            "watchdog": "GET /api/n8n/watchdog",
+            "paired_swap": "POST /api/n8n/paired-swap",
+            "po_blocker": "POST /api/n8n/po-blocker",
+            "cfo_receipt": "POST /api/n8n/cfo-receipt",
+            "webhook_callback": "POST /api/webhooks/n8n",
+            "one_click_approve": "GET /api/webhooks/n8n/approve",
+        },
+    }
+
+
+@app.get("/api/n8n/watchdog")
+def n8n_watchdog(
+    iso3: str | None = None,
+    burnout_threshold: float = 68.0,
+    ed_threshold: float = 70.0,
+    limit: int = 20,
+    dispatch: bool = False,
+) -> dict[str, Any]:
+    if iso3:
+        _ensure_country(iso3)
+    scan = engine.watchdog_scan(
+        iso3=iso3,
+        burnout_threshold=burnout_threshold,
+        ed_threshold=ed_threshold,
+        limit=limit,
+    )
+    top = scan["alerts"][0] if scan["alerts"] else None
+    top_msg = (
+        f"Top risk: {top['system_code']} ({top['country_name']}) — "
+        f"burnout {top['burnout_index']}→{top['projected_burnout_2q']}, "
+        f"ED 4hr {top['ed_4hr_pct']}%→{top['projected_ed_4hr_2q']}%."
+        if top
+        else "All scanned regions within thresholds."
+    )
+    payload: dict[str, Any] = {
+        "workflow_id": "watchdog",
+        "ts": _now(),
+        **scan,
+        "whatsapp_text": (
+            f"[ReflowCare Burnout Watchdog] Scope={scan['scope']} · "
+            f"{scan['flagged_count']}/{scan['scanned_regions']} regions flagged (2Q horizon). {top_msg}"
+        ),
+        "slack_text": (
+            f"*Burnout Watchdog ({scan['scope']})*: `{scan['flagged_count']}` of `{scan['scanned_regions']}` "
+            f"regions flagged. {top_msg}"
+        ),
+        "email_subject": f"ReflowCare Watchdog Alert ({scan['scope']}): {scan['flagged_count']} regions at 2Q strain risk",
+        "email_body": (
+            f"Scanned {scan['scanned_regions']} regions at thresholds burnout>={burnout_threshold}, "
+            f"ed_4hr<={ed_threshold}.\nFlagged: {scan['flagged_count']}.\n{top_msg}"
+        ),
+    }
+    if dispatch:
+        payload["delivery"] = n8n_client.dispatch_to_n8n("watchdog", payload)
+    _audit(
+        "watchdog.scan",
+        None,
+        {"scope": scan["scope"], "flagged_count": scan["flagged_count"], "dispatched": dispatch},
+    )
+    return payload
+
+
+@app.post("/api/n8n/paired-swap")
+def n8n_paired_swap(body: PairedSwapBody) -> dict[str, Any]:
+    iso = body.iso3.upper()
+    _ensure_country(iso)
+    sim = engine.simulate(
+        iso,
+        body.rebalance_pct,
+        body.los_target_days,
+        body.vacancy_reduction_pct,
+        body.assumptions,
+    )
+    metrics = engine.rescue_metrics(iso, body.assumptions)
+    board = engine.supply_board(iso)
+    donor = board["match"].get("donor")
+    receiver = board["match"].get("receiver")
+    net_positive = sim["gbp_saved"] > 0 and metrics["co2e_tonnes"] > 0
+    if not net_positive:
+        _audit("swap.dispatch", body.role, {"iso3": iso, "reason": "non_positive_net_impact"}, allowed=False)
+        raise HTTPException(422, "Paired swap blocked: net £ and net CO₂e must both be positive")
+
+    fhir_preview = engine.build_fhir_supply_request(iso, donor, receiver, sku="surgical_kit", qty=120)
+    summary = (
+        f"{donor or '?'} → {receiver or '?'} · -{sim['weeks_cut']}w wait · "
+        f"+{sim['beds_freed']} beds · £{metrics['gbp_rescued']:,}"
+    )
+    ticket = _create_ticket(
+        workflow_id="paired_swap",
+        iso3=iso,
+        required_role="ward_ops",
+        summary=summary,
+        payload={"simulation": sim, "metrics": metrics, "fhir_preview": fhir_preview},
+    )
+    links = ticket["approval_links"]
+    response: dict[str, Any] = {
+        "workflow_id": "paired_swap",
+        "ticket_id": ticket["ticket_id"],
+        "status": ticket["status"],
+        "required_role": "ward_ops",
+        "iso3": iso,
+        "donor": donor,
+        "receiver": receiver,
+        "simulation": sim,
+        "metrics": metrics,
+        "fhir_preview": fhir_preview,
+        "approval_links": links,
+        "whatsapp_text": (
+            f"[ReflowCare Paired Swap] {summary} (ticket {ticket['ticket_id']}). "
+            f"Approve: {links['approve_url']} | Reject: {links['reject_url']}"
+        ),
+        "slack_text": f"*Paired Swap Ready* `{ticket['ticket_id']}` ({iso}): {summary}",
+    }
+    if body.dispatch_n8n:
+        response["delivery"] = n8n_client.dispatch_to_n8n("paired_swap", response)
+    _audit("swap.dispatch", body.role, {"iso3": iso, "ticket_id": ticket["ticket_id"], "donor": donor, "receiver": receiver})
+    return response
+
+
+@app.post("/api/n8n/po-blocker")
+def n8n_po_blocker(body: POBody) -> dict[str, Any]:
+    return _evaluate_po(body)
+
+
+@app.post("/api/n8n/cfo-receipt")
+def n8n_cfo_receipt(body: CfoReceiptBody) -> dict[str, Any]:
+    if body.role != "cfo":
+        _audit("receipt.issue", body.role, {"iso3": body.iso3.upper()}, allowed=False)
+        raise HTTPException(403, "CFO role required to issue CFO & SDG 12 receipt")
+    iso = body.iso3.upper()
+    _ensure_country(iso)
+    metrics = engine.rescue_metrics(iso, body.assumptions)
+    receipt_id = str(uuid.uuid4())[:8]
+    cfg = n8n_client.get_n8n_config()
+    receipt_url = f"{cfg['public_web_url']}/app/receipt/{receipt_id}"
+    record: dict[str, Any] = {
         "id": receipt_id,
         "created_at": _now(),
         "mode": "local_fallback",
+        "ticket_id": body.ticket_id,
+        "receipt_url": receipt_url,
         **metrics,
     }
-    RECEIPTS[receipt_id] = receipt
-    _audit("automations.run", body.role, {"iso3": body.iso3, "receipt_id": receipt_id})
+    record["markdown"] = _format_receipt_markdown(record)
+    if body.dispatch_n8n:
+        delivery = n8n_client.dispatch_to_n8n("cfo_receipt", record)
+        record["delivery"] = delivery
+        if delivery.get("delivered"):
+            record["mode"] = "n8n_live"
+            record["markdown"] = _format_receipt_markdown(record)
+    RECEIPTS[receipt_id] = record
+    _audit("receipt.issue", body.role, {"iso3": iso, "receipt_id": receipt_id, "ticket_id": body.ticket_id})
+    return record
+
+
+def _apply_ticket_decision(
+    ticket_id: str,
+    approved: bool,
+    role: Role,
+    actor: str,
+    channel: str,
+    signature_verified: bool,
+    required_role: Role | None = None,
+) -> dict[str, Any]:
+    ticket = TICKETS.get(ticket_id)
+    expected_role = (ticket or {}).get("required_role") or required_role
+    if expected_role and role != expected_role:
+        _audit(
+            "n8n.approval",
+            role,
+            {
+                "ticket_id": ticket_id,
+                "approved": approved,
+                "actor": actor,
+                "channel": channel,
+                "expected_role": expected_role,
+                "reason": "role_mismatch",
+            },
+            allowed=False,
+        )
+        raise HTTPException(403, f"{expected_role} role required to act on ticket {ticket_id}")
+
+    decision_label = "approved" if approved else "rejected"
+    if ticket is not None:
+        ticket["status"] = decision_label
+        ticket["decided_by"] = actor
+        ticket["decided_role"] = role
+        ticket["decided_at"] = _now()
+        ticket["channel"] = channel
+
+    row = _audit(
+        "n8n.approval",
+        role,
+        {
+            "ticket_id": ticket_id,
+            "approved": approved,
+            "decision": decision_label,
+            "actor": actor,
+            "channel": channel,
+            "signature_verified": signature_verified,
+        },
+        allowed=True,
+    )
     return {
-        "mode": "local_fallback",
-        "workflows": workflows,
-        "ledger_hint": "n8n asleep — same outcomes via local dual-mode",
-        "receipt_id": receipt_id,
-        "metrics": metrics,
+        "ok": True,
+        "audit_id": row["id"],
+        "audit_hash": row["hash"],
+        "ticket_id": ticket_id,
+        "ticket_status": decision_label,
+        "signature_verified": signature_verified,
     }
 
 
 @app.post("/api/webhooks/n8n")
-def n8n_webhook(body: WebhookBody) -> dict[str, Any]:
-    row = _audit(
-        "n8n.approval",
-        body.role,
-        {"ticket_id": body.ticket_id, "approved": body.approved, "actor": body.actor},
-        allowed=True,
+async def n8n_webhook(body: WebhookBody, request: Request) -> dict[str, Any]:
+    raw_body = await request.body()
+    sig = request.headers.get("x-reflowcare-signature")
+    cfg = n8n_client.get_n8n_config()
+
+    sig_ok = False
+    if sig:
+        sig_ok = n8n_client.verify_signature(raw_body, sig, cfg["secret"])
+        if not sig_ok:
+            _audit(
+                "n8n.approval",
+                body.role,
+                {"ticket_id": body.ticket_id, "actor": body.actor, "reason": "invalid_signature"},
+                allowed=False,
+            )
+            raise HTTPException(401, "Invalid webhook signature")
+    elif cfg["require_signature"]:
+        _audit(
+            "n8n.approval",
+            body.role,
+            {"ticket_id": body.ticket_id, "actor": body.actor, "reason": "missing_signature"},
+            allowed=False,
+        )
+        raise HTTPException(401, "Missing X-ReflowCare-Signature header")
+
+    return _apply_ticket_decision(
+        ticket_id=body.ticket_id,
+        approved=body.approved,
+        role=body.role,
+        actor=body.actor,
+        channel=body.channel,
+        signature_verified=sig_ok,
+        required_role=body.required_role,
     )
-    return {"ok": True, "audit_id": row["id"]}
+
+
+@app.get("/api/webhooks/n8n/approve")
+def n8n_webhook_approve(
+    request: Request,
+    ticket_id: str,
+    role: Role,
+    approved: bool = True,
+    actor: str = "mobile-approver",
+    channel: str = "whatsapp",
+    sig: str = "",
+) -> Any:
+    cfg = n8n_client.get_n8n_config()
+    if not n8n_client.verify_approval_query(ticket_id, role, approved, sig, cfg["secret"]):
+        _audit(
+            "n8n.approval",
+            role,
+            {"ticket_id": ticket_id, "actor": actor, "channel": channel, "reason": "invalid_query_signature"},
+            allowed=False,
+        )
+        raise HTTPException(401, "Invalid or missing approval link signature")
+
+    result = _apply_ticket_decision(
+        ticket_id=ticket_id,
+        approved=approved,
+        role=role,
+        actor=actor,
+        channel=channel,
+        signature_verified=True,
+    )
+
+    if "text/html" in (request.headers.get("accept") or "").lower():
+        status_word = html.escape(str(result["ticket_status"]).upper())
+        safe_ticket = html.escape(ticket_id)
+        safe_role = html.escape(role)
+        safe_hash = html.escape(str(result["audit_hash"])[:16])
+        body_html = (
+            "<!doctype html><html><head><meta charset='utf-8'>"
+            "<meta name='viewport' content='width=device-width,initial-scale=1'>"
+            "<title>ReflowCare Approval</title></head>"
+            "<body style='font-family:system-ui,sans-serif;max-width:480px;margin:48px auto;padding:20px;"
+            "background:#f8fafc;color:#0f172a'>"
+            "<div style='background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:24px'>"
+            f"<h2 style='margin:0 0 8px;color:#0f766e'>ReflowCare Ticket {status_word}</h2>"
+            f"<p style='margin:6px 0'><strong>Ticket:</strong> <code>{safe_ticket}</code></p>"
+            f"<p style='margin:6px 0'><strong>Role Scope:</strong> <code>{safe_role}</code></p>"
+            f"<p style='margin:6px 0'><strong>Audit Hash:</strong> <code>{safe_hash}…</code></p>"
+            "</div></body></html>"
+        )
+        return HTMLResponse(content=body_html)
+    return result
+
+
+@app.get("/api/tickets")
+def list_tickets(status: str | None = None) -> list[dict[str, Any]]:
+    items = list(TICKETS.values())
+    if status:
+        items = [t for t in items if t["status"] == status]
+    return list(reversed(items))
+
+
+@app.get("/api/tickets/{ticket_id}")
+def get_ticket(ticket_id: str) -> dict[str, Any]:
+    if ticket_id not in TICKETS:
+        raise HTTPException(404, "Ticket not found")
+    return TICKETS[ticket_id]
 
 
 @app.get("/api/audit")
@@ -282,8 +894,17 @@ def audit_log(limit: int = 50) -> list[dict[str, Any]]:
 def receipt(receipt_id: str) -> dict[str, Any]:
     if receipt_id not in RECEIPTS:
         metrics = engine.rescue_metrics("GBR")
-        return {"id": receipt_id, "created_at": _now(), "mode": "synthetic", **metrics}
+        synth: dict[str, Any] = {"id": receipt_id, "created_at": _now(), "mode": "synthetic", **metrics}
+        synth["markdown"] = _format_receipt_markdown(synth)
+        return synth
     return RECEIPTS[receipt_id]
+
+
+@app.get("/api/receipt/{receipt_id}/markdown")
+def receipt_markdown(receipt_id: str) -> PlainTextResponse:
+    data = receipt(receipt_id)
+    md = data.get("markdown") or _format_receipt_markdown(data)
+    return PlainTextResponse(content=md, media_type="text/markdown")
 
 
 @app.get("/api/enrichment/status")

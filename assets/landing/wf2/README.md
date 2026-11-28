@@ -1,6 +1,6 @@
 # Wireframe 2 — landing asset pack
 
-Ready for the **15-second Rescue** vote path. Brief: `ASSET_BRIEF.md` · Credits: `ATTRIBUTION.md`
+Ready for the **15-second Rescue** public path. Brief: `ASSET_BRIEF.md` · Credits: `ATTRIBUTION.md`
 
 ```
 wf2/

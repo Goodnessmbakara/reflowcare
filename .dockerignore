@@ -1,0 +1,15 @@
+.git
+.venv
+.venv-*
+venv
+backend/.venv
+__pycache__
+*.py[cod]
+web
+datasets/enrichment/raw
+docs
+assets
+*.log
+.env
+.env.*
+!.env.example

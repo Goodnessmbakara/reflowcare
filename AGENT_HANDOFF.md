@@ -137,7 +137,7 @@ Design for **Technical Implementation 20%** (“does the prototype actually work
 4. **Data & audit store:** **Supabase (Postgres + Realtime)** for the activity ledger and role-scoped audit log, so the screen updates when someone taps Approve on WhatsApp/Slack. If Supabase is unavailable during judging, the dual-mode fallback keeps an in-memory ledger so the demo still runs.
 5. **Frontend (Next.js, TypeScript, Tailwind, Recharts, Lucide, Vercel):**
    1. **Global frontier & 5-trap audit** — synthetic-data footer on every view.
-   2. **15-second voter mode, no login.** Pick a country, tap **Run Autonomous Rescue**. In under 2 seconds, animated counters: weeks cut, beds freed, supply £ rescued, electricity and water saved. End on a **1-tap shareable Impact Card** plus a voting prompt (allocate **all 1,000 points**, email OTP, own mobile data — shared office/campus Wi-Fi can be flagged).
+   2. **15-second public mode, no login.** Pick a country, tap **Run Autonomous Rescue**. In under 2 seconds, animated counters: weeks cut, beds freed, supply £ rescued, electricity and water saved. End on a **1-tap shareable Impact Card**. LMS voting is external only (`10alytics.io/hackathon/vote`) — do not embed vote CTAs in the product.
    3. **Regional load & supply simulator** — live sliders for backlog shift %, LOS target, and vacancy / `international_recruit_pct` retention.
    4. **Editable CFO & eco assumption drawer** — £ per bed-day, kit value, kWh, liters, waste kg, incineration fee. The whole £ and SDG 12 case recalculates.
    5. **AI autopilot** — Dispatch Regional Swap, Test Purchase Order (500 kits), live Activity Ledger, downloadable receipt.

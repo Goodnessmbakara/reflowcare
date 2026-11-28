@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { SlidersHorizontal } from "lucide-react";
@@ -28,13 +27,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-4 py-3">
           <Link href="/" className="shrink-0">
-            <Image
-              src="/brand/reflowcare-logo-full.svg"
+            <img
+              src="/brand/reflowcare-logo-full.png"
               alt="ReflowCare"
-              width={140}
-              height={36}
-              className="h-8 w-auto"
-              unoptimized
+              className="h-9 w-auto"
             />
           </Link>
           <nav className="flex flex-1 flex-wrap gap-1">
