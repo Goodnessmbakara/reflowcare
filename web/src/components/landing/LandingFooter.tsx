@@ -65,6 +65,11 @@ export function LandingFooter() {
                   </a>
                 </li>
                 <li>
+                  <a href="#story" className="inline-block py-0.5 hover:text-white">
+                    Story
+                  </a>
+                </li>
+                <li>
                   <a href="#pillars" className="inline-block py-0.5 hover:text-white">
                     Three Pillars
                   </a>
@@ -85,8 +90,8 @@ export function LandingFooter() {
                   </a>
                 </li>
                 <li>
-                  <a href="#story" className="inline-block py-0.5 hover:text-white">
-                    Data Integrity
+                  <a href="#evidence" className="inline-block py-0.5 hover:text-white">
+                    Evidence
                   </a>
                 </li>
               </ul>

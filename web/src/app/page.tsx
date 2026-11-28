@@ -7,6 +7,7 @@ import {
   Activity,
   ArrowRight,
   BadgeCheck,
+  BookOpen,
   Building2,
   LayoutDashboard,
   Layers,
@@ -176,8 +177,12 @@ export default function RescueLandingPage() {
 
           <nav
             aria-label="Primary"
-            className="hidden items-center gap-6 text-xs font-semibold text-slate-200 md:flex"
+            className="hidden items-center gap-5 text-xs font-semibold text-slate-200 lg:flex"
           >
+            <a href="#story" className="inline-flex items-center gap-1.5 hover:text-white">
+              <BookOpen className="h-3.5 w-3.5 text-eco-teal" />
+              Story
+            </a>
             <a href="#pillars" className="inline-flex items-center gap-1.5 hover:text-white">
               <Layers className="h-3.5 w-3.5 text-eco-teal" />
               Pillars
@@ -216,7 +221,7 @@ export default function RescueLandingPage() {
               onClick={() => setMobileNavOpen((open) => !open)}
               aria-expanded={mobileNavOpen}
               aria-label="Toggle navigation menu"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/20 text-white hover:bg-white/10 md:hidden"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/20 text-white hover:bg-white/10 lg:hidden"
             >
               {mobileNavOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
             </button>
@@ -226,9 +231,17 @@ export default function RescueLandingPage() {
         {mobileNavOpen && (
           <nav
             aria-label="Mobile navigation"
-            className="pointer-events-auto mx-auto mt-2 max-w-6xl rounded-2xl border border-white/15 bg-reflow-teal-deep/95 p-3 text-white shadow-xl backdrop-blur-md md:hidden"
+            className="pointer-events-auto mx-auto mt-2 max-w-6xl rounded-2xl border border-white/15 bg-reflow-teal-deep/95 p-3 text-white shadow-xl backdrop-blur-md lg:hidden"
           >
             <div className="grid gap-1 text-sm font-semibold">
+              <a
+                href="#story"
+                onClick={() => setMobileNavOpen(false)}
+                className="flex min-h-[44px] items-center gap-2.5 rounded-xl px-3 text-slate-100 hover:bg-white/10"
+              >
+                <BookOpen className="h-4 w-4 text-eco-teal" />
+                Story
+              </a>
               <a
                 href="#pillars"
                 onClick={() => setMobileNavOpen(false)}
@@ -293,17 +306,17 @@ export default function RescueLandingPage() {
         <section id="hero" className="relative scroll-mt-24 overflow-hidden bg-white">
           <div className="mx-auto grid max-w-6xl items-center gap-6 px-4 pb-10 pt-6 sm:px-6 sm:pb-12 sm:pt-8 lg:grid-cols-12 lg:gap-8 lg:pb-14 lg:pt-10">
             <div className="lg:col-span-6">
-              <h1 className="text-[2.1rem] font-bold uppercase leading-[1.18] tracking-tight text-reflow-teal-deep sm:text-5xl sm:leading-[1.14] lg:text-[3.25rem]">
-                <span className="block">Capacity &amp; Supply</span>
-                <span className="mt-1 block">Autopilot</span>
-              </h1>
-              <p className="mt-3 text-lg font-medium uppercase tracking-wide text-slate-500 sm:text-2xl">
-                For Zero-Waste Care
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-reflow-teal/80">
+                ReflowCare
               </p>
+              <h1 className="mt-2 text-[2.05rem] font-bold leading-[1.18] tracking-tight text-reflow-teal-deep sm:text-5xl sm:leading-[1.12] lg:text-[3.15rem]">
+                Rebalance beds, medicines, and waste — with receipts.
+              </h1>
 
               <p className="mt-4 max-w-lg text-sm leading-relaxed text-slate-600 sm:text-base">
-                Shift elective backlogs between sister sites, move expiring stock before write-off,
-                and cut utility waste. Run a live country model in 15 seconds.
+                Hospitals already pay for blocked beds and stock that expires unused. ReflowCare
+                shifts elective load and near-expiry kits between sister sites, then logs the cash
+                and carbon saved. Pick a country and run a live rescue in 15 seconds.
               </p>
 
               {/* Unified 15-second rescue bar */}
@@ -376,6 +389,68 @@ export default function RescueLandingPage() {
                   sizes="(max-width: 640px) 140px, 220px"
                   className="rotate-45 scale-[1.45] object-cover object-top"
                 />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Early story: problem → solution → why it matters */}
+        <section id="story" className="scroll-mt-24 border-t border-slate-100 bg-mist/50 py-12 sm:py-16">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6">
+            <div className="max-w-2xl">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-reflow-teal/75">
+                The story
+              </p>
+              <h2 className="mt-2 text-2xl font-semibold tracking-tight text-reflow-teal-deep sm:text-3xl">
+                One closed loop for capacity, supply, and waste
+              </h2>
+              <p className="mt-3 text-sm leading-relaxed text-slate-600 sm:text-base">
+                Built for ward ops, pharmacy, and health-system finance — so waiting lists, stock,
+                and utilities stop being managed as separate problems.
+              </p>
+            </div>
+
+            <div className="mt-10 grid gap-8 border-t border-slate-200/80 pt-8 md:grid-cols-3 md:gap-10">
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-health-red">
+                  01 · The problem
+                </p>
+                <h3 className="mt-2 text-base font-semibold text-reflow-teal-deep">
+                  A costly triple trap
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-slate-600">
+                  Blocked beds burn cash while elective waits grow. Sister hospitals order more kits
+                  while near-expiry stock sits unused. Every idle bed-day and discarded batch also
+                  burns electricity, water, and clinical waste.
+                </p>
+              </div>
+
+              <div className="md:border-l md:border-slate-200/80 md:pl-10">
+                <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-reflow-teal">
+                  02 · What ReflowCare does
+                </p>
+                <h3 className="mt-2 text-base font-semibold text-reflow-teal-deep">
+                  Forecast, move, and stop waste
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-slate-600">
+                  We forecast where strain is rising, rebalance elective load to open beds, route
+                  near-expiry medicines to sites that can use them, and block duplicate purchase
+                  orders before sign-off.
+                </p>
+              </div>
+
+              <div className="md:border-l md:border-slate-200/80 md:pl-10">
+                <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-eco-teal">
+                  03 · Why it matters
+                </p>
+                <h3 className="mt-2 text-base font-semibold text-reflow-teal-deep">
+                  Cash and carbon, with receipts
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-slate-600">
+                  Every rescue returns weeks cut, beds freed, pounds rescued, and verified SDG 12
+                  figures for energy, water, waste, and CO₂e — so ops, pharmacy, and finance share
+                  one auditable outcome.
+                </p>
               </div>
             </div>
           </div>
@@ -812,10 +887,16 @@ export default function RescueLandingPage() {
         </section>
 
         {/* Section 5: Editorial Evidence & Data-Integrity Quote Band */}
-        <section id="story" className="scroll-mt-24 border-t border-slate-100 bg-white px-4 py-14 sm:px-6 sm:py-20">
+        <section id="evidence" className="scroll-mt-24 border-t border-slate-100 bg-white px-4 py-14 sm:px-6 sm:py-20">
           <div className="mx-auto grid max-w-6xl items-center gap-12 lg:grid-cols-12">
             <div className="lg:col-span-7">
-              <Quote className="h-10 w-10 text-health-red/30" strokeWidth={1.75} />
+              <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-reflow-teal/75">
+                Evidence
+              </p>
+              <h2 className="mt-2 text-2xl font-semibold tracking-tight text-reflow-teal-deep sm:text-3xl">
+                Why the data matters
+              </h2>
+              <Quote className="mt-5 h-10 w-10 text-health-red/30" strokeWidth={1.75} />
 
               <blockquote className="mt-4 text-lg font-medium leading-relaxed text-slate-700 sm:text-2xl">
                 Higher budgets alone do not clear waiting lists. New Zealand spends 64% less per
