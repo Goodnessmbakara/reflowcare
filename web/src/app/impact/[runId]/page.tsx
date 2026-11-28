@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import { Check, Share2 } from "lucide-react";
 import { api } from "@/lib/api";
 import type { RescueResult } from "@/lib/types";
 import { DataFooter } from "@/components/DataFooter";
@@ -13,6 +14,7 @@ export default function ImpactCardPage() {
   const params = useParams<{ runId: string }>();
   const [data, setData] = useState<RescueResult | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     if (!params.runId) return;
@@ -22,20 +24,56 @@ export default function ImpactCardPage() {
       .catch((e) => setError(e instanceof Error ? e.message : "Not found"));
   }, [params.runId]);
 
+  async function copyShareLink() {
+    if (typeof window === "undefined") return;
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopied(false);
+    }
+  }
+
   return (
     <div className="flex min-h-screen flex-col bg-mist">
       <header className="border-b border-slate-200 bg-white px-4 py-3">
-        <div className="mx-auto flex max-w-lg items-center justify-between">
+        <div className="mx-auto flex max-w-lg items-center justify-between gap-3">
           <Link href="/">
-            <Image src="/brand/reflowcare-mark.svg" alt="ReflowCare" width={32} height={32} unoptimized />
+            <Image
+              src="/brand/reflowcare-logo-full.png"
+              alt="ReflowCare"
+              width={128}
+              height={32}
+              className="h-8 w-auto"
+            />
           </Link>
-          <button
-            type="button"
-            onClick={() => window.print()}
-            className="text-xs font-semibold text-reflow-teal"
-          >
-            Print / Save PDF
-          </button>
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={copyShareLink}
+              className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2.5 py-1 text-xs font-semibold text-reflow-teal hover:bg-mist"
+            >
+              {copied ? (
+                <>
+                  <Check className="h-3.5 w-3.5 text-ok-green" />
+                  Copied link
+                </>
+              ) : (
+                <>
+                  <Share2 className="h-3.5 w-3.5" />
+                  Copy share link
+                </>
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="text-xs font-semibold text-reflow-teal hover:underline"
+            >
+              Print / Save PDF
+            </button>
+          </div>
         </div>
       </header>
 
@@ -66,29 +104,40 @@ export default function ImpactCardPage() {
                 <Item label="Beds unlocked" value={data.beds_unlocked} />
                 <Item label="£ rescued" value={`£${data.gbp_rescued.toLocaleString()}`} />
                 <Item label="Kits rescued" value={data.kits_rescued} />
-                <Item label="kWh" value={data.kwh.toLocaleString()} />
-                <Item label="Water (L)" value={data.liters.toLocaleString()} />
-                <Item label="Waste (kg)" value={data.waste_kg} />
-                <Item label="CO₂e (t)" value={data.co2e_tonnes} />
+                <Item label="kWh" value={data.kwh.toLocaleString()} eco />
+                <Item label="Water (L)" value={data.liters.toLocaleString()} eco />
+                <Item label="Waste (kg)" value={data.waste_kg} eco />
+                <Item label="CO₂e (t)" value={data.co2e_tonnes} eco />
               </dl>
+
+              <div className="grid grid-cols-3 gap-2 pt-1">
+                <GradeItem
+                  label="Capacity"
+                  value={data.grades.capacity}
+                  icon="/wf2/icon-capacity.svg"
+                />
+                <GradeItem
+                  label="Supply risk"
+                  value={data.grades.supply_waste_risk}
+                  icon="/wf2/icon-supply.svg"
+                />
+                <GradeItem
+                  label="Green Care"
+                  value={`${data.grades.green_care}/100`}
+                  icon="/wf2/icon-eco.svg"
+                />
+              </div>
+
               <div className="flex flex-wrap gap-2">
                 <SourceBadge layer="L1" />
                 <SourceBadge layer="L2" />
               </div>
-              <div className="flex gap-2">
-                <Link
-                  href="/vote"
-                  className="flex-1 rounded-lg bg-reflow-teal py-2.5 text-center text-sm font-bold text-white"
-                >
-                  Vote 1,000 points
-                </Link>
-                <Link
-                  href="/"
-                  className="rounded-lg border border-slate-200 px-3 py-2.5 text-sm font-semibold text-slate-600"
-                >
-                  New run
-                </Link>
-              </div>
+              <Link
+                href="/"
+                className="block rounded-lg bg-reflow-teal py-2.5 text-center text-sm font-bold text-white"
+              >
+                New run
+              </Link>
             </div>
           </article>
         )}
@@ -98,11 +147,31 @@ export default function ImpactCardPage() {
   );
 }
 
-function Item({ label, value }: { label: string; value: string | number }) {
+function Item({
+  label,
+  value,
+  eco = false,
+}: {
+  label: string;
+  value: string | number;
+  eco?: boolean;
+}) {
   return (
     <div className="rounded-md bg-mist px-3 py-2">
       <dt className="text-[10px] uppercase text-slate-500">{label}</dt>
-      <dd className="metric-num text-reflow-teal">{value}</dd>
+      <dd className={`metric-num ${eco ? "text-eco-teal" : "text-reflow-teal"}`}>{value}</dd>
+    </div>
+  );
+}
+
+function GradeItem({ label, value, icon }: { label: string; value: string; icon: string }) {
+  return (
+    <div className="flex items-center gap-2 rounded-md border border-slate-200 bg-white px-2.5 py-2">
+      <Image src={icon} alt="" width={24} height={24} unoptimized />
+      <div className="min-w-0">
+        <p className="truncate text-[10px] uppercase text-slate-500">{label}</p>
+        <p className="metric-num text-sm text-reflow-teal-deep">{value}</p>
+      </div>
     </div>
   );
 }

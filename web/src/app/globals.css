@@ -30,6 +30,10 @@
   --font-sans: var(--font-manrope);
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
 body {
   background: var(--mist);
   color: var(--reflow-teal-deep);
@@ -40,4 +44,16 @@ body {
   font-variant-numeric: tabular-nums;
   font-weight: 700;
   letter-spacing: -0.02em;
+}
+
+.highlight-skew {
+  display: inline-block;
+  padding: 0.04em 0.42em;
+  border-radius: 6px;
+  transform: skewX(-8deg);
+}
+
+.highlight-skew > span {
+  display: inline-block;
+  transform: skewX(8deg);
 }
