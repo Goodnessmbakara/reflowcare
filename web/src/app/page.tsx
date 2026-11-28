@@ -150,23 +150,15 @@ export default function RescueLandingPage() {
             </Link>
           </nav>
 
-          <div className="flex items-center gap-2">
-            <a
-              href="#hero"
-              className="whitespace-nowrap rounded-full bg-eco-teal px-3.5 py-2 text-xs font-bold text-white transition-colors hover:bg-eco-teal/90 sm:px-4"
-            >
-              Run Rescue
-            </a>
-            <button
-              type="button"
-              onClick={() => setMobileNavOpen((open) => !open)}
-              aria-expanded={mobileNavOpen}
-              aria-label="Toggle navigation menu"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/20 text-white hover:bg-white/10 md:hidden"
-            >
-              {mobileNavOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => setMobileNavOpen((open) => !open)}
+            aria-expanded={mobileNavOpen}
+            aria-label="Toggle navigation menu"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/20 text-white hover:bg-white/10 md:hidden"
+          >
+            {mobileNavOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+          </button>
         </div>
 
         {mobileNavOpen && (
