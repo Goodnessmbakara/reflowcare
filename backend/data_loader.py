@@ -1,0 +1,144 @@
+"""Load L1 synthetic CSVs + L2 assumptions. Causal Q4 workforce forward-fill (Trap 1)."""
+
+from __future__ import annotations
+
+import csv
+import json
+from functools import lru_cache
+from pathlib import Path
+from typing import Any
+
+ROOT = Path(__file__).resolve().parents[1]
+HEALTH = ROOT / "datasets" / "health"
+ENRICH = ROOT / "datasets" / "enrichment"
+
+
+def _read_csv(path: Path) -> list[dict[str, str]]:
+    with path.open(encoding="utf-8-sig", newline="") as f:
+        return list(csv.DictReader(f))
+
+
+def _f(row: dict[str, str], key: str, default: float = 0.0) -> float:
+    try:
+        return float(row.get(key) or default)
+    except (TypeError, ValueError):
+        return default
+
+
+def _i(row: dict[str, str], key: str, default: int = 0) -> int:
+    try:
+        return int(float(row.get(key) or default))
+    except (TypeError, ValueError):
+        return default
+
+
+@lru_cache(maxsize=1)
+def load_assumptions() -> dict[str, Any]:
+    path = ENRICH / "assumptions.json"
+    if not path.exists():
+        return {
+            "bed_day_gbp": 562.0,
+            "kit_value": 850.0,
+            "kwh_per_bed_day": 40.0,
+            "liters_per_bed_day": 400.0,
+            "waste_kg_per_bed_day": 4.5,
+            "incineration_fee": 750.0,
+        }
+    raw = json.loads(path.read_text())
+    uc = raw.get("unit_costs", {})
+    eco = raw.get("eco_intensity_per_acute_bed_day", {})
+    return {
+        "bed_day_gbp": float(uc.get("bed_day_gbp", {}).get("value", 562)),
+        "kit_value": float(uc.get("surgical_kit_value_gbp", {}).get("value", 850)),
+        "kwh_per_bed_day": float(eco.get("electricity_kwh", {}).get("default", 40)),
+        "liters_per_bed_day": float(eco.get("water_liters", {}).get("default", 400)),
+        "waste_kg_per_bed_day": float(eco.get("clinical_waste_kg", {}).get("default", 4.5)),
+        "incineration_fee": float(uc.get("incineration_fee_gbp_per_tonne", {}).get("value", 750)),
+        "co2e_kg_per_bed_day": float(eco.get("co2e_kg", {}).get("default", 42)),
+        "co2e_kg_per_rescued_kg": 2.8,
+        "raw": raw,
+    }
+
+
+@lru_cache(maxsize=1)
+def load_bundle() -> dict[str, Any]:
+    countries = _read_csv(HEALTH / "country.csv")
+    dates = _read_csv(HEALTH / "date.csv")
+    systems = _read_csv(HEALTH / "health_system.csv")
+    facts = _read_csv(HEALTH / "fact_health_performance.csv")
+    workforce = _read_csv(HEALTH / "workforce.csv")
+
+    country_by_id = {r["country_id"]: r for r in countries}
+    country_by_iso3 = {r["iso3"]: r for r in countries}
+    date_by_id = {_i(r, "date_id"): r for r in dates}
+    system_by_id = {r["system_id"]: r for r in systems}
+
+    # Workforce only on Q4 date_ids — index for causal fill
+    wf_by_system_date: dict[tuple[str, int], dict[str, str]] = {}
+    for w in workforce:
+        wf_by_system_date[(w["system_id"], _i(w, "date_id"))] = w
+
+    q4_ids = sorted({_i(d, "date_id") for d in dates if _i(d, "quarter") == 4})
+
+    # Attach workforce via causal forward-fill from last Q4 <= date_id
+    enriched_facts: list[dict[str, Any]] = []
+    for fact in facts:
+        sid = fact["system_id"]
+        did = _i(fact, "date_id")
+        wf = None
+        for q4 in reversed(q4_ids):
+            if q4 <= did and (sid, q4) in wf_by_system_date:
+                wf = wf_by_system_date[(sid, q4)]
+                break
+        row: dict[str, Any] = {
+            **fact,
+            "date_id": did,
+            "year": _i(date_by_id.get(did, {}), "year"),
+            "quarter": _i(date_by_id.get(did, {}), "quarter"),
+            "year_quarter": date_by_id.get(did, {}).get("year_quarter", ""),
+            "elective_wait_weeks": _f(fact, "elective_wait_weeks"),
+            "ed_4hr_pct": _f(fact, "ed_4hr_pct"),
+            "avg_length_of_stay_days": _f(fact, "avg_length_of_stay_days"),
+            "beds_per_1000": _f(fact, "beds_per_1000"),
+            "icu_occupancy_pct": _f(fact, "icu_occupancy_pct"),
+            "readmission_30d_pct": _f(fact, "readmission_30d_pct"),
+            "health_spend_per_capita_usd": _f(fact, "health_spend_per_capita_usd"),
+            "vacancy_rate_pct": _f(wf, "vacancy_rate_pct") if wf else None,
+            "burnout_index": _f(wf, "burnout_index") if wf else None,
+            "international_recruit_pct": _f(wf, "international_recruit_pct") if wf else None,
+            "workforce_filled_from_q4": _i(wf, "date_id") if wf else None,
+        }
+        enriched_facts.append(row)
+
+    # Trap 1 stats
+    inner_join_kept = sum(1 for f in facts if (f["system_id"], _i(f, "date_id")) in wf_by_system_date)
+    trap1 = {
+        "perf_rows": len(facts),
+        "workforce_rows": len(workforce),
+        "inner_join_kept": inner_join_kept,
+        "inner_join_dropped": len(facts) - inner_join_kept,
+        "drop_pct": round(100 * (len(facts) - inner_join_kept) / max(len(facts), 1), 1),
+        "causal_fill_coverage_pct": round(
+            100 * sum(1 for r in enriched_facts if r["burnout_index"] is not None) / max(len(enriched_facts), 1),
+            1,
+        ),
+    }
+
+    return {
+        "countries": countries,
+        "country_by_id": country_by_id,
+        "country_by_iso3": country_by_iso3,
+        "dates": dates,
+        "date_by_id": date_by_id,
+        "systems": systems,
+        "system_by_id": system_by_id,
+        "facts": enriched_facts,
+        "workforce": workforce,
+        "trap1": trap1,
+        "assumptions": load_assumptions(),
+    }
+
+
+def clear_cache() -> None:
+    load_bundle.cache_clear()
+    load_assumptions.cache_clear()

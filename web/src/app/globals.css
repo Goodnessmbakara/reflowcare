@@ -1,0 +1,43 @@
+@import "tailwindcss";
+
+/* Brand tokens — locked from assets/brand/tokens.css */
+:root {
+  --reflow-teal: #004058;
+  --reflow-teal-deep: #063242;
+  --health-red: #d02125;
+  --eco-teal: #0f8a7a;
+  --mist: #f3f7f8;
+  --signal-amber: #d97706;
+  --ok-green: #15803d;
+  --slate-700: #334155;
+  --slate-500: #64748b;
+  --slate-200: #e2e8f0;
+  --slate-100: #f1f5f9;
+  --background: var(--mist);
+  --foreground: var(--reflow-teal-deep);
+}
+
+@theme inline {
+  --color-reflow-teal: #004058;
+  --color-reflow-teal-deep: #063242;
+  --color-health-red: #d02125;
+  --color-eco-teal: #0f8a7a;
+  --color-mist: #f3f7f8;
+  --color-signal-amber: #d97706;
+  --color-ok-green: #15803d;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-manrope);
+}
+
+body {
+  background: var(--mist);
+  color: var(--reflow-teal-deep);
+  font-family: var(--font-manrope), "Avenir Next", "Helvetica Neue", sans-serif;
+}
+
+.metric-num {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}

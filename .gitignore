@@ -42,6 +42,15 @@ Thumbs.db
 figma-cache/
 **/figma-cache/
 
+# Third-party site mirrors (local design research only)
+docs/inspo/**/mirror/
+docs/inspo/**/pages/
+docs/inspo/**/css/
+docs/inspo/**/js/
+docs/inspo/**/assets/
+docs/inspo/**/screenshots/
+docs/inspo/**/asset-urls.txt
+
 # Large enrichment raw downloads (regenerate via datasets/enrichment/DATA_SOURCES.md)
 datasets/enrichment/raw/
 
@@ -50,3 +59,9 @@ datasets/enrichment/raw/
 .coverage
 htmlcov/
 .cache/
+
+# App
+web/node_modules/
+web/.next/
+backend/.venv/
+backend/__pycache__/

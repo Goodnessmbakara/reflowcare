@@ -24,9 +24,23 @@ Large NHS/WHO raw dumps live under `datasets/enrichment/raw/` locally and are **
 - **L1** figures are synthetic (10Alytics Track 1). Always disclose in UI/exports.
 - **L2** unit costs and 2025–2026 context are cited public sources (NHS England RTT, King’s Fund, NPA, OECD, WHO GHO). Never blend L1 and L2 into one unlabeled number.
 
+## Run locally
+
+```bash
+# API
+cd backend && . .venv/bin/activate && uvicorn main:app --reload --port 8000
+
+# Web (proxies /api → :8000)
+cd web && npm run dev
+```
+
+Open http://localhost:3000 — public Rescue landing. Command center at `/app/overview`.
+
+Screen map: `docs/SCREEN_MAP.md`.
+
 ## Status
 
-Research, brief, PRD, enrichment snapshots, and brand assets are in place. Application build (FastAPI + frontend + n8n) is next.
+Working prototype scaffolded: Next.js screens (public Rescue + `/app/*`) and FastAPI stubs with dual-mode audit/receipt. Wire real CSV ML + n8n JSON next.
 
 ## License / submission
 

@@ -1,8 +1,8 @@
 # ReflowCare Brand Design Guide
 
 > Locked for the 10Alytics hackathon build + pitch.  
-> Visual source of truth: `assets/brand/reflowcare-mark.jpg` + `reflowcare-logo-full.jpg`  
-> Stack alignment: Next.js · Tailwind · **Lucide** icons · Recharts
+> Visual source of truth: `assets/brand/reflowcare-mark.svg` + `reflowcare-logo-full.svg`  
+> Raster fallbacks: matching `.png` / `.jpg` · Stack: Next.js · Tailwind · **Lucide** · Recharts
 
 ---
 
@@ -16,19 +16,24 @@ Voice: crisp, clinical-ops, human. Not hypey AI. Not purple-glow startup.
 
 ## 2. Logo system
 
+**Locked mark:** flowing teal **R** + **solid** red medical plus as superscript (not the hollow 4-bracket cross).
+
 | Asset | File | Use |
 |---|---|---|
-| **Mark** | `assets/brand/reflowcare-mark.svg` / `.jpg` | Favicon, app icon, avatar, watermark |
-| **Wordmark** | `assets/brand/reflowcare-logo-full.svg` / `.jpg` | Nav, pitch title slide, headers |
-| **Preferred full** | `assets/brand/reflowcare-logo-preferred.jpg` | Marketing / deck hero lockup |
-| **Dark mark / wordmark** | `*-dark.svg` / `.jpg` | Dark UI, night slides |
+| **Mark** | `assets/brand/reflowcare-mark.svg` / `.png` / `.jpg` | Favicon, app icon, avatar, watermark |
+| **Wordmark** | `assets/brand/reflowcare-logo-full.svg` / `.png` / `.jpg` | Nav, pitch title slide, headers |
+| **Preferred full** | `assets/brand/reflowcare-logo-preferred.svg` / `.png` / `.jpg` | Marketing / deck hero lockup |
+| **Dark mark / wordmark** | `*-dark.svg` / `.png` / `.jpg` | Dark UI, night slides |
+
+SVG fills are snapped to brand tokens only: `#004058` · `#D02125` · `#FFFFFF` (traced via vtracer from flat-quantized rasters).
 
 ### Rules
-- Do **not** redraw the R or the red health-cross by hand in Figma/CSS — use the locked assets.
+- Do **not** redraw the R or the red health-plus by hand in Figma/CSS — use the locked assets.
+- The plus is a **solid** geometric medical cross (superscript on the R). Do not swap back to the hollow crosshair.
 - Clear space: ≥ height of the R’s bowl on all sides.
 - Minimum mark size: **24px** digital / **8mm** print.
-- On dark surfaces use the dark variants (white wordmark, red cross unchanged).
-- Never recolor the red cross. Never add drop shadows or gradients to the logo.
+- On dark surfaces use the dark variants (white wordmark, red plus unchanged).
+- Never recolor the red plus. Never add drop shadows or gradients to the logo.
 
 ---
 
@@ -42,7 +47,7 @@ Sampled from the approved logo, then rounded for UI tokens.
 |---|---|---|---|
 | **`reflow-teal`** | `#004058` | `0, 64, 88` | Primary brand / wordmark / key CTAs |
 | **`reflow-teal-deep`** | `#063242` | `6, 50, 66` | Text on light, dark surfaces |
-| **`health-red`** | `#D02125` | `208, 33, 37` | Health cue, critical medical actions, logo cross |
+| **`health-red`** | `#D02125` | `208, 33, 37` | Health cue, critical medical actions, logo plus |
 | **`white`** | `#FFFFFF` | `255, 255, 255` | Default canvas |
 | **`mist`** | `#F3F7F8` | `243, 247, 248` | App background / subtle panels |
 
@@ -110,7 +115,7 @@ Already specified in `AGENT_HANDOFF.md` for the Next.js app. Use Lucide for **al
 - Default color: `reflow-teal` or `slate-700`.
 - `health-red` icons only for clinical/expiry danger.
 - Do **not** mix Phosphor / Heroicons / Font Awesome in the product — one system.
-- Custom brand mark (R + cross) is **logo only**, not a repeating UI glyph.
+- Custom brand mark (R + solid plus) is **logo only**, not a repeating UI glyph.
 
 ### Optional pitch / deck icons
 If Lucide feels too thin on slides, use the same metaphors as **duotone Lucide** or simple custom SVGs in teal/red — still no random icon packs.
@@ -140,7 +145,7 @@ If Lucide feels too thin on slides, use the same metaphors as **duotone Lucide**
 
 | Do | Don’t |
 |---|---|
-| Teal + white + red cross accent | Purple AI gradients |
+| Teal + white + solid red plus accent | Purple AI gradients |
 | Lucide icons consistently | Mixing icon libraries |
 | Locked logo files | Recreating R in Canva by eye |
 | Eco metrics in `eco-teal` | Rainbow chart junk |
@@ -152,7 +157,7 @@ If Lucide feels too thin on slides, use the same metaphors as **duotone Lucide**
 
 Inspired by Access (clarity), BD (health cue), Qventus (ops AI), Bluesight (pharmacy ops) — but our system is:
 
-**Deep teal + health-red cross + Lucide · not purple · not cyan-only · not hardware-vendor green.**
+**Deep teal + health-red solid plus + Lucide · not purple · not cyan-only · not hardware-vendor green.**
 
 ---
 

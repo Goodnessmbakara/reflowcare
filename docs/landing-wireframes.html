@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ReflowCare — Landing Wireframes (×5)</title>
+  <style>
+    :root {
+      --ink: #1a1a1a;
+      --muted: #6b7280;
+      --line: #c5c9ce;
+      --fill: #e8ebef;
+      --fill-2: #d6dae0;
+      --accent: #004058;
+      --paper: #f7f6f3;
+      --white: #fff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "IBM Plex Sans", "Avenir Next", system-ui, sans-serif;
+      background: var(--paper);
+      color: var(--ink);
+      line-height: 1.45;
+    }
+    header.page {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 32px 24px 8px;
+    }
+    header.page h1 { margin: 0 0 8px; font-size: 1.6rem; letter-spacing: -0.02em; }
+    header.page p { margin: 0; color: var(--muted); max-width: 62ch; }
+    .meta {
+      margin-top: 12px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .meta a { color: var(--accent); }
+    .nav-dots {
+      position: sticky; top: 0; z-index: 5;
+      display: flex; gap: 8px; flex-wrap: wrap;
+      padding: 12px 24px; background: rgb(247 246 243 / 92%);
+      backdrop-filter: blur(8px); border-bottom: 1px solid var(--line);
+      max-width: 1100px; margin: 0 auto;
+    }
+    .nav-dots a {
+      text-decoration: none; color: var(--ink);
+      border: 1px solid var(--line); background: var(--white);
+      padding: 6px 10px; border-radius: 6px; font-size: 0.8rem;
+    }
+    section.wf {
+      max-width: 1100px;
+      margin: 28px auto 48px;
+      padding: 0 24px;
+    }
+    .wf-label {
+      display: flex; align-items: baseline; gap: 12px;
+      margin-bottom: 10px;
+    }
+    .wf-label h2 { margin: 0; font-size: 1.15rem; }
+    .wf-label span {
+      font-size: 0.8rem; color: var(--muted);
+    }
+    .frame {
+      border: 2px solid var(--ink);
+      background: var(--white);
+      border-radius: 4px;
+      overflow: hidden;
+      box-shadow: 0 1px 0 var(--line);
+    }
+    .browser-chrome {
+      display: flex; align-items: center; gap: 6px;
+      padding: 8px 10px; border-bottom: 1px solid var(--line);
+      background: var(--fill);
+      font-size: 0.7rem; color: var(--muted);
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--fill-2); }
+    .artboard {
+      min-height: 520px;
+      display: grid;
+      grid-template-rows: auto 1fr;
+    }
+    .topnav {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 20px; border-bottom: 1px dashed var(--line);
+      font-size: 0.72rem; letter-spacing: 0.04em; text-transform: uppercase;
+      color: var(--muted);
+    }
+    .logo-nav {
+      height: 32px; width: 32px; display: block;
+      object-fit: contain;
+    }
+    .logo-nav-word {
+      height: 40px; width: auto; max-width: 200px; display: block;
+      object-fit: contain; object-position: center;
+    }
+    .logo-hero {
+      height: 88px; width: auto; max-width: 320px; display: block;
+      object-fit: contain; object-position: center;
+    }
+    .nav-links { display: flex; gap: 14px; }
+    .btn {
+      display: inline-block; border: 1.5px solid var(--ink);
+      padding: 8px 14px; font-size: 0.75rem; background: var(--white);
+    }
+    .btn.primary { background: var(--accent); color: var(--white); border-color: var(--accent); }
+    .btn.ghost { background: transparent; }
+    .block {
+      border: 1.5px dashed var(--line);
+      background: var(--fill);
+      color: var(--muted);
+      font-size: 0.7rem;
+      display: flex; align-items: center; justify-content: center;
+      text-align: center; padding: 8px;
+    }
+    .block.dark { background: var(--fill-2); color: var(--ink); }
+    .block.hero-img {
+      background:
+        repeating-linear-gradient(-45deg, #dfe3e8, #dfe3e8 6px, #d0d5db 6px, #d0d5db 12px);
+      min-height: 220px;
+    }
+    .label-on { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+    .h {
+      font-size: 1.35rem; font-weight: 700; letter-spacing: -0.03em;
+      color: var(--ink); margin: 6px 0;
+    }
+    .sub { font-size: 0.85rem; color: var(--muted); max-width: 36ch; }
+    .notes {
+      margin-top: 12px; padding: 12px 14px;
+      border-left: 3px solid var(--accent);
+      background: var(--white);
+      font-size: 0.88rem;
+    }
+    .notes strong { color: var(--accent); }
+    .row { display: grid; gap: 12px; }
+    .row.2 { grid-template-columns: 1fr 1fr; }
+    .row.3 { grid-template-columns: 1fr 1fr 1fr; }
+    .pad { padding: 20px; }
+    .stack { display: flex; flex-direction: column; gap: 10px; }
+    .cta-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    .pill {
+      height: 10px; width: 64px; background: var(--fill-2); border-radius: 99px;
+    }
+    .metric {
+      border: 1px solid var(--line); padding: 10px; text-align: left;
+      background: var(--white);
+    }
+    .metric .n { font-size: 1.1rem; font-weight: 700; color: var(--accent); }
+    footer.page {
+      max-width: 1100px; margin: 0 auto 48px; padding: 0 24px;
+      color: var(--muted); font-size: 0.8rem;
+    }
+    @media (max-width: 800px) {
+      .row.2, .row.3 { grid-template-columns: 1fr; }
+      .artboard { min-height: auto; }
+    }
+  </style>
+</head>
+<body>
+  <header class="page">
+    <h1>ReflowCare — 5 landing wireframes</h1>
+    <p>
+      Low-fi structure only. Inspired especially by
+      <a href="https://rxall.net/">rxall.net</a>
+      (<code>intro → advantages → sine → services → product bands → partners → story</code>)
+      plus Access / BD / Qventus / Bluesight. Hero kept to brand rules:
+      brand + one headline + one line + CTAs + one dominant visual.
+    </p>
+    <p class="meta">
+      Brand: teal <code>#004058</code> · health red <code>#D02125</code> ·
+      locked solid-plus mark ·
+      <a href="./BRAND_GUIDE.md">BRAND_GUIDE</a> ·
+      RxAll mirror notes: <a href="./inspo/rxall/NOTES.md">inspo/rxall/NOTES.md</a>
+    </p>
+  </header>
+
+  <nav class="nav-dots">
+    <a href="#w1">1 · RxAll pillars</a>
+    <a href="#w2">2 · 15s Rescue</a>
+    <a href="#w3">3 · Cockpit hero</a>
+    <a href="#w4">4 · Autopilot story</a>
+    <a href="#w5">5 · Role paths</a>
+  </nav>
+
+  <!-- W1 -->
+  <section class="wf" id="w1">
+    <div class="wf-label">
+      <h2>Wireframe 1 — “Infrastructure” pillars</h2>
+      <span>Closest to RxAll’s Authentic / Accessible / Affordable pattern</span>
+    </div>
+    <div class="frame">
+      <div class="browser-chrome"><span class="dot"></span><span class="dot"></span><span class="dot"></span> reflow.care</div>
+      <div class="artboard">
+        <div class="topnav">
+          <img class="logo-nav" src="../assets/brand/reflowcare-mark.svg" alt="ReflowCare" />
+          <div class="nav-links"><span>Challenge</span><span>Solution</span><span>Impact</span><span>Autopilot</span></div>
+          <div class="btn primary">Run rescue</div>
+        </div>
+        <div class="pad stack">
+          <div class="row 2" style="align-items:center;">
+            <div class="stack">
+              <img class="logo-hero" src="../assets/brand/reflowcare-logo-preferred.png" alt="ReflowCare" />
+              <div class="h">Digital autopilot for hospital capacity &amp; supply waste</div>
+              <div class="sub">Unlock beds, rescue expiring kits, cut kWh / water / clinical waste — inside budgets you already have.</div>
+              <div class="cta-row">
+                <div class="btn primary">Run Autonomous Rescue</div>
+                <div class="btn">See how it works</div>
+              </div>
+            </div>
+            <div class="block hero-img">Dominant product / ops visual<br/>(full-bleed feel, not a card)</div>
+          </div>
+          <div style="margin-top:18px;" class="label-on">advantages — 3 pillars (open bands, not cards)</div>
+          <div class="row 3">
+            <div class="block dark" style="min-height:90px;"><strong>Capacity</strong><br/>Rebalance waits across regions</div>
+            <div class="block dark" style="min-height:90px;"><strong>Supply</strong><br/>Expiry radar + auto-swap</div>
+            <div class="block dark" style="min-height:90px;"><strong>Eco</strong><br/>kWh · liters · waste · CO₂e</div>
+          </div>
+          <div class="label-on">sine — impact on a curve (not a KPI strip)</div>
+          <div class="block" style="min-height:90px;">beds unlocked · £ rescued · kWh / water · waste tonnes · citation badges</div>
+          <div class="label-on">right rail</div>
+          <div class="block" style="min-height:36px;">Challenge · Solutions · Impact · Autopilot · Evidence · Story</div>
+        </div>
+      </div>
+    </div>
+    <div class="notes"><strong>Best for:</strong> mission clarity + judge storytelling. <strong>RxAll borrow:</strong> intro → advantages → sine + right-rail anchors. <strong>Risk:</strong> pillars can feel cardy — keep them as open bands.</div>
+  </section>
+
+  <!-- W2 -->
+  <section class="wf" id="w2">
+    <div class="wf-label">
+      <h2>Wireframe 2 — Vote-first “15-second Rescue”</h2>
+      <span>Public LMS vote path is the hero interaction</span>
+    </div>
+    <div class="frame">
+      <div class="browser-chrome"><span class="dot"></span><span class="dot"></span><span class="dot"></span> reflow.care</div>
+      <div class="artboard">
+        <div class="topnav">
+          <img class="logo-nav" src="../assets/brand/reflowcare-mark.svg" alt="ReflowCare" />
+          <div class="nav-links"><span>How it works</span><span>Evidence</span></div>
+          <div class="btn ghost">Sign in (optional)</div>
+        </div>
+        <div class="pad">
+          <div class="stack" style="max-width:640px; margin:0 auto; text-align:center; align-items:center;">
+            <img class="logo-hero" src="../assets/brand/reflowcare-logo-preferred.png" alt="ReflowCare" />
+            <div class="h" style="text-align:center;">Test your country’s rescue in 15 seconds</div>
+            <div class="sub" style="text-align:center; max-width:42ch;">No login. Pick a country, run the autopilot, share the Impact Card.</div>
+            <div class="block" style="width:100%; min-height:56px; margin-top:8px;">[ Country select ▾ ] &nbsp;&nbsp; <span class="btn primary" style="display:inline-block;">Run Autonomous Rescue</span></div>
+            <div class="block hero-img" style="width:100%; min-height:200px;">Animated result stage<br/>weeks · beds · £ · kWh / water</div>
+            <div class="cta-row" style="justify-content:center;">
+              <div class="btn">Share Impact Card</div>
+              <div class="btn primary">Vote with 1,000 points</div>
+            </div>
+          </div>
+          <div style="margin-top:20px;" class="row 3">
+            <div class="metric"><div class="label-on">Capacity grade</div><div class="n">—</div></div>
+            <div class="metric"><div class="label-on">Supply waste risk</div><div class="n">—</div></div>
+            <div class="metric"><div class="label-on">Green Care score</div><div class="n">—</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="notes"><strong>Best for:</strong> community vote + mobile. <strong>RxAll borrow:</strong> instant result energy (their “20 seconds” scanner beat). <strong>Risk:</strong> less enterprise storytelling above the fold.</div>
+  </section>
+
+  <!-- W3 -->
+  <section class="wf" id="w3">
+    <div class="wf-label">
+      <h2>Wireframe 3 — Full-bleed cockpit hero</h2>
+      <span>Qventus energy + RxAll product focus</span>
+    </div>
+    <div class="frame">
+      <div class="browser-chrome"><span class="dot"></span><span class="dot"></span><span class="dot"></span> reflow.care</div>
+      <div class="artboard">
+        <div class="topnav" style="position:absolute; left:0; right:0; z-index:1; background:transparent; border:none; color:#334;">
+          <img class="logo-nav" src="../assets/brand/reflowcare-mark.svg" alt="ReflowCare" />
+          <div class="nav-links"><span>Product</span><span>Autopilot</span><span>Data</span></div>
+          <div class="btn primary">Open app</div>
+        </div>
+        <div class="block hero-img" style="min-height:360px; border:none; border-radius:0; position:relative;">
+          <div style="position:absolute; left:24px; bottom:28px; text-align:left; max-width:420px; background:rgb(255 255 255 / 88%); padding:16px;">
+            <img class="logo-hero" src="../assets/brand/reflowcare-logo-preferred.png" alt="ReflowCare" style="margin-bottom:6px;" />
+            <div class="h" style="font-size:1.2rem;">See the command center, not a slide deck</div>
+            <div class="sub">Live strain map · supply swap · n8n approvals</div>
+            <div class="cta-row">
+              <div class="btn primary">Launch cockpit</div>
+              <div class="btn">Watch 60s demo</div>
+            </div>
+          </div>
+          DOMINANT UI SCREENSHOT / VIDEO PLANE
+        </div>
+        <div class="pad">
+          <div class="row 3">
+            <div class="block" style="min-height:64px;">Module 1 — Strain map</div>
+            <div class="block" style="min-height:64px;">Module 2 — Bed / LOS sim</div>
+            <div class="block" style="min-height:64px;">Module 3–4 — Supply + Eco</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="notes"><strong>Best for:</strong> technical judges (working prototype proof). <strong>RxAll borrow:</strong> product-forward hero (RxScanner). <strong>Risk:</strong> screenshot must be real — no fake chrome.</div>
+  </section>
+
+  <!-- W4 -->
+  <section class="wf" id="w4">
+    <div class="wf-label">
+      <h2>Wireframe 4 — Challenge → Autopilot story</h2>
+      <span>RxAll “Challenge / Solutions / Impact” spine</span>
+    </div>
+    <div class="frame">
+      <div class="browser-chrome"><span class="dot"></span><span class="dot"></span><span class="dot"></span> reflow.care</div>
+      <div class="artboard">
+        <div class="topnav">
+          <img class="logo-nav" src="../assets/brand/reflowcare-mark.svg" alt="ReflowCare" />
+          <div class="nav-links"><span>Challenge</span><span>Autopilot</span><span>Impact</span><span>Evidence</span></div>
+          <div class="btn primary">Run rescue</div>
+        </div>
+        <div class="pad stack">
+          <div class="row 2">
+            <div class="stack">
+              <img class="logo-hero" src="../assets/brand/reflowcare-logo-preferred.png" alt="ReflowCare" />
+              <div class="h">Hospitals are stuck in a triple trap</div>
+              <div class="sub">Spend ≠ capacity. Blind ordering wastes medicines. Idle beds burn power, water, and incineration load.</div>
+              <div class="cta-row"><div class="btn primary">See the autopilot</div></div>
+            </div>
+            <div class="block hero-img">Problem visual / data trap callout</div>
+          </div>
+          <div class="label-on" style="margin-top:8px;">Four live workflows (not extra charts)</div>
+          <div class="row 2">
+            <div class="block dark" style="min-height:72px; justify-content:flex-start; padding:12px;">1 · Burnout watchdog → WhatsApp</div>
+            <div class="block dark" style="min-height:72px; justify-content:flex-start; padding:12px;">2 · Paired load + supply swap</div>
+            <div class="block dark" style="min-height:72px; justify-content:flex-start; padding:12px;">3 · PO blocker (500 kits test)</div>
+            <div class="block dark" style="min-height:72px; justify-content:flex-start; padding:12px;">4 · CFO / SDG 12 receipt</div>
+          </div>
+          <div class="block" style="min-height:80px;">Impact certificate preview · L1 synthetic + L2 citation badges</div>
+        </div>
+      </div>
+    </div>
+    <div class="notes"><strong>Best for:</strong> Anindita / Keyao / Magdi “real automation” pitch. <strong>RxAll borrow:</strong> Challenge → Solutions → Impact sequence. <strong>Risk:</strong> keep copy short or it becomes a manifesto.</div>
+  </section>
+
+  <!-- W5 -->
+  <section class="wf" id="w5">
+    <div class="wf-label">
+      <h2>Wireframe 5 — Role paths (persona switch)</h2>
+      <span>RxAll “Hospitals / Pharmacies / …” services pattern</span>
+    </div>
+    <div class="frame">
+      <div class="browser-chrome"><span class="dot"></span><span class="dot"></span><span class="dot"></span> reflow.care</div>
+      <div class="artboard">
+        <div class="topnav">
+          <img class="logo-nav" src="../assets/brand/reflowcare-mark.svg" alt="ReflowCare" />
+          <div class="nav-links"><span>For directors</span><span>For pharmacy</span><span>For CFOs</span></div>
+          <div class="btn primary">Enter as…</div>
+        </div>
+        <div class="pad stack">
+          <div class="row 2" style="align-items:center;">
+            <div class="stack">
+              <img class="logo-hero" src="../assets/brand/reflowcare-logo-preferred.png" alt="ReflowCare" />
+              <div class="h">One autopilot. Three role lenses.</div>
+              <div class="sub">Switch Ward Ops · Regional Pharmacist · Health Authority CFO — same data, different permissions.</div>
+              <div class="cta-row">
+                <div class="btn primary">Start in my role</div>
+                <div class="btn">Run public rescue</div>
+              </div>
+            </div>
+            <div class="block hero-img">Role switcher UI + audit ledger strip</div>
+          </div>
+          <div class="row 3" style="margin-top:8px;">
+            <div class="block dark" style="min-height:110px; flex-direction:column; gap:6px;">
+              <strong>Ward Ops</strong>
+              <span>Wait / LOS / burnout clock</span>
+              <div class="pill"></div>
+            </div>
+            <div class="block dark" style="min-height:110px; flex-direction:column; gap:6px;">
+              <strong>Pharmacist</strong>
+              <span>Expiry · swap · PO block</span>
+              <div class="pill"></div>
+            </div>
+            <div class="block dark" style="min-height:110px; flex-direction:column; gap:6px;">
+              <strong>CFO</strong>
+              <span>£ · eco receipt · audit</span>
+              <div class="pill"></div>
+            </div>
+          </div>
+          <div class="block" style="min-height:64px;">Trust row — data traps panel · citations · n8n live badge</div>
+        </div>
+      </div>
+    </div>
+    <div class="notes"><strong>Best for:</strong> Victor (IAM / audit) + product UX judges. <strong>RxAll borrow:</strong> audience-specific service lanes. <strong>Risk:</strong> three paths can dilute the single 15s vote hook — keep public rescue secondary CTA.</div>
+  </section>
+
+  <footer class="page">
+    Recommendation to build first: <strong>Wireframe 2</strong> (vote) composed with <strong>Wireframe 1</strong> pillars below the fold — or <strong>Wireframe 3</strong> if the live cockpit screenshot is ready.
+    Update inspo list in <code>docs/BRAND_GUIDE.md</code> to include rxall.net when you lock one.
+  </footer>
+</body>
+</html>
