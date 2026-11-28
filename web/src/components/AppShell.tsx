@@ -7,6 +7,7 @@ import { SlidersHorizontal } from "lucide-react";
 import { RoleSwitcher } from "./RoleSwitcher";
 import { DataFooter } from "./DataFooter";
 import { AssumptionsDrawer } from "./AssumptionsDrawer";
+import { EnrichmentStatus } from "./EnrichmentStatus";
 import { RoleDeniedModal } from "./RoleDeniedModal";
 import { useAssumptions } from "@/lib/assumptions-context";
 
@@ -39,6 +40,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               />
             </Link>
             <div className="flex items-center gap-1.5 sm:gap-2 lg:order-3">
+              <EnrichmentStatus />
               <button
                 type="button"
                 onClick={() => setOpen(true)}

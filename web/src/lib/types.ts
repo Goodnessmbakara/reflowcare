@@ -34,6 +34,8 @@ export type RescueResult = {
     supply_waste_risk: string;
     green_care: number;
   };
+  swap_hint?: { donor: string; receiver: string };
+  incineration_gbp_avoided?: number;
   sources: { l1: string; l2: string };
   created_at?: string;
 };

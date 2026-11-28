@@ -21,7 +21,7 @@ export function LandingFooter() {
               />
             </Link>
             <p className="mt-4 max-w-sm text-xs leading-relaxed text-slate-300/90">
-              ReflowCare rebalances hospital capacity, medical supplies, and waste — calmly,
+              ReflowCare rebalances hospital capacity, medical supplies, and waste, calmly and
               clearly, with receipts.
             </p>
             <p className="mt-4 text-[11px] font-medium text-slate-400">

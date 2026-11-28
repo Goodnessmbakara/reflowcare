@@ -33,16 +33,38 @@ import {
 } from "@/components/landing/PillarIllustrations";
 import { SectionRail } from "@/components/landing/SectionRail";
 
-type CountryOpt = { iso3: string; name: string };
+type CountryOpt = { iso3: string; name: string; wait_weeks?: number };
 
 const FALLBACK_COUNTRIES: CountryOpt[] = [
-  { iso3: "GBR", name: "United Kingdom" },
-  { iso3: "NZL", name: "New Zealand" },
-  { iso3: "USA", name: "United States" },
-  { iso3: "CAN", name: "Canada" },
-  { iso3: "IND", name: "India" },
-  { iso3: "FIN", name: "Finland" },
+  { iso3: "GBR", name: "United Kingdom", wait_weeks: 15.5 },
+  { iso3: "NZL", name: "New Zealand", wait_weeks: 6.7 },
+  { iso3: "USA", name: "United States", wait_weeks: 7.4 },
+  { iso3: "CAN", name: "Canada", wait_weeks: 10.1 },
+  { iso3: "IND", name: "India", wait_weeks: 13.8 },
+  { iso3: "FIN", name: "Finland", wait_weeks: 8.6 },
 ];
+
+const INITIAL_GBR_PREVIEW: RescueResult = {
+  run_id: "",
+  iso3: "GBR",
+  country_name: "United Kingdom",
+  weeks_cut: 1.51,
+  beds_unlocked: 948,
+  gbp_rescued: 2235938,
+  capacity_gbp: 1612378,
+  supply_gbp: 623560,
+  kits_rescued: 1834,
+  kwh: 68680,
+  liters: 686800,
+  waste_kg: 9285.4,
+  co2e_tonnes: 98.11,
+  grades: { capacity: "B", supply_waste_risk: "High", green_care: 49 },
+  swap_hint: { donor: "GBR-R02", receiver: "GBR-R06" },
+  sources: {
+    l1: "10Alytics synthetic Track 1 (2018–2024)",
+    l2: "King’s Fund / NPA / eco factors in assumptions.json",
+  },
+};
 
 const WORKFLOW_CARDS: {
   num: string;
@@ -76,18 +98,34 @@ export default function RescueLandingPage() {
   const [iso3, setIso3] = useState("GBR");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [result, setResult] = useState<RescueResult | null>(null);
+  const [result, setResult] = useState<RescueResult>(INITIAL_GBR_PREVIEW);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   useEffect(() => {
+    let active = true;
     api
       .countries()
       .then((c) => {
-        if (c.length > 0) {
-          setCountries(c.map((x) => ({ iso3: x.iso3, name: x.name })));
+        if (active && c.length > 0) {
+          setCountries(
+            c.map((x) => ({ iso3: x.iso3, name: x.name, wait_weeks: x.wait_weeks })),
+          );
         }
       })
-      .catch(() => setCountries(FALLBACK_COUNTRIES));
+      .catch(() => {
+        if (active) setCountries(FALLBACK_COUNTRIES);
+      });
+
+    api
+      .rescue("GBR")
+      .then((data) => {
+        if (active) setResult(data);
+      })
+      .catch(() => undefined);
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   async function runRescue(targetIso3: string = iso3) {
@@ -98,11 +136,18 @@ export default function RescueLandingPage() {
       const data = await api.rescue(targetIso3);
       setResult(data);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Rescue failed — is the API running?");
+      setError(
+        e instanceof Error ? e.message : "Rescue failed. Check that the API is reachable.",
+      );
     } finally {
       setLoading(false);
     }
   }
+
+  const activeCountry = countries.find((c) => c.iso3 === result.iso3);
+  const beforeWait = activeCountry?.wait_weeks ?? null;
+  const afterWait = beforeWait !== null ? Math.max(0, beforeWait - result.weeks_cut) : null;
+  const supplyRiskAlert = /high|critical|d|f/i.test(result.grades.supply_waste_risk);
 
   return (
     <div className="flex min-h-screen flex-col bg-white">
@@ -216,22 +261,21 @@ export default function RescueLandingPage() {
       </header>
 
       <main className="flex-1">
-        {/* Section 1: Hero + 15-Second Rescue + Diagonal Capsule Photos */}
+        {/* Section 1: Hero + 15-Second Rescue + Live Interactive Rescue Preview Card */}
         <section id="hero" className="relative scroll-mt-24 overflow-hidden bg-white">
-          <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 pb-12 pt-8 sm:px-6 sm:pb-20 sm:pt-14 lg:grid-cols-12 lg:pb-24 lg:pt-20">
+          <div className="mx-auto grid max-w-6xl items-center gap-8 px-4 pb-12 pt-8 sm:px-6 sm:pb-20 sm:pt-14 lg:grid-cols-12 lg:gap-10 lg:pb-24 lg:pt-16">
             <div className="lg:col-span-6">
-              <h1 className="text-[2.15rem] font-bold uppercase leading-[1.05] tracking-tight text-reflow-teal-deep sm:text-5xl lg:text-[3.4rem]">
-                Capacity &amp; Supply
-                <br />
-                Autopilot
+              <h1 className="text-[2.1rem] font-bold uppercase leading-[1.18] tracking-tight text-reflow-teal-deep sm:text-5xl sm:leading-[1.14] lg:text-[3.25rem]">
+                <span className="block">Capacity &amp; Supply</span>
+                <span className="mt-1 block">Autopilot</span>
               </h1>
-              <p className="mt-2 text-lg font-medium uppercase tracking-wide text-slate-500 sm:text-2xl">
+              <p className="mt-3 text-lg font-medium uppercase tracking-wide text-slate-500 sm:text-2xl">
                 For Zero-Waste Care
               </p>
 
               <p className="mt-5 max-w-md text-sm leading-relaxed text-slate-600 sm:text-base">
                 Rebalance hospital waits, rescue expiring medical supplies, and cut energy and
-                waste — tested in 15 seconds, no login.
+                waste. Test any country in 15 seconds with no login.
               </p>
 
               {/* Unified 15-second rescue bar */}
@@ -242,7 +286,7 @@ export default function RescueLandingPage() {
                 <select
                   id="rescue-country-select"
                   value={iso3}
-                  onChange={(e) => setIso3(e.target.value)}
+                  onChange={(e) => runRescue(e.target.value)}
                   className="min-h-[44px] flex-1 rounded-lg bg-transparent px-3 py-2 text-base font-semibold text-reflow-teal-deep focus:outline-none sm:text-sm"
                 >
                   {countries.map((c) => (
@@ -274,179 +318,183 @@ export default function RescueLandingPage() {
               {error && <p className="mt-3 text-sm font-medium text-health-red">{error}</p>}
             </div>
 
-            {/* Diagonal 45-deg capsule photography composition */}
-            <div className="relative mx-auto h-[270px] w-full max-w-[330px] sm:h-[390px] sm:max-w-[460px] lg:col-span-6 lg:h-[420px] lg:max-w-[480px]">
+            {/* Live interactive Rescue Preview Card */}
+            <div className="lg:col-span-6">
               <div
-                aria-hidden="true"
-                className="pointer-events-none absolute right-0 top-6 h-24 w-12 -rotate-45 rounded-full bg-eco-teal/15 sm:h-32 sm:w-16"
-              />
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute bottom-6 left-8 h-24 w-12 -rotate-45 rounded-full border border-health-red/35 sm:h-32 sm:w-16"
-              />
-
-              <div className="absolute left-8 top-1 h-44 w-24 -rotate-45 overflow-hidden rounded-full shadow-md ring-4 ring-white sm:left-12 sm:top-0 sm:h-64 sm:w-40">
-                <Image
-                  src="/wf2/photos/hero-ward.jpg"
-                  alt="Clinicians collaborating at an acute hospital ward station"
-                  fill
-                  priority
-                  sizes="260px"
-                  className="rotate-45 scale-[1.45] object-cover object-top"
-                />
-              </div>
-
-              <div className="absolute bottom-1 right-4 h-40 w-24 -rotate-45 overflow-hidden rounded-full shadow-md ring-4 ring-white sm:bottom-0 sm:right-2 sm:h-56 sm:w-36">
-                <Image
-                  src="/wf2/photos/hero-pharmacy.jpg"
-                  alt="Hospital clinical pharmacist inspecting sterile medication trays"
-                  fill
-                  sizes="220px"
-                  className="rotate-45 scale-[1.45] object-cover object-top"
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* Live animated Rescue Result Stage */}
-          {result && (
-            <div id="rescue-result" className="relative mx-auto max-w-6xl px-4 pb-16 sm:px-6">
-              <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
-                <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 bg-mist/70 px-5 py-4">
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-eco-teal">
-                        15-Second Autopilot Result
-                      </span>
+                id="rescue-result"
+                className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-md shadow-reflow-teal-deep/8"
+              >
+                <div className="border-b border-slate-100 bg-mist/70 px-4 py-3.5 sm:px-5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-eco-teal">
+                      <span
+                        className={`h-2 w-2 rounded-full bg-eco-teal ${loading ? "animate-pulse" : ""}`}
+                      />
+                      {loading ? "Updating rescue…" : "Live Rescue Preview"}
+                    </span>
+                    <div className="flex items-center gap-1.5">
                       <SourceBadge layer="L1" />
                       <SourceBadge layer="L2" />
                     </div>
-                    <h2 className="mt-1 text-xl font-semibold text-reflow-teal-deep">
-                      {result.country_name} ({result.iso3})
-                      <span className="ml-2 text-xs font-medium text-slate-500">
-                        Run {result.run_id}
-                      </span>
-                    </h2>
                   </div>
+                  <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="text-lg font-semibold text-reflow-teal-deep">
+                      {result.country_name} ({result.iso3})
+                    </h2>
+                    {result.swap_hint && (
+                      <span className="rounded-full border border-reflow-teal/20 bg-white px-2.5 py-0.5 text-[11px] font-semibold text-reflow-teal">
+                        {result.swap_hint.donor} → {result.swap_hint.receiver}
+                      </span>
+                    )}
+                  </div>
+                </div>
 
-                  <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
-                    <Link
-                      href={`/impact/${result.run_id}`}
-                      className="col-span-2 inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg bg-reflow-teal px-4 py-2 text-xs font-bold text-white hover:bg-reflow-teal-deep sm:col-span-1"
+                {/* Before -> After Wait Strip */}
+                <div className="mx-4 mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-reflow-teal/15 bg-reflow-teal-deep px-4 py-3 text-white sm:mx-5">
+                  <div>
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-300">
+                      {beforeWait !== null ? "Elective Wait · Before vs. After" : "Weeks Cut"}
+                    </p>
+                    {beforeWait !== null && afterWait !== null ? (
+                      <div className="mt-0.5 flex items-baseline gap-2">
+                        <span className="metric-num text-sm text-slate-300 line-through">
+                          {beforeWait.toFixed(1)}w
+                        </span>
+                        <ArrowRight className="h-3.5 w-3.5 text-eco-teal" aria-hidden="true" />
+                        <span className="metric-num text-xl text-white">
+                          {afterWait.toFixed(1)}w
+                        </span>
+                      </div>
+                    ) : (
+                      <p className="mt-0.5 text-sm font-semibold text-white">
+                        Regional queue rebalance
+                      </p>
+                    )}
+                  </div>
+                  <span className="metric-num inline-flex items-center rounded-full bg-eco-teal px-3 py-1 text-xs font-bold text-white">
+                    −<AnimatedNumber value={result.weeks_cut} decimals={1} suffix="w" /> cut
+                  </span>
+                </div>
+
+                {/* 2x2 Live KPI Grid */}
+                <div className="grid grid-cols-2 gap-2.5 px-4 pt-3.5 sm:gap-3 sm:px-5">
+                  <div className="rounded-lg border border-slate-100 bg-mist/40 p-3">
+                    <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                      Beds freed
+                    </p>
+                    <p className="metric-num mt-1 break-words text-lg text-reflow-teal sm:text-xl">
+                      <AnimatedNumber value={result.beds_unlocked} />
+                    </p>
+                  </div>
+                  <div className="rounded-lg border border-slate-100 bg-mist/40 p-3">
+                    <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                      Supply £ rescued
+                    </p>
+                    <p className="metric-num mt-1 break-words text-lg text-reflow-teal sm:text-xl">
+                      <AnimatedNumber value={result.supply_gbp} prefix="£" />
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-slate-500">
+                      Total £{result.gbp_rescued.toLocaleString("en-GB")} ·{" "}
+                      {result.kits_rescued.toLocaleString("en-GB")} kits
+                    </p>
+                  </div>
+                  <div className="rounded-lg border border-eco-teal/20 bg-eco-teal/5 p-3">
+                    <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                      Electricity saved
+                    </p>
+                    <p className="metric-num mt-1 break-words text-lg text-eco-teal sm:text-xl">
+                      <AnimatedNumber value={result.kwh} suffix=" kWh" />
+                    </p>
+                  </div>
+                  <div className="rounded-lg border border-eco-teal/20 bg-eco-teal/5 p-3">
+                    <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                      Water saved
+                    </p>
+                    <p className="metric-num mt-1 break-words text-lg text-eco-teal sm:text-xl">
+                      <AnimatedNumber value={result.liters} suffix=" L" />
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-slate-500">
+                      {result.waste_kg.toLocaleString("en-GB")} kg waste · {result.co2e_tonnes} t
+                      CO₂e
+                    </p>
+                  </div>
+                </div>
+
+                {/* Grade Badges Row */}
+                <div className="grid grid-cols-3 gap-2 px-4 pt-3 sm:px-5">
+                  <div className="rounded-lg border border-slate-200/80 bg-white px-2.5 py-2 text-center sm:text-left">
+                    <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                      Capacity
+                    </p>
+                    <p className="metric-num mt-0.5 text-sm text-reflow-teal-deep">
+                      {result.grades.capacity}
+                    </p>
+                  </div>
+                  <div className="rounded-lg border border-slate-200/80 bg-white px-2.5 py-2 text-center sm:text-left">
+                    <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                      Supply risk
+                    </p>
+                    <p
+                      className={`metric-num mt-0.5 text-sm ${
+                        supplyRiskAlert ? "text-health-red" : "text-reflow-teal-deep"
+                      }`}
                     >
-                      <Share2 className="h-3.5 w-3.5" />
-                      Share Impact Card
-                    </Link>
+                      {result.grades.supply_waste_risk}
+                    </p>
+                  </div>
+                  <div className="rounded-lg border border-slate-200/80 bg-white px-2.5 py-2 text-center sm:text-left">
+                    <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                      Green Care
+                    </p>
+                    <p className="metric-num mt-0.5 text-sm text-eco-teal">
+                      {result.grades.green_care}/100
+                    </p>
+                  </div>
+                </div>
+
+                {/* Card Footer Actions */}
+                <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 bg-slate-50/70 px-4 py-3 sm:px-5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {result.run_id ? (
+                      <Link
+                        href={`/impact/${result.run_id}`}
+                        className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-reflow-teal px-3 py-1.5 text-xs font-bold text-white hover:bg-reflow-teal-deep"
+                      >
+                        <Share2 className="h-3.5 w-3.5" />
+                        Share Impact Card
+                      </Link>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => runRescue(iso3)}
+                        disabled={loading}
+                        className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-reflow-teal px-3 py-1.5 text-xs font-bold text-white hover:bg-reflow-teal-deep disabled:opacity-60"
+                      >
+                        <Share2 className="h-3.5 w-3.5" />
+                        Share Impact Card
+                      </button>
+                    )}
                     <Link
                       href={`/app/country/${result.iso3}`}
-                      className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-reflow-teal-deep hover:bg-mist"
+                      className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-reflow-teal-deep hover:bg-mist"
                     >
                       Inspect Country
                       <ArrowRight className="h-3.5 w-3.5" />
                     </Link>
-                    <button
-                      type="button"
-                      onClick={() => runRescue(result.iso3)}
-                      disabled={loading}
-                      className="inline-flex min-h-[40px] items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-60"
-                    >
-                      <RotateCcw className="h-3.5 w-3.5" />
-                      Run again
-                    </button>
                   </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-3 p-4 sm:grid-cols-3 sm:gap-4 sm:p-5 lg:grid-cols-6">
-                  <div className="rounded-lg border border-slate-100 bg-mist/40 p-3.5">
-                    <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-                      Weeks cut
-                    </p>
-                    <p className="metric-num mt-1 break-words text-lg text-reflow-teal sm:text-2xl">
-                      <AnimatedNumber value={result.weeks_cut} decimals={1} suffix="w" />
-                    </p>
-                  </div>
-                  <div className="rounded-lg border border-slate-100 bg-mist/40 p-3.5">
-                    <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-                      Beds unlocked
-                    </p>
-                    <p className="metric-num mt-1 break-words text-lg text-reflow-teal sm:text-2xl">
-                      <AnimatedNumber value={result.beds_unlocked} />
-                    </p>
-                  </div>
-                  <div className="rounded-lg border border-slate-100 bg-mist/40 p-3.5">
-                    <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-                      £ rescued
-                    </p>
-                    <p className="metric-num mt-1 break-words text-lg text-reflow-teal sm:text-2xl">
-                      <AnimatedNumber value={result.gbp_rescued} prefix="£" />
-                    </p>
-                  </div>
-                  <div className="rounded-lg border border-slate-100 bg-mist/40 p-3.5">
-                    <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-                      Kits rescued
-                    </p>
-                    <p className="metric-num mt-1 break-words text-lg text-reflow-teal sm:text-2xl">
-                      <AnimatedNumber value={result.kits_rescued} />
-                    </p>
-                  </div>
-                  <div className="rounded-lg border border-eco-teal/20 bg-eco-teal/5 p-3.5">
-                    <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-                      Electricity saved
-                    </p>
-                    <p className="metric-num mt-1 break-words text-lg text-eco-teal sm:text-2xl">
-                      <AnimatedNumber value={result.kwh} suffix=" kWh" />
-                    </p>
-                  </div>
-                  <div className="rounded-lg border border-eco-teal/20 bg-eco-teal/5 p-3.5">
-                    <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-                      Water saved
-                    </p>
-                    <p className="metric-num mt-1 break-words text-lg text-eco-teal sm:text-2xl">
-                      <AnimatedNumber value={result.liters} suffix=" L" />
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 px-5 py-3 text-xs">
-                  <span className="font-semibold text-eco-teal">
-                    Waste diverted: {result.waste_kg.toLocaleString("en-GB")} kg · Carbon cut:{" "}
-                    {result.co2e_tonnes} t CO₂e
-                  </span>
-                  <span className="text-slate-500">
-                    Capacity £{result.capacity_gbp.toLocaleString("en-GB")} + Supply £
-                    {result.supply_gbp.toLocaleString("en-GB")}
-                  </span>
-                </div>
-
-                <div className="grid gap-4 border-t border-slate-100 bg-slate-50/50 p-5 sm:grid-cols-3">
-                  <GradeCard
-                    title="Capacity grade"
-                    value={result.grades.capacity}
-                    icon="/wf2/icon-capacity.svg"
-                    banner="/wf2/photos/hero-ward.jpg"
-                  />
-                  <GradeCard
-                    title="Supply waste risk"
-                    value={result.grades.supply_waste_risk}
-                    icon="/wf2/icon-supply.svg"
-                    banner="/wf2/photos/sine-supplies.jpg"
-                    valueTone={
-                      /high|critical|d|f/i.test(result.grades.supply_waste_risk)
-                        ? "red"
-                        : "default"
-                    }
-                  />
-                  <GradeCard
-                    title="Green Care score"
-                    value={`${result.grades.green_care} / 100`}
-                    icon="/wf2/icon-eco.svg"
-                    banner="/wf2/photos/sine-eco.jpg"
-                    valueTone="eco"
-                  />
+                  <button
+                    type="button"
+                    onClick={() => runRescue(result.iso3)}
+                    disabled={loading}
+                    className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-60"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" />
+                    Re-run
+                  </button>
                 </div>
               </div>
             </div>
-          )}
+          </div>
         </section>
 
         {/* Section 2: Mission Split with Skewed Highlight + 3 Open Pillars */}
@@ -641,7 +689,7 @@ export default function RescueLandingPage() {
               <div className="flex flex-wrap items-end justify-between gap-4">
                 <div>
                   <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-reflow-teal/75">
-                    Not a Chatbot — Four Live Workflows
+                    Four Live Workflows, Not a Chatbot
                   </p>
                   <h3 className="mt-1.5 text-xl font-semibold tracking-[-0.02em] text-reflow-teal-deep sm:text-2xl">
                     Deterministic n8n automation with local fallback
@@ -699,7 +747,7 @@ export default function RescueLandingPage() {
               <Quote className="h-10 w-10 text-health-red/30" strokeWidth={1.75} />
 
               <blockquote className="mt-4 text-lg font-medium leading-relaxed text-slate-700 sm:text-2xl">
-                Spend alone does not buy shorter waits — New Zealand spends 64% less than the US yet
+                Spend alone does not buy shorter waits. New Zealand spends 64% less than the US yet
                 delivers faster surgery and lower burnout. And a naive join on annual Q4 workforce
                 data silently drops{" "}
                 <span className="highlight-skew bg-health-red text-white">
@@ -757,43 +805,6 @@ export default function RescueLandingPage() {
 
       <LandingFooter />
       <SectionRail />
-    </div>
-  );
-}
-
-function GradeCard({
-  title,
-  value,
-  icon,
-  banner,
-  valueTone = "default",
-}: {
-  title: string;
-  value: string;
-  icon: string;
-  banner: string;
-  valueTone?: "default" | "red" | "eco";
-}) {
-  const valueClass =
-    valueTone === "red"
-      ? "text-health-red"
-      : valueTone === "eco"
-        ? "text-eco-teal"
-        : "text-reflow-teal-deep";
-  return (
-    <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
-      <div className="relative h-20 w-full overflow-hidden border-b border-slate-100">
-        <Image src={banner} alt={title} fill sizes="360px" className="object-cover" />
-      </div>
-      <div className="flex items-center gap-3 p-4">
-        <Image src={icon} alt="" width={36} height={36} unoptimized />
-        <div>
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-            {title}
-          </p>
-          <p className={`metric-num text-lg ${valueClass}`}>{value}</p>
-        </div>
-      </div>
     </div>
   );
 }
