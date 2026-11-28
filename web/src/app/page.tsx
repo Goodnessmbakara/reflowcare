@@ -111,9 +111,9 @@ export default function RescueLandingPage() {
 
   return (
     <div className="flex min-h-screen flex-col bg-white">
-      {/* Dark sticky top bar */}
-      <header className="sticky top-0 z-40 border-b border-white/10 bg-reflow-teal-deep text-white">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
+      {/* Dark sticky floating pill top bar */}
+      <header className="pointer-events-none sticky top-0 z-40 px-4 pt-3 sm:px-6 sm:pt-4">
+        <div className="pointer-events-auto mx-auto flex max-w-6xl items-center justify-between gap-4 rounded-full border border-white/15 bg-reflow-teal-deep/95 px-4 py-2.5 text-white shadow-lg shadow-reflow-teal-deep/15 backdrop-blur-md sm:px-6">
           <Link href="/" className="shrink-0">
             <Image
               src="/brand/reflowcare-logo-full-dark.svg"
@@ -158,13 +158,13 @@ export default function RescueLandingPage() {
           <div className="flex items-center gap-2">
             <Link
               href="/app/overview"
-              className="rounded-md border border-white/20 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/10 md:hidden"
+              className="rounded-full border border-white/20 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-white/10 md:hidden"
             >
               Command Center
             </Link>
             <a
               href="#hero"
-              className="rounded-md bg-eco-teal px-3.5 py-2 text-xs font-bold text-white transition-colors hover:bg-eco-teal/90"
+              className="rounded-full bg-eco-teal px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-eco-teal/90"
             >
               Run Rescue
             </a>
