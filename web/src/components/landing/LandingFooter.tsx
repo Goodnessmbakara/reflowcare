@@ -21,8 +21,8 @@ export function LandingFooter() {
               />
             </Link>
             <p className="mt-4 max-w-sm text-xs leading-relaxed text-slate-300/90">
-              ReflowCare rebalances hospital capacity, medical supplies, and waste, calmly and
-              clearly, with receipts.
+              Hospital capacity planning, medical supply redistribution, and verified SDG 12
+              reporting for health systems.
             </p>
             <p className="mt-4 text-[11px] font-medium text-slate-400">
               ReflowCare © 2026 · Track 1 Health (UN SDG 12)

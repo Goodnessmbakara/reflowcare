@@ -55,7 +55,7 @@ const WAVE_NODES: WaveNode[] = [
   {
     id: "scale",
     pill: "32 Countries",
-    caption: "212 health systems analyzed (2018–2024)",
+    caption: "212 regional health systems tracked (2018–2024)",
     layer: "L1",
     tone: "teal",
     photo: "/wf2/photos/sine-global.jpg",
@@ -67,47 +67,47 @@ const WAVE_NODES: WaveNode[] = [
   {
     id: "bed-day",
     pill: "£562 / bed-day",
-    caption: "Blocked bed cost (£2.7bn/yr UK delayed discharges)",
+    caption: "Average blocked-bed cost (£2.7bn/yr in UK delayed discharges)",
     layer: "L2",
     tone: "teal",
-    photo: "/wf2/photos/hero-ward.jpg",
-    alt: "Clinicians collaborating at an acute hospital ward station",
-    objectPosition: "top",
+    photo: "/wf2/photos/sine-beds.jpg",
+    alt: "Modern acute hospital bed in a bright inpatient ward",
+    objectPosition: "center",
     position: "below",
     x: 300,
   },
   {
     id: "meds-waste",
     pill: ">£480M / yr",
-    caption: "~3,400t medicines disposed in England (NPA 2025)",
+    caption: "~3,400 tonnes of unused medicines disposed in England (NPA 2025)",
     layer: "L2",
     tone: "red",
-    photo: "/wf2/photos/hero-pharmacy.jpg",
-    alt: "Clinical pharmacist inspecting sterile medication trays",
-    objectPosition: "top",
+    photo: "/wf2/photos/sine-medicines.jpg",
+    alt: "Hospital pharmacy medicine vials and sterile blister packs",
+    objectPosition: "center",
     position: "above",
     x: 485,
   },
   {
     id: "eco-burn",
     pill: "40 kWh · 400 L",
-    caption: "Power & water burned per excess bed-day (4.5 kg waste)",
+    caption: "Electricity and water used per excess bed-day (plus 4.5 kg waste)",
     layer: "L2",
     tone: "eco",
     photo: "/wf2/photos/sine-eco.jpg",
     alt: "Sustainable hospital exterior with rooftop solar panels",
-    objectPosition: "center",
+    objectPosition: "top",
     position: "below",
     x: 670,
   },
   {
     id: "crash-clock",
     pill: "2 Quarters",
-    caption: "Early crash alert before vacancy → burnout hits ER",
+    caption: "Lead time before rising nurse burnout hits ED 4-hour waits",
     layer: "L1",
     tone: "red",
-    photo: "/wf2/photos/sine-supplies.jpg",
-    alt: "Modern hospital sterile supply shelving and kits",
+    photo: "/wf2/photos/hero-ward.jpg",
+    alt: "Clinicians in teal scrubs reviewing charts beside an acute ward telemetry monitor",
     objectPosition: "center",
     position: "above",
     x: 855,
@@ -136,14 +136,14 @@ export function ImpactSineWave() {
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="mx-auto max-w-2xl text-center">
           <p className="text-[11px] font-bold uppercase tracking-widest text-eco-teal">
-            Verified Scale &amp; Benchmarks
+            Clinical &amp; Cost Benchmarks
           </p>
           <h2 className="mt-2 text-3xl font-semibold tracking-tight text-reflow-teal-deep sm:text-4xl">
-            Why capacity, supply, and climate move together
+            Why beds, supplies, and energy move together
           </h2>
           <div className="mt-3 flex flex-wrap items-center justify-center gap-2 text-xs text-slate-500">
             <SourceBadge layer="L1" />
-            <span>2018–2024 Official Track 1 CSVs</span>
+            <span>2018–2024 Hospital Performance Data</span>
             <span className="text-slate-300">·</span>
             <SourceBadge layer="L2" />
             <span>King’s Fund, NPA, NHS RTT &amp; SDG 12 factors</span>

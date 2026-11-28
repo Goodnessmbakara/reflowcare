@@ -74,22 +74,22 @@ const WORKFLOW_CARDS: {
   {
     num: "01",
     title: "Burnout Watchdog",
-    desc: "Alerts 2 quarters ahead when vacancy → burnout (r = +0.580) threatens ER 4-hr care.",
+    desc: "Flags rising vacancy and burnout trends (r = +0.580) six months before emergency department waits deteriorate.",
   },
   {
     num: "02",
     title: "Paired Load + Swap",
-    desc: "Emits patient-rebalance + supply-transfer tickets only when net £ and net CO₂e are positive.",
+    desc: "Pairs patient-load transfers with matching supply swaps only when both cash and carbon savings stay net positive.",
   },
   {
     num: "03",
     title: "PO Blocker",
-    desc: "Intercepts “Order 500 Surgical Kits” when sister-hospital surplus covers demand.",
+    desc: "Holds duplicate orders like 500 surgical kits whenever a sister hospital already holds usable surplus.",
   },
   {
     num: "04",
     title: "CFO & SDG 12 Receipt",
-    desc: "Signed WhatsApp/Slack/Email approval writes an immutable audit row and downloadable certificate.",
+    desc: "One-click approval via Slack, WhatsApp, or Email logs an audit entry and generates a downloadable finance receipt.",
   },
 ];
 
@@ -274,8 +274,8 @@ export default function RescueLandingPage() {
               </p>
 
               <p className="mt-5 max-w-md text-sm leading-relaxed text-slate-600 sm:text-base">
-                Rebalance hospital waits, rescue expiring medical supplies, and cut energy and
-                waste. Test any country in 15 seconds with no login.
+                Shift elective backlogs between sister sites, move expiring stock before write-off,
+                and cut utility waste. Run a live country model in 15 seconds.
               </p>
 
               {/* Unified 15-second rescue bar */}
@@ -515,13 +515,13 @@ export default function RescueLandingPage() {
 
               <div className="lg:col-span-7">
                 <p className="text-base leading-relaxed text-slate-600">
-                  Most teams treat waitlists, pharmacy expiry, and hospital utilities as separate
-                  spreadsheets. ReflowCare connects the official 32-country, 212-region Track 1
-                  telemetry with cited 2025–2026 benchmarks so directors rebalance backlogs,
-                  pharmacists swap expiring stock before write-off, and CFOs book electricity,
-                  water, waste, and cash savings on the same day.
+                  Waiting lists, expiring pharmacy stock, and rising utility bills are all part of
+                  the same capacity problem. ReflowCare gives your operations, pharmacy, and
+                  finance teams one shared workspace to move electives to open beds, transfer
+                  near-expiry kits across sister hospitals, and log every pound, kilowatt-hour, and
+                  kilogram of clinical waste saved.
                 </p>
-                <div className="mt-6">
+                <div className="mt-7">
                   <Link
                     href="/app/overview"
                     className="inline-flex min-h-[42px] items-center gap-2 rounded-lg border border-reflow-teal/40 px-5 py-2.5 text-sm font-semibold text-reflow-teal transition-colors hover:bg-mist"
@@ -533,14 +533,14 @@ export default function RescueLandingPage() {
               </div>
             </div>
 
-            <div className="mt-10 grid gap-8 sm:mt-16 md:grid-cols-3 md:gap-10">
+            <div className="mt-16 grid gap-8 sm:mt-24 md:grid-cols-3 md:gap-10">
               <div className="flex items-start gap-5">
                 <CapacityIllustration />
                 <div>
                   <h3 className="text-lg font-semibold text-reflow-teal-deep">Capacity</h3>
                   <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
-                    Close intra-country regional wait gaps (12.2w–19.3w in the UK) and unlock acute
-                    beds without building energy-hungry new wings.
+                    Spot regional wait-time gaps early (12.2w to 19.3w across UK trusts) and open
+                    existing acute beds instead of funding new ward capacity.
                   </p>
                   <Link
                     href="/app/simulate"
@@ -556,8 +556,8 @@ export default function RescueLandingPage() {
                 <div>
                   <h3 className="text-lg font-semibold text-reflow-teal-deep">Supply</h3>
                   <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
-                    Predict 60-day expiry risk from workforce slowdowns, auto-swap stock across
-                    sister hospitals, and intercept duplicate purchase orders.
+                    Flag stock expiring within 60 days when theatre throughput slows, route
+                    transfers to sister sites, and stop duplicate purchase orders before sign-off.
                   </p>
                   <Link
                     href="/app/supply"
@@ -575,8 +575,8 @@ export default function RescueLandingPage() {
                     Eco (SDG 12)
                   </h3>
                   <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
-                    Convert every avoided bed-day and rescued surgical kit into editable kWh, water
-                    liters, clinical waste, and CO₂e receipts.
+                    Turn every freed bed-day and rescued surgical kit into auditable energy, water,
+                    clinical waste, and carbon figures your finance team can verify.
                   </p>
                   <Link
                     href="/app/eco"
@@ -593,15 +593,15 @@ export default function RescueLandingPage() {
         {/* Section 3: Curved Dotted Impact Wave */}
         <ImpactSineWave />
 
-        {/* Section 4: Role Lenses + 4-Stage Deterministic Automation Pipeline */}
+        {/* Section 4: Role Lenses + 4-Stage Operational Workflows */}
         <section id="roles" className="scroll-mt-24 border-t border-slate-200/70 bg-mist/60 px-4 py-14 sm:px-6 sm:py-20">
           <div className="mx-auto max-w-6xl">
             <div className="max-w-2xl">
               <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-reflow-teal/75">
-                Role-Locked Permissions
+                Role-Based Access
               </p>
               <h2 className="mt-2 text-2xl font-semibold tracking-[-0.02em] text-reflow-teal-deep sm:text-3xl">
-                One autopilot. Three role lenses.
+                Built for Ward Ops, Pharmacy, and Finance
               </h2>
             </div>
 
@@ -623,8 +623,8 @@ export default function RescueLandingPage() {
                     For Ward Ops
                   </h3>
                   <p className="mt-2 text-sm font-normal leading-relaxed text-slate-600">
-                    Rebalance elective backlog, compress excess length of stay, and monitor the
-                    2-quarter burnout crash clock.
+                    Rebalance elective waitlists, trim excess length of stay, and catch nurse
+                    burnout two quarters before ED waits spike.
                   </p>
                 </div>
                 <span className="mt-5 inline-flex items-center gap-1.5 text-xs font-semibold text-reflow-teal group-hover:underline">
@@ -650,8 +650,8 @@ export default function RescueLandingPage() {
                     For Pharmacists
                   </h3>
                   <p className="mt-2 text-sm font-normal leading-relaxed text-slate-600">
-                    Monitor 60-day expiry pools, approve sister-hospital swaps, and test or block
-                    duplicate 500-kit purchase orders.
+                    Track 60-day expiry pools, approve sister-hospital transfers, and block
+                    duplicate 500-kit purchase orders automatically.
                   </p>
                 </div>
                 <span className="mt-5 inline-flex items-center gap-1.5 text-xs font-semibold text-reflow-teal group-hover:underline">
@@ -677,8 +677,8 @@ export default function RescueLandingPage() {
                     For Health Authority CFOs
                   </h3>
                   <p className="mt-2 text-sm font-normal leading-relaxed text-slate-600">
-                    Edit £562/bed-day and eco unit assumptions, inspect the append-only IAM audit log,
-                    and export SDG 12 certificates.
+                    Adjust bed-day (£562) and utility cost assumptions, review the full approval
+                    log, and export SDG 12 savings certificates.
                   </p>
                 </div>
                 <span className="mt-5 inline-flex items-center gap-1.5 text-xs font-semibold text-reflow-teal group-hover:underline">
@@ -692,10 +692,10 @@ export default function RescueLandingPage() {
               <div className="flex flex-wrap items-end justify-between gap-4">
                 <div>
                   <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-reflow-teal/75">
-                    Four Live Workflows, Not a Chatbot
+                    Automated Operational Workflows
                   </p>
                   <h3 className="mt-1.5 text-xl font-semibold tracking-[-0.02em] text-reflow-teal-deep sm:text-2xl">
-                    Deterministic n8n automation with local fallback
+                    Four workflows built around real sign-off
                   </h3>
                 </div>
                 <Link
@@ -750,13 +750,14 @@ export default function RescueLandingPage() {
               <Quote className="h-10 w-10 text-health-red/30" strokeWidth={1.75} />
 
               <blockquote className="mt-4 text-lg font-medium leading-relaxed text-slate-700 sm:text-2xl">
-                Spend alone does not buy shorter waits. New Zealand spends 64% less than the US yet
-                delivers faster surgery and lower burnout. And a naive join on annual Q4 workforce
-                data silently drops{" "}
+                Higher budgets alone do not clear waiting lists. New Zealand spends 64% less per
+                capita than the US while keeping surgery waits shorter and staff burnout lower.
+                Even on the data side, joining annual Q4 workforce surveys straight onto quarterly
+                hospital metrics drops{" "}
                 <span className="highlight-skew bg-health-red text-white">
-                  <span>75% of quarterly rows</span>
+                  <span>75% of records</span>
                 </span>
-                . ReflowCare audits all five data traps and turns forecasts into{" "}
+                . ReflowCare checks all five reporting traps before turning forecasts into{" "}
                 <span className="highlight-skew bg-eco-teal text-white">
                   <span>verified operational savings.</span>
                 </span>
@@ -796,10 +797,10 @@ export default function RescueLandingPage() {
               </div>
 
               <p className="mt-5 text-base font-semibold text-reflow-teal-deep">
-                5 Data Traps · Causal Q4 Fill
+                Data Integrity · Causal Q4 Fill
               </p>
               <p className="mt-1 text-xs text-slate-500">
-                Real R² / MAE Models · Signed Webhooks · Zero Black-Box Chat
+                Validated R² / MAE models · Signed approvals · Full audit trail
               </p>
             </div>
           </div>
