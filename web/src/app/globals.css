@@ -27,30 +27,52 @@
   --color-ok-green: #15803d;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-manrope), "Manrope", sans-serif;
+  --font-display: var(--font-display), "Plus Jakarta Sans", sans-serif;
+  --font-sans: var(--font-sans), "DM Sans", sans-serif;
+  --font-mono: var(--font-mono), "JetBrains Mono", monospace;
 }
 
-html {
-  scroll-behavior: smooth;
-  overflow-x: clip;
-  font-family: var(--font-manrope), "Manrope", sans-serif;
-}
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    overflow-x: clip;
+    font-family: var(--font-sans), "DM Sans", sans-serif;
+  }
 
-body {
-  overflow-x: clip;
-  background: var(--mist);
-  color: var(--reflow-teal-deep);
-  font-family: var(--font-manrope), "Manrope", sans-serif;
-  -webkit-tap-highlight-color: transparent;
-}
+  body {
+    overflow-x: clip;
+    background: var(--mist);
+    color: var(--reflow-teal-deep);
+    font-family: var(--font-sans), "DM Sans", sans-serif;
+    font-size: 15px;
+    line-height: 1.55;
+    -webkit-tap-highlight-color: transparent;
+  }
 
-button,
-input,
-select,
-textarea,
-svg text,
-svg tspan {
-  font-family: inherit;
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display), "Plus Jakarta Sans", sans-serif;
+    letter-spacing: -0.03em;
+    line-height: 1.08;
+  }
+
+  button,
+  input,
+  select,
+  textarea,
+  svg text,
+  svg tspan {
+    font-family: inherit;
+  }
+
+  code,
+  kbd,
+  pre,
+  samp {
+    font-family: var(--font-mono), "JetBrains Mono", monospace;
+    font-variant-numeric: tabular-nums;
+  }
 }
 
 .no-scrollbar {
@@ -63,9 +85,18 @@ svg tspan {
 }
 
 .metric-num {
+  font-family: var(--font-mono), "JetBrains Mono", monospace;
   font-variant-numeric: tabular-nums;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.02em;
+}
+
+.eyebrow {
+  font-family: var(--font-mono), "JetBrains Mono", monospace;
+  font-size: 11px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
 }
 
 .highlight-skew {
