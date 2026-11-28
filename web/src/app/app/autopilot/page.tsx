@@ -63,21 +63,22 @@ export default function AutopilotPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-extrabold text-reflow-teal-deep">Autopilot</h1>
+          <h1 className="text-2xl font-semibold text-reflow-teal-deep">Autopilot</h1>
           <p className="text-sm text-slate-500">
             Four live workflows · n8n dual-mode fallback · role-locked approvals.
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex w-full gap-2 sm:w-auto">
           <input
             value={iso3}
+            maxLength={3}
             onChange={(e) => setIso3(e.target.value.toUpperCase())}
-            className="w-24 rounded-lg border border-slate-200 px-2 py-2 text-sm"
+            className="min-h-[44px] w-24 rounded-lg border border-slate-200 px-2.5 py-2 text-base sm:text-sm"
           />
           <button
             type="button"
             onClick={runAll}
-            className="rounded-lg bg-reflow-teal px-4 py-2 text-sm font-bold text-white"
+            className="min-h-[44px] flex-1 rounded-lg bg-reflow-teal px-4 py-2 text-sm font-bold text-white sm:flex-none"
           >
             Run all 4
           </button>
@@ -97,7 +98,7 @@ export default function AutopilotPage() {
           <div key={w.id} className="rounded-lg border border-slate-200 bg-white p-4">
             <div className="flex items-start justify-between gap-2">
               <h2 className="text-sm font-bold text-reflow-teal-deep">{w.name}</h2>
-              <span className="rounded bg-mist px-2 py-0.5 text-[10px] font-semibold uppercase text-slate-600">
+              <span className="shrink-0 rounded bg-mist px-2 py-0.5 text-[10px] font-semibold uppercase text-slate-600">
                 {w.status}
               </span>
             </div>
@@ -106,7 +107,7 @@ export default function AutopilotPage() {
               <button
                 type="button"
                 onClick={() => approveTicket(w.ticket_id!, "ward_ops")}
-                className="mt-3 text-xs font-semibold text-reflow-teal"
+                className="mt-2 inline-flex min-h-[36px] items-center text-xs font-semibold text-reflow-teal"
               >
                 Approve ticket (Ward Ops)
               </button>
@@ -114,7 +115,7 @@ export default function AutopilotPage() {
             {w.receipt_id && (
               <Link
                 href={`/app/receipt/${w.receipt_id}`}
-                className="mt-3 inline-block text-xs font-semibold text-reflow-teal"
+                className="mt-2 inline-flex min-h-[36px] items-center text-xs font-semibold text-reflow-teal"
               >
                 Open CFO receipt →
               </Link>
@@ -126,7 +127,7 @@ export default function AutopilotPage() {
       {receiptId && (
         <Link
           href={`/app/receipt/${receiptId}`}
-          className="inline-flex rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-reflow-teal"
+          className="inline-flex min-h-[40px] items-center rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-reflow-teal"
         >
           Latest receipt {receiptId}
         </Link>
@@ -143,7 +144,7 @@ export default function AutopilotPage() {
           {ledger.map((row) => (
             <li
               key={String(row.id)}
-              className="rounded-md border border-slate-200 bg-white px-3 py-2 text-xs text-slate-600"
+              className="break-words rounded-md border border-slate-200 bg-white px-3 py-2 text-xs text-slate-600"
             >
               <span className="font-semibold text-reflow-teal">{String(row.action)}</span> ·{" "}
               {String(row.role ?? "public")} · {String(row.ts)}

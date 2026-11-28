@@ -43,17 +43,23 @@ export default function CountryPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-extrabold text-reflow-teal-deep">{data.country.name}</h1>
+          <h1 className="text-2xl font-semibold text-reflow-teal-deep">{data.country.name}</h1>
           <p className="text-sm text-slate-500">
             Wait {data.country.wait_weeks}w · Burnout {data.country.burnout} · Intl recruit{" "}
             {data.international_recruit_pct}%
           </p>
         </div>
         <div className="flex gap-2">
-          <Link href={`/app/simulate?iso3=${data.country.iso3}`} className="rounded-lg bg-reflow-teal px-3 py-2 text-xs font-bold text-white">
+          <Link
+            href={`/app/simulate?iso3=${data.country.iso3}`}
+            className="inline-flex min-h-[40px] items-center rounded-lg bg-reflow-teal px-3.5 py-2 text-xs font-bold text-white"
+          >
             Simulate
           </Link>
-          <Link href={`/app/supply?iso3=${data.country.iso3}`} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-reflow-teal">
+          <Link
+            href={`/app/supply?iso3=${data.country.iso3}`}
+            className="inline-flex min-h-[40px] items-center rounded-lg border border-slate-200 px-3.5 py-2 text-xs font-semibold text-reflow-teal"
+          >
             Supply
           </Link>
         </div>
@@ -80,10 +86,10 @@ export default function CountryPage() {
         </div>
         <div className="h-56">
           <ResponsiveContainer>
-            <LineChart data={data.quarters}>
+            <LineChart data={data.quarters} margin={{ top: 8, right: 8, bottom: 4, left: 0 }}>
               <CartesianGrid stroke="#e2e8f0" strokeDasharray="3 3" />
-              <XAxis dataKey="year_quarter" tick={{ fontSize: 10 }} />
-              <YAxis tick={{ fontSize: 10 }} />
+              <XAxis dataKey="year_quarter" minTickGap={24} tick={{ fontSize: 10 }} />
+              <YAxis width={34} tick={{ fontSize: 10 }} />
               <Tooltip />
               <Line type="monotone" dataKey="elective_wait_weeks" stroke="#004058" strokeWidth={2} dot={false} />
             </LineChart>
@@ -98,16 +104,16 @@ export default function CountryPage() {
             <thead className="bg-mist text-xs uppercase text-slate-500">
               <tr>
                 <th className="px-3 py-2">System</th>
-                <th className="px-3 py-2">Wait (w)</th>
-                <th className="px-3 py-2">Burnout</th>
+                <th className="whitespace-nowrap px-3 py-2">Wait (w)</th>
+                <th className="whitespace-nowrap px-3 py-2">Burnout</th>
               </tr>
             </thead>
             <tbody>
               {data.regions.map((r) => (
                 <tr key={r.system_code} className="border-t border-slate-100">
                   <td className="px-3 py-2 font-medium">{r.name}</td>
-                  <td className="metric-num px-3 py-2">{r.elective_wait_weeks}</td>
-                  <td className="metric-num px-3 py-2">{r.burnout_index}</td>
+                  <td className="metric-num whitespace-nowrap px-3 py-2">{r.elective_wait_weeks}</td>
+                  <td className="metric-num whitespace-nowrap px-3 py-2">{r.burnout_index}</td>
                 </tr>
               ))}
             </tbody>

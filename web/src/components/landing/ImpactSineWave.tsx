@@ -26,7 +26,7 @@ const TONE_STYLE: Record<
     dot: "bg-reflow-teal",
   },
   red: {
-    hex: "#D02125",
+    hex: "#9E2F36",
     pill: "bg-health-red text-white",
     dot: "bg-health-red",
   },
@@ -121,7 +121,7 @@ export function ImpactSineWave() {
   return (
     <section
       id="impact"
-      className="relative overflow-hidden border-t border-slate-100 bg-white py-20 sm:py-28"
+      className="relative scroll-mt-24 overflow-hidden border-t border-slate-100 bg-white py-14 sm:py-24"
     >
       {/* Framing corner capsules */}
       <div
@@ -138,7 +138,7 @@ export function ImpactSineWave() {
           <p className="text-[11px] font-bold uppercase tracking-widest text-eco-teal">
             Verified Scale &amp; Benchmarks
           </p>
-          <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-reflow-teal-deep sm:text-4xl">
+          <h2 className="mt-2 text-3xl font-semibold tracking-tight text-reflow-teal-deep sm:text-4xl">
             Why capacity, supply, and climate move together
           </h2>
           <div className="mt-3 flex flex-wrap items-center justify-center gap-2 text-xs text-slate-500">
@@ -239,7 +239,7 @@ export function ImpactSineWave() {
                 )}
 
                 <span
-                  className={`inline-flex items-center rounded-full px-3.5 py-1 text-xs font-extrabold tracking-tight shadow-xs ${toneStyle.pill}`}
+                  className={`inline-flex items-center rounded-full px-3.5 py-1 text-xs font-semibold tracking-tight shadow-xs ${toneStyle.pill}`}
                 >
                   {node.pill}
                 </span>
@@ -270,7 +270,7 @@ export function ImpactSineWave() {
         </div>
 
         {/* Mobile / tablet vertical dotted timeline */}
-        <div className="relative mx-auto mt-12 max-w-md space-y-6 border-l-2 border-dashed border-eco-teal/40 pl-6 lg:hidden">
+        <div className="relative ml-2 mt-12 max-w-md space-y-6 border-l-2 border-dashed border-eco-teal/40 pl-6 sm:mx-auto lg:hidden">
           {WAVE_NODES.map((node) => {
             const objPosClass =
               node.objectPosition === "top" ? "object-top" : "object-center";
@@ -291,10 +291,10 @@ export function ImpactSineWave() {
                     className={`object-cover ${objPosClass}`}
                   />
                 </div>
-                <div>
+                <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <span
-                      className={`inline-flex items-center rounded-full px-3 py-0.5 text-xs font-extrabold ${toneStyle.pill}`}
+                      className={`inline-flex items-center rounded-full px-3 py-0.5 text-xs font-semibold ${toneStyle.pill}`}
                     >
                       {node.pill}
                     </span>

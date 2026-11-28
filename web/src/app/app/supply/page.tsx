@@ -41,7 +41,7 @@ function SupplyInner() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-extrabold text-reflow-teal-deep">Supply expiry & swap</h1>
+        <h1 className="text-2xl font-semibold text-reflow-teal-deep">Supply expiry & swap</h1>
         <p className="text-sm text-slate-500">
           Four clinical pools for {iso3} · Auto-swap matchmaker · PO blocker (Pharmacist).
         </p>
@@ -94,7 +94,7 @@ function SupplyInner() {
         <button
           type="button"
           onClick={testPo}
-          className="mt-3 rounded-lg bg-reflow-teal px-4 py-2 text-sm font-bold text-white"
+          className="mt-3 min-h-[44px] w-full rounded-lg bg-reflow-teal px-4 py-2 text-sm font-bold text-white sm:w-auto"
         >
           Run PO blocker
         </button>

@@ -52,19 +52,19 @@ export default function ReceiptPage() {
           <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
             CFO &amp; SDG 12 certificate
           </p>
-          <h1 className="text-2xl font-extrabold text-reflow-teal-deep">
+          <h1 className="text-2xl font-semibold text-reflow-teal-deep">
             {String(data.country_name)}
           </h1>
           <p className="text-xs text-slate-500">Receipt {id}</p>
         </div>
-        <div className="flex gap-2">
-          <button type="button" onClick={downloadMd} className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold">
+        <div className="flex w-full flex-wrap gap-2 sm:w-auto">
+          <button type="button" onClick={downloadMd} className="min-h-[40px] flex-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold sm:flex-none">
             Markdown
           </button>
-          <button type="button" onClick={downloadJson} className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold">
+          <button type="button" onClick={downloadJson} className="min-h-[40px] flex-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold sm:flex-none">
             JSON
           </button>
-          <button type="button" onClick={() => window.print()} className="rounded-lg bg-reflow-teal px-3 py-1.5 text-xs font-bold text-white">
+          <button type="button" onClick={() => window.print()} className="min-h-[40px] flex-1 rounded-lg bg-reflow-teal px-3 py-1.5 text-xs font-bold text-white sm:flex-none">
             Print
           </button>
         </div>
@@ -97,7 +97,7 @@ function Cell({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-lg border border-slate-200 bg-white p-3">
       <p className="text-[10px] uppercase text-slate-500">{label}</p>
-      <p className="metric-num text-lg text-reflow-teal">{value}</p>
+      <p className="metric-num break-words text-base text-reflow-teal sm:text-lg">{value}</p>
     </div>
   );
 }

@@ -17,13 +17,39 @@ export default function AuditPage() {
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-2xl font-extrabold text-reflow-teal-deep">Audit ledger</h1>
+        <h1 className="text-2xl font-semibold text-reflow-teal-deep">Audit ledger</h1>
         <p className="text-sm text-slate-500">
           Append-only who / role scope / action / timestamp — IAM hook for Victor &amp; Keyao.
         </p>
       </div>
       {error && <p className="text-sm text-health-red">{error}</p>}
-      <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+      <div className="space-y-2.5 sm:hidden">
+        {rows.map((r) => (
+          <div key={String(r.id)} className="rounded-lg border border-slate-200 bg-white p-3.5 text-xs">
+            <div className="flex items-start justify-between gap-2">
+              <p className="font-semibold text-reflow-teal-deep">{String(r.action)}</p>
+              {r.allowed === false ? (
+                <span className="shrink-0 rounded bg-health-red/10 px-2 py-0.5 text-[10px] font-bold text-health-red">
+                  No
+                </span>
+              ) : (
+                <span className="shrink-0 rounded bg-ok-green/10 px-2 py-0.5 text-[10px] font-bold text-ok-green">
+                  Yes
+                </span>
+              )}
+            </div>
+            <p className="mt-1 text-slate-600">Role: {String(r.role ?? "—")}</p>
+            <p className="mt-1 break-all text-[11px] text-slate-500">{String(r.ts)}</p>
+          </div>
+        ))}
+        {!rows.length && (
+          <div className="rounded-lg border border-slate-200 bg-white px-3 py-6 text-center text-sm text-slate-500">
+            No audit rows yet — run a rescue or autopilot action.
+          </div>
+        )}
+      </div>
+
+      <div className="hidden overflow-x-auto rounded-lg border border-slate-200 bg-white sm:block">
         <table className="w-full text-left text-sm">
           <thead className="bg-mist text-xs uppercase text-slate-500">
             <tr>

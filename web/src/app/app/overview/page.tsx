@@ -39,20 +39,23 @@ export default function OverviewPage() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-2xl font-extrabold text-reflow-teal-deep">Global overview</h1>
+        <h1 className="text-2xl font-semibold text-reflow-teal-deep">Global overview</h1>
         <p className="mt-1 text-sm text-slate-500">
           Pandemic shock, spend-vs-capacity frontier, and the five mandatory data traps.
         </p>
       </div>
 
       <section className="rounded-lg border border-slate-200 bg-white p-4">
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-sm font-bold text-reflow-teal">Spend vs elective wait (2024)</h2>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-sm font-bold text-reflow-teal">Spend vs elective wait (2024)</h2>
+            <p className="text-[11px] text-slate-500">X: health spend / cap (USD) · Y: wait (weeks)</p>
+          </div>
           <SourceBadge layer="L1" />
         </div>
-        <div className="h-72 w-full">
+        <div className="h-64 w-full sm:h-72">
           <ResponsiveContainer>
-            <ScatterChart margin={{ top: 8, right: 8, bottom: 8, left: 8 }}>
+            <ScatterChart margin={{ top: 8, right: 12, bottom: 20, left: 0 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
               <XAxis
                 type="number"
@@ -60,15 +63,15 @@ export default function OverviewPage() {
                 name="Spend"
                 unit="$"
                 tick={{ fontSize: 11 }}
-                label={{ value: "Health spend / cap (USD)", position: "insideBottom", offset: -2, fontSize: 11 }}
+                label={{ value: "Health spend / cap (USD)", position: "insideBottom", offset: -10, fontSize: 11 }}
               />
               <YAxis
                 type="number"
                 dataKey="y_wait"
                 name="Wait"
                 unit="w"
+                width={36}
                 tick={{ fontSize: 11 }}
-                label={{ value: "Elective wait (weeks)", angle: -90, position: "insideLeft", fontSize: 11 }}
               />
               <Tooltip cursor={{ strokeDasharray: "3 3" }} />
               <Scatter data={data.frontier} fill="#004058" name="Countries" />
@@ -135,7 +138,7 @@ export default function OverviewPage() {
             <Link
               key={c.iso3}
               href={`/app/country/${c.iso3}`}
-              className="rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-reflow-teal hover:bg-mist"
+              className="inline-flex min-h-[36px] items-center rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-reflow-teal hover:bg-mist"
             >
               {c.name}
             </Link>

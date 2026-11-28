@@ -71,7 +71,7 @@ function SimulateInner() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-extrabold text-reflow-teal-deep">Capacity simulator</h1>
+        <h1 className="text-2xl font-semibold text-reflow-teal-deep">Capacity simulator</h1>
         <p className="text-sm text-slate-500">
           Rebalance elective backlog, compress LOS, mitigate vacancies — unlock beds without new wings.
         </p>
@@ -83,8 +83,9 @@ function SimulateInner() {
             <span className="font-medium">Country (ISO3)</span>
             <input
               value={iso3}
+              maxLength={3}
               onChange={(e) => setIso3(e.target.value.toUpperCase())}
-              className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2"
+              className="mt-1 min-h-[44px] w-full rounded-lg border border-slate-200 px-3 py-2 text-base sm:text-sm"
             />
           </label>
           <Slider label={`Backlog rebalanced ${rebalance}%`} min={0} max={40} value={rebalance} onChange={setRebalance} />
@@ -93,7 +94,7 @@ function SimulateInner() {
           <button
             type="button"
             onClick={commit}
-            className="w-full rounded-lg bg-reflow-teal py-2.5 text-sm font-bold text-white"
+            className="min-h-[44px] w-full rounded-lg bg-reflow-teal py-2.5 text-sm font-bold text-white"
           >
             Commit rebalance (Ward Ops)
           </button>
@@ -155,7 +156,7 @@ function Slider({
         step={step}
         value={value}
         onChange={(e) => onChange(Number(e.target.value))}
-        className="mt-2 w-full accent-reflow-teal"
+        className="mt-2 h-2 w-full cursor-pointer accent-reflow-teal"
       />
     </label>
   );
@@ -165,7 +166,7 @@ function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-md bg-mist p-3">
       <dt className="text-[10px] uppercase text-slate-500">{label}</dt>
-      <dd className="metric-num text-xl text-reflow-teal">{value}</dd>
+      <dd className="metric-num break-words text-lg text-reflow-teal sm:text-xl">{value}</dd>
     </div>
   );
 }

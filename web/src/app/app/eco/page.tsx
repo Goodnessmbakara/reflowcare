@@ -19,13 +19,13 @@ export default function EcoPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-extrabold text-reflow-teal-deep">Environmental ledger</h1>
+          <h1 className="text-2xl font-semibold text-reflow-teal-deep">Environmental ledger</h1>
           <p className="text-sm text-slate-500">SDG 12 Green Care — bed-days &amp; rescued kits → kWh, water, waste, CO₂e.</p>
         </div>
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-reflow-teal"
+          className="inline-flex min-h-[40px] items-center rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-reflow-teal"
         >
           Edit assumptions
         </button>
@@ -37,7 +37,7 @@ export default function EcoPage() {
         <p className="mt-1 text-xs text-slate-500">0–100 normalized efficiency</p>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Meter label="Electricity" value={`${kwh.toLocaleString()} kWh`} />
         <Meter label="Water" value={`${liters.toLocaleString()} L`} />
         <Meter label="Clinical waste" value={`${waste.toFixed(1)} kg`} />

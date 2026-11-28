@@ -37,41 +37,44 @@ export default function ImpactCardPage() {
 
   return (
     <div className="flex min-h-screen flex-col bg-mist">
-      <header className="border-b border-slate-200 bg-white px-4 py-3">
-        <div className="mx-auto flex max-w-lg items-center justify-between gap-3">
-          <Link href="/">
+      <header className="border-b border-slate-200 bg-white px-3 py-2.5 sm:px-4 sm:py-3">
+        <div className="mx-auto flex max-w-lg items-center justify-between gap-2 sm:gap-3">
+          <Link href="/" className="shrink-0">
             <Image
               src="/brand/reflowcare-logo-full.png"
               alt="ReflowCare"
               width={128}
               height={32}
-              className="h-8 w-auto"
+              className="h-7 w-auto sm:h-8"
             />
           </Link>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
             <button
               type="button"
               onClick={copyShareLink}
-              className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2.5 py-1 text-xs font-semibold text-reflow-teal hover:bg-mist"
+              className="inline-flex min-h-[36px] items-center gap-1 whitespace-nowrap rounded-md border border-slate-200 px-2.5 py-1 text-xs font-semibold text-reflow-teal hover:bg-mist"
             >
               {copied ? (
                 <>
                   <Check className="h-3.5 w-3.5 text-ok-green" />
-                  Copied link
+                  <span className="sm:hidden">Copied</span>
+                  <span className="hidden sm:inline">Copied link</span>
                 </>
               ) : (
                 <>
                   <Share2 className="h-3.5 w-3.5" />
-                  Copy share link
+                  <span className="sm:hidden">Share</span>
+                  <span className="hidden sm:inline">Copy share link</span>
                 </>
               )}
             </button>
             <button
               type="button"
               onClick={() => window.print()}
-              className="text-xs font-semibold text-reflow-teal hover:underline"
+              className="inline-flex min-h-[36px] items-center whitespace-nowrap text-xs font-semibold text-reflow-teal hover:underline"
             >
-              Print / Save PDF
+              <span className="sm:hidden">PDF</span>
+              <span className="hidden sm:inline">Print / Save PDF</span>
             </button>
           </div>
         </div>
@@ -94,7 +97,7 @@ export default function ImpactCardPage() {
                 <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
                   Autonomous Rescue Impact
                 </p>
-                <h1 className="text-xl font-extrabold text-reflow-teal-deep">
+                <h1 className="text-xl font-semibold text-reflow-teal-deep">
                   {data.country_name}
                 </h1>
                 <p className="text-xs text-slate-500">Run {data.run_id}</p>
@@ -166,8 +169,8 @@ function Item({
 
 function GradeItem({ label, value, icon }: { label: string; value: string; icon: string }) {
   return (
-    <div className="flex items-center gap-2 rounded-md border border-slate-200 bg-white px-2.5 py-2">
-      <Image src={icon} alt="" width={24} height={24} unoptimized />
+    <div className="flex flex-col items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 py-2.5 text-center sm:flex-row sm:gap-2 sm:py-2 sm:text-left">
+      <Image src={icon} alt="" width={24} height={24} unoptimized className="shrink-0" />
       <div className="min-w-0">
         <p className="truncate text-[10px] uppercase text-slate-500">{label}</p>
         <p className="metric-num text-sm text-reflow-teal-deep">{value}</p>

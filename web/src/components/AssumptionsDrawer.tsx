@@ -31,16 +31,21 @@ export function AssumptionsDrawer() {
             <h2 className="text-sm font-bold text-reflow-teal">CFO & eco assumptions</h2>
             <p className="text-xs text-slate-500">L2 editable factors — recalculates £ / SDG 12</p>
           </div>
-          <button type="button" onClick={() => setOpen(false)} className="rounded p-1 hover:bg-slate-100">
+          <button
+            type="button"
+            onClick={() => setOpen(false)}
+            aria-label="Close drawer"
+            className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg hover:bg-slate-100"
+          >
             <X className="h-4 w-4" />
           </button>
         </div>
-        <div className="flex-1 space-y-5 overflow-y-auto p-4">
+        <div className="flex-1 space-y-5 overflow-y-auto p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
           {FIELDS.map((f) => (
             <label key={f.key} className="block text-sm">
-              <span className="mb-1 flex justify-between font-medium text-slate-700">
+              <span className="mb-1 flex justify-between gap-2 font-medium text-slate-700">
                 {f.label}
-                <span className="metric-num text-reflow-teal">{assumptions[f.key]}</span>
+                <span className="metric-num shrink-0 text-reflow-teal">{assumptions[f.key]}</span>
               </span>
               <input
                 type="range"
@@ -51,7 +56,7 @@ export function AssumptionsDrawer() {
                 onChange={(e) =>
                   setAssumptions({ ...assumptions, [f.key]: Number(e.target.value) })
                 }
-                className="w-full accent-reflow-teal"
+                className="mt-1 h-2 w-full cursor-pointer accent-reflow-teal"
               />
             </label>
           ))}
