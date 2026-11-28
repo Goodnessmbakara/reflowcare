@@ -1,0 +1,48 @@
+# Python
+.venv/
+.venv-*/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+
+# Node / frontend
+node_modules/
+.next/
+out/
+dist/
+.turbo/
+*.tsbuildinfo
+
+# Env & secrets
+.env
+.env.*
+!.env.example
+*.pem
+credentials.json
+**/secrets/**
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# Figma cache (never commit)
+figma-cache/
+**/figma-cache/
+
+# Large enrichment raw downloads (regenerate via datasets/enrichment/DATA_SOURCES.md)
+datasets/enrichment/raw/
+
+# Logs / local
+*.log
+.coverage
+htmlcov/
+.cache/

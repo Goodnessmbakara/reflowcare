@@ -1,0 +1,57 @@
+{
+  "created": "2026-11-28",
+  "layer": "L2_enrichment",
+  "downloaded": true,
+  "files": {
+    "raw/who_physicians_per_10000.json": {
+      "source": "WHO GHO API HWF_0001",
+      "bytes": 2460446
+    },
+    "raw/who_nursing_midwifery_per_10000.json": {
+      "source": "WHO GHO API HWF_0006",
+      "bytes": 2402944
+    },
+    "raw/oecd_waiting_times.csv": {
+      "source": "OECD SDMX DF_WAITING",
+      "bytes": 1667414
+    },
+    "raw/nhs_rtt_full_csv_Sep26.zip": {
+      "source": "NHS England RTT Sep 2026 Full CSV",
+      "bytes": 3541796
+    },
+    "raw/nhs_rtt_full_csv_Mar26.zip": {
+      "source": "NHS England RTT Mar 2026 Full CSV",
+      "bytes": 3580888
+    },
+    "raw/nhs_rtt_incomplete_commissioner_Sep26.xlsx": {
+      "bytes": 4221057
+    },
+    "raw/nhs_rtt_incomplete_commissioner_Mar26.xlsx": {
+      "bytes": 4360507
+    },
+    "raw/nhs_rtt_overview_timeseries_Sep26.xlsx": {
+      "bytes": 143032
+    },
+    "raw/nhs_rtt_spn_Sep26.pdf": {
+      "bytes": 399397
+    },
+    "raw/nhs_rtt_sep26/": {
+      "note": "unzipped Sep26 Full CSV"
+    },
+    "raw/nhs_rtt_mar26/": {
+      "note": "unzipped Mar26 Full CSV"
+    },
+    "processed/who_workforce_density.csv": {
+      "rows": 32,
+      "coverage": "all 32 Track-1 ISO3"
+    },
+    "processed/uk_rtt_latest.csv": {
+      "rows": 12,
+      "period": "2026-09"
+    },
+    "processed/oecd_waiting_times_extract.csv": {
+      "rows": 1795,
+      "iso3_matched": 12
+    }
+  }
+}

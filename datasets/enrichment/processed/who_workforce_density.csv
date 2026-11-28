@@ -1,0 +1,33 @@
+iso3,country_name,physicians_per_10000,physicians_year,nursing_midwifery_per_10000,nursing_year,doctors_per_1000,nurses_per_1000,source,url
+AUS,Australia,42.28,2023,144.31,2024,4.228,14.431,WHO Global Health Observatory / NHWA extracts via GHO API,https://www.who.int/data/gho/data/themes/topics/health-workforce
+AUT,Austria,56.7,2024,109.37,2023,5.67,10.937,WHO Global Health Observatory / NHWA extracts via GHO API,https://www.who.int/data/gho/data/themes/topics/health-workforce
+BRA,Brazil,24.99,2024,58.32,2024,2.499,5.832,WHO Global Health Observatory / NHWA extracts via GHO API,https://www.who.int/data/gho/data/themes/topics/health-workforce
+CAN,Canada,28.54,2024,116.18,2024,2.854,11.618,WHO Global Health Observatory / NHWA extracts via GHO API,https://www.who.int/data/gho/data/themes/topics/health-workforce
+CHE,Switzerland,45.59,2023,191.96,2023,4.559,19.196,WHO Global Health Observatory / NHWA extracts via GHO API,https://www.who.int/data/gho/data/themes/topics/health-workforce
+CHN,China,28.19,2023,39.63,2023,2.819,3.963,WHO Global Health Observatory / NHWA extracts via GHO API,https://www.who.int/data/gho/data/themes/topics/health-workforce
+DEU,Germany,45.93,2023,123.95,2023,4.593,12.395,WHO Global Health Observatory / NHWA extracts via GHO API,https://www.who.int/data/gho/data/themes/topics/health-workforce
+DNK,Denmark,45.3,2023,109.3,2023,4.53,10.93,WHO Global Health Observatory / NHWA extracts via GHO API,https://www.who.int/data/gho/data/themes/topics/health-workforce
+EGY,Egypt,11.8,2021,19.5,2021,1.18,1.95,WHO Global Health Observatory / NHWA extracts via GHO API,https://www.who.int/data/gho/data/themes/topics/health-workforce
+ESP,Spain,44.29,2023,62.21,2023,4.429,6.221,WHO Global Health Observatory / NHWA extracts via GHO API,https://www.who.int/data/gho/data/themes/topics/health-workforce
+ETH,Ethiopia,1.56,2024,10.85,2024,0.156,1.085,WHO Global Health Observatory / NHWA extracts via GHO API,https://www.who.int/data/gho/data/themes/topics/health-workforce
+FIN,Finland,28.75,2023,130.2,2023,2.875,13.02,WHO Global Health Observatory / NHWA extracts via GHO API,https://www.who.int/data/gho/data/themes/topics/health-workforce
+FRA,France,40.09,2023,94.22,2021,4.009,9.422,WHO Global Health Observatory / NHWA extracts via GHO API,https://www.who.int/data/gho/data/themes/topics/health-workforce
+GBR,United Kingdom,33.54,2023,95.59,2023,3.354,9.559,WHO Global Health Observatory / NHWA extracts via GHO API,https://www.who.int/data/gho/data/themes/topics/health-workforce
+IND,India,9.55,2024,27.15,2024,0.955,2.715,WHO Global Health Observatory / NHWA extracts via GHO API,https://www.who.int/data/gho/data/themes/topics/health-workforce
+IRL,Ireland,39.89,2024,154.04,2024,3.989,15.404,WHO Global Health Observatory / NHWA extracts via GHO API,https://www.who.int/data/gho/data/themes/topics/health-workforce
+ITA,Italy,53.06,2023,70.95,2023,5.306,7.095,WHO Global Health Observatory / NHWA extracts via GHO API,https://www.who.int/data/gho/data/themes/topics/health-workforce
+JPN,Japan,26.49,2022,124.44,2022,2.649,12.444,WHO Global Health Observatory / NHWA extracts via GHO API,https://www.who.int/data/gho/data/themes/topics/health-workforce
+KEN,Kenya,2.6,2024,12.12,2024,0.26,1.212,WHO Global Health Observatory / NHWA extracts via GHO API,https://www.who.int/data/gho/data/themes/topics/health-workforce
+KOR,South Korea,26.63,2023,98.03,2024,2.663,9.803,WHO Global Health Observatory / NHWA extracts via GHO API,https://www.who.int/data/gho/data/themes/topics/health-workforce
+MEX,Mexico,27.52,2023,30.48,2023,2.752,3.048,WHO Global Health Observatory / NHWA extracts via GHO API,https://www.who.int/data/gho/data/themes/topics/health-workforce
+MWI,Malawi,0.84,2024,5.78,2024,0.084,0.578,WHO Global Health Observatory / NHWA extracts via GHO API,https://www.who.int/data/gho/data/themes/topics/health-workforce
+NGA,Nigeria,4.14,2024,11.52,2024,0.414,1.152,WHO Global Health Observatory / NHWA extracts via GHO API,https://www.who.int/data/gho/data/themes/topics/health-workforce
+NLD,Netherlands,38.68,2023,112.31,2023,3.868,11.231,WHO Global Health Observatory / NHWA extracts via GHO API,https://www.who.int/data/gho/data/themes/topics/health-workforce
+NOR,Norway,49.75,2023,160.4,2023,4.975,16.04,WHO Global Health Observatory / NHWA extracts via GHO API,https://www.who.int/data/gho/data/themes/topics/health-workforce
+NZL,New Zealand,37.72,2024,131.24,2024,3.772,13.124,WHO Global Health Observatory / NHWA extracts via GHO API,https://www.who.int/data/gho/data/themes/topics/health-workforce
+RWA,Rwanda,1.77,2024,12.78,2024,0.177,1.278,WHO Global Health Observatory / NHWA extracts via GHO API,https://www.who.int/data/gho/data/themes/topics/health-workforce
+SWE,Sweden,44.74,2022,117.41,2022,4.474,11.741,WHO Global Health Observatory / NHWA extracts via GHO API,https://www.who.int/data/gho/data/themes/topics/health-workforce
+TUR,Türkiye,23.4,2023,35.3,2023,2.34,3.53,WHO Global Health Observatory / NHWA extracts via GHO API,https://www.who.int/data/gho/data/themes/topics/health-workforce
+UGA,Uganda,2.06,2024,23.27,2024,0.206,2.327,WHO Global Health Observatory / NHWA extracts via GHO API,https://www.who.int/data/gho/data/themes/topics/health-workforce
+USA,United States,26.54,2022,123.92,2024,2.654,12.392,WHO Global Health Observatory / NHWA extracts via GHO API,https://www.who.int/data/gho/data/themes/topics/health-workforce
+ZAF,South Africa,7.66,2024,41.54,2024,0.766,4.154,WHO Global Health Observatory / NHWA extracts via GHO API,https://www.who.int/data/gho/data/themes/topics/health-workforce

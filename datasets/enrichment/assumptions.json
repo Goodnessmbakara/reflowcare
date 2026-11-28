@@ -1,0 +1,125 @@
+{
+  "version": "2026-11-28",
+  "governance": {
+    "layer": "L2_enrichment",
+    "never_mix_with_synthetic_without_label": true,
+    "source_index": "datasets/enrichment/DATA_SOURCES.md"
+  },
+  "unit_costs": {
+    "bed_day_gbp": {
+      "value": 562,
+      "currency": "GBP",
+      "period": "2025/26",
+      "citation": "The King's Fund press release, 7 Jul 2026 (NHS bed-day cost)",
+      "url": "https://www.kingsfund.org.uk/insight-and-analysis/press-releases/delayed-discharges-cost-to-nhs-rises-7-5-to-pound2-7bn",
+      "editable": true
+    },
+    "delayed_discharge_annual_gbp": {
+      "value": 2700000000,
+      "period": "2025/26",
+      "citation": "The King's Fund, 7 Jul 2026",
+      "url": "https://www.kingsfund.org.uk/insight-and-analysis/press-releases/delayed-discharges-cost-to-nhs-rises-7-5-to-pound2-7bn",
+      "editable": false
+    },
+    "medicines_waste_annual_gbp": {
+      "value": 480000000,
+      "geography": "England",
+      "period": "2025",
+      "citation": "National Pharmacy Association estimate via Pharmacy Magazine, 10 Aug 2026",
+      "url": "https://www.pharmacymagazine.co.uk/news/almost-3-400-tonnes-of-partially-used-medicines-disposed-of-last-year",
+      "notes": "System-wide medicines waste estimate from FOI to ICBs; not hospital surgical-kit only. Label in UI.",
+      "editable": true
+    },
+    "medicines_waste_tonnes": {
+      "value": 3400,
+      "geography": "England",
+      "period": "2025",
+      "citation": "NPA via Pharmacy Magazine, 10 Aug 2026",
+      "editable": false
+    },
+    "surgical_kit_value_gbp": {
+      "value": 850,
+      "citation": "Modeling default for PO test / swap tickets; editable in CFO drawer",
+      "editable": true
+    },
+    "incineration_fee_gbp_per_tonne": {
+      "value": 750,
+      "citation": "Modeling default; editable",
+      "editable": true
+    }
+  },
+  "eco_intensity_per_acute_bed_day": {
+    "electricity_kwh": {
+      "default": 40,
+      "min": 35,
+      "max": 45,
+      "citation": "Playbook midpoint; editable modeling assumption (site ERIC preferred when available)",
+      "editable": true
+    },
+    "water_liters": {
+      "default": 400,
+      "min": 300,
+      "max": 1100,
+      "citation": "Playbook midpoint 400 L. NHS HTM 07-04 acute (>100 beds) bands ≈530–1,138 L/bed-day (good→very poor). Slider allows HTM range; default stays leaner mid-playbook value.",
+      "htm_07_04_url": "https://www.england.nhs.uk/wp-content/uploads/2021/05/HTM_07-04_Final.pdf",
+      "editable": true
+    },
+    "clinical_waste_kg": {
+      "default": 4.5,
+      "min": 3.5,
+      "max": 5.5,
+      "citation": "Playbook midpoint. Irish Green Healthcare acute total waste benchmark ~7.7 kg/bed-day is an upper external reference.",
+      "external_benchmark_kg": 7.7,
+      "external_benchmark_url": "https://greenhealthcare.ie/guides/",
+      "editable": true
+    },
+    "co2e_kg": {
+      "default": 42,
+      "citation": "Editable operational factor per avoided bed-day. Distinct from Tennison et al. 2019 whole-footprint acute estimate ~125 kg CO2e/bed-day (includes supply chain) — expose both in methodology drawer.",
+      "whole_footprint_reference_kg": 125,
+      "whole_footprint_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7887664/",
+      "editable": true
+    },
+    "rescued_supply_co2e_kg_per_kg": {
+      "default": 2.8,
+      "citation": "Avoided incineration intensity factor; cross-check Rizan et al. waste-stream CO2e",
+      "url": "https://rcem.ac.uk/wp-content/uploads/2023/03/Rizan-Hospital-Waste-2021.pdf",
+      "editable": true
+    }
+  },
+  "uk_live_pressure_snapshot": {
+    "as_of": "2026-09",
+    "rtt_pathways_millions": 7.4,
+    "rtt_unique_patients_millions_est": 6.2,
+    "median_wait_weeks": 12.2,
+    "pct_waiting_up_to_18_weeks": 65.8,
+    "constitutional_standard_pct": 92,
+    "citation": "NHS England RTT Statistical Press Notice, September 2026",
+    "url": "https://www.england.nhs.uk/statistics/statistical-work-areas/rtt-waiting-times/rtt-data-2025-26/",
+    "refresh": "Replace monthly from NHS England Full CSV / SPN"
+  },
+  "live_connectors": {
+    "nhs_rtt": {
+      "enabled_by_default": false,
+      "cadence": "monthly",
+      "landing_page": "https://www.england.nhs.uk/statistics/statistical-work-areas/rtt-waiting-times/rtt-data-2025-26/"
+    },
+    "who_gho": {
+      "enabled_by_default": false,
+      "cadence": "on_demand",
+      "landing_page": "https://www.who.int/data/gho",
+      "alexandria": "who-int/indicators"
+    },
+    "oecd_health": {
+      "enabled_by_default": false,
+      "cadence": "on_demand",
+      "landing_page": "https://data-explorer.oecd.org/"
+    },
+    "nhsbsa_hospital_medicines": {
+      "enabled_by_default": false,
+      "cadence": "on_demand",
+      "landing_page": "https://opendata.nhsbsa.net/",
+      "alexandria": "opendata-nhsbsa-net/hospital-medicines/search"
+    }
+  }
+}

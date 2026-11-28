@@ -1,0 +1,54 @@
+/**
+ * ReflowCare brand tokens — locked from approved logo.
+ * Import once in the app root. See docs/BRAND_GUIDE.md
+ */
+
+:root {
+  /* Core */
+  --reflow-teal: #004058;
+  --reflow-teal-deep: #063242;
+  --health-red: #d02125;
+  --white: #ffffff;
+  --mist: #f3f7f8;
+
+  /* Supporting */
+  --eco-teal: #0f8a7a;
+  --signal-amber: #d97706;
+  --ok-green: #15803d;
+
+  /* Neutrals */
+  --slate-700: #334155;
+  --slate-500: #64748b;
+  --slate-200: #e2e8f0;
+  --slate-100: #f1f5f9;
+
+  /* Semantic */
+  --color-bg: var(--mist);
+  --color-surface: var(--white);
+  --color-text: var(--reflow-teal-deep);
+  --color-text-muted: var(--slate-500);
+  --color-border: var(--slate-200);
+  --color-primary: var(--reflow-teal);
+  --color-danger: var(--health-red);
+  --color-eco: var(--eco-teal);
+  --color-warning: var(--signal-amber);
+  --color-success: var(--ok-green);
+
+  /* Shape */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+
+  /* Type */
+  --font-sans: "Manrope", "Avenir Next", "Helvetica Neue", sans-serif;
+  --font-metric: "Manrope", "IBM Plex Sans", ui-sans-serif, sans-serif;
+}
+
+/* Tailwind @theme bridge (v4) — optional */
+@theme {
+  --color-reflow-teal: #004058;
+  --color-reflow-teal-deep: #063242;
+  --color-health-red: #d02125;
+  --color-eco-teal: #0f8a7a;
+  --color-mist: #f3f7f8;
+}
