@@ -23,3 +23,13 @@ services:
         sync: false
       - key: REFLOWCARE_CORS_ORIGINS
         sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: AUTH_SECRET
+        generateValue: true
+      - key: REFLOWCARE_COOKIE_SECURE
+        value: "true"
+      - key: REFLOWCARE_DEMO_LOGIN
+        value: "true"
+      - key: REFLOWCARE_DEMO_PASSWORD
+        sync: false

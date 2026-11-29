@@ -9,6 +9,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { useAuth } from "./auth-context";
 import { useFacility } from "./facility-context";
 import { ROLE_LABELS, type Role } from "./types";
 
@@ -24,6 +25,7 @@ const RoleContext = createContext<RoleContextValue | null>(null);
 
 export function RoleProvider({ children }: { children: ReactNode }) {
   const { facility, updateRole } = useFacility();
+  const { account } = useAuth();
   const [role, setRoleState] = useState<Role>("ward_ops");
   const [denied, setDenied] = useState<string | null>(null);
 
@@ -33,10 +35,11 @@ export function RoleProvider({ children }: { children: ReactNode }) {
 
   const setRole = useCallback(
     (r: Role) => {
+      if (account && !account.demo) return;
       setRoleState(r);
       if (facility) updateRole(r);
     },
-    [facility, updateRole],
+    [account, facility, updateRole],
   );
 
   const requireRole = useCallback(
