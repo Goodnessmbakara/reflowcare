@@ -1,0 +1,229 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { EmptyBlock, ErrorBlock, LoadingBlock, PageHeader } from "@/components/brand/PageStates";
+import { api } from "@/lib/api";
+import { when } from "@/lib/format";
+import type { AuditEvent } from "@/lib/models";
+import { useAssumptions } from "@/lib/assumptions-context";
+import { useRole } from "@/lib/role-context";
+import { useSite } from "@/lib/site-context";
+import { ROLE_LABELS, type Role } from "@/lib/types";
+import { cn } from "@/lib/utils";
+
+const COPY: Record<string, { label: string; href: string }> = {
+  "automations.run": { label: "Robots dispatched", href: "/app" },
+  "n8n.approval": { label: "Approval received", href: "/app" },
+  "watchdog.scan": { label: "Alert sent", href: "/app/radar" },
+  "swap.dispatch": { label: "Move alert sent", href: "/app/moves" },
+  "po.test": { label: "Purchase order checked", href: "/app/rescue" },
+  "supply.swap_approve": { label: "Rescue approved", href: "/app/rescue" },
+  "simulate.commit": { label: "Patient move approved", href: "/app/moves" },
+  "receipt.issue": { label: "Receipt issued", href: "/app/receipts" },
+  "rescue.run": { label: "Public estimate run", href: "/app/receipts" },
+  "ticket.complete": { label: "Move completed", href: "/app/moves" },
+};
+
+export default function ActivityPage() {
+  const { site } = useSite();
+  const { role } = useRole();
+  const { assumptions } = useAssumptions();
+  const [events, setEvents] = useState<AuditEvent[]>([]);
+  const [mode, setMode] = useState<string>("local_fallback");
+  const [kind, setKind] = useState("all");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(async () => {
+    try {
+      const [audit, status] = await Promise.all([
+        api.audit(80),
+        api.n8nStatus().catch(() => ({ mode: "local_fallback" })),
+      ]);
+      setEvents(audit as AuditEvent[]);
+      const live = Boolean((status as { live_configured?: boolean }).live_configured);
+      setMode(live ? "n8n webhooks configured" : "local copy, n8n asleep");
+      setError(null);
+    } catch {
+      setError("Robot activity did not load.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+    const id = window.setInterval(() => void load(), 8000);
+    return () => window.clearInterval(id);
+  }, [load]);
+
+  const rows = useMemo(() => {
+    return events.filter((event) => {
+      if (kind !== "all" && event.action !== kind) return false;
+      const iso = String(event.detail?.iso3 || "");
+      if (iso && iso !== site.iso3) return false;
+      return true;
+    });
+  }, [events, kind, site.iso3]);
+
+  async function dispatch() {
+    setBusy(true);
+    try {
+      const result = (await api.automations(site.iso3, role, assumptions)) as {
+        receipt_id?: string;
+        mode?: string;
+      };
+      toast("Robots dispatched", {
+        description: result.receipt_id
+          ? `Receipt ${result.receipt_id} is ready. Alerts are in Today.`
+          : "Alerts are in Today.",
+      });
+      await load();
+    } catch {
+      setError("Dispatch failed. The local robots did not run.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function resend(event: AuditEvent) {
+    setBusy(true);
+    try {
+      const action = event.action || "";
+      if (action.includes("watchdog") || action === "automations.run") {
+        await api.n8nWatchdog(site.iso3);
+      } else if (action.includes("swap") || action.includes("simulate")) {
+        await api.n8nPairedSwap({ iso3: site.iso3, role, assumptions, dispatch_n8n: true });
+      } else if (action.includes("po") || action.includes("supply")) {
+        await api.poTest({
+          region: String(event.detail?.region || `${site.iso3}-R02`),
+          sku: "surgical_kit",
+          qty: 500,
+          role,
+          iso3: site.iso3,
+          assumptions,
+          dispatch_n8n: true,
+        });
+      } else {
+        await api.n8nCfoReceipt({ iso3: site.iso3, role, assumptions, dispatch_n8n: true });
+      }
+      toast("Alert resent", { description: "Check Today for the new decision." });
+      await load();
+    } catch {
+      setError("Resend failed. The hospital lead was not emailed.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const failed = rows.some((event) => event.allowed === false);
+
+  return (
+    <div>
+      <PageHeader
+        title="Robot activity"
+        lede="Emails the n8n robots sent, who they reached, and the approvals that came back."
+      />
+      <p className="mb-6 text-sm text-muted">
+        Delivery path: {mode}.
+      </p>
+      <label className="mb-8 block max-w-xs">
+        <span className="text-xs font-semibold text-muted">Event</span>
+        <select className="field mt-2" value={kind} onChange={(event) => setKind(event.target.value)}>
+          <option value="all">All events</option>
+          {Object.entries(COPY).map(([id, item]) => (
+            <option key={id} value={id}>
+              {item.label}
+            </option>
+          ))}
+        </select>
+      </label>
+
+      {loading ? <LoadingBlock label="Loading robot activity…" /> : null}
+      {!loading && error ? <ErrorBlock message={error} onRetry={() => void load()} /> : null}
+      {!loading && !error && rows.length === 0 ? (
+        <div className="space-y-4">
+          <EmptyBlock title="No robot activity in this period." />
+          <Button onClick={() => void dispatch()} disabled={busy}>
+            {busy ? "Dispatching…" : "Dispatch robots"}
+          </Button>
+        </div>
+      ) : null}
+
+      {!loading && !error && rows.length > 0 ? (
+        <>
+          {!failed ? (
+            <button
+              type="button"
+              className="mb-6 text-sm font-semibold text-action"
+              onClick={() => void dispatch()}
+              disabled={busy}
+            >
+              Dispatch again
+            </button>
+          ) : null}
+          <ol className="relative border-l border-hairline pl-6">
+            {rows.map((event, index) => {
+              const meta = COPY[event.action || ""] || { label: event.action || "Event", href: "/app" };
+              const failedRow = event.allowed === false;
+              const who = recipient(event.action || "");
+              return (
+                <li key={event.id || `${event.action}-${index}`} className="mb-6">
+                  <span
+                    className={cn(
+                      "absolute -left-1 mt-2 h-2 w-2 rounded-full",
+                      failedRow ? "bg-health-red" : "bg-reflow-teal",
+                    )}
+                    aria-hidden
+                  />
+                  <p className="text-xs text-muted">{when(event.ts)}</p>
+                  <p className="mt-2 text-sm font-semibold text-ink">
+                    {failedRow ? "Failed to deliver" : meta.label}
+                    {failedRow ? <span className="ml-2 text-watch">Watch</span> : null}
+                  </p>
+                  <p className="mt-2 text-sm text-ink">{payloadLine(event, who)}</p>
+                  <p className="mt-2 text-xs text-muted">
+                    {event.role ? ROLE_LABELS[event.role as Role] || event.role : "Robot"} · {site.iso3}
+                  </p>
+                  <div className="mt-2 flex flex-wrap gap-4">
+                    <Link href={meta.href} className="text-sm font-semibold text-action">
+                      Open decision
+                    </Link>
+                    {failedRow ? (
+                      <Button onClick={() => void resend(event)} disabled={busy}>
+                        Resend
+                      </Button>
+                    ) : null}
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        </>
+      ) : null}
+    </div>
+  );
+}
+
+function recipient(action: string) {
+  if (action.includes("po") || action.includes("supply")) return "Chief Pharmacist";
+  if (action.includes("receipt")) return "Health Authority CFO";
+  return "Director of Nursing";
+}
+
+function payloadLine(event: AuditEvent, who: string) {
+  const detail = event.detail || {};
+  const summary = typeof detail.summary === "string" ? detail.summary : "";
+  const ticket = typeof detail.ticket_id === "string" ? detail.ticket_id : "";
+  const reason = typeof detail.reason === "string" ? detail.reason : "";
+  if (event.allowed === false) {
+    return `Could not reach ${who}${reason ? ` · ${reason.replaceAll("_", " ")}` : ""}.`;
+  }
+  if (event.action === "receipt.issue") return `Receipt issued for ${who}.`;
+  if (event.action === "n8n.approval") return `Approval received from ${who}${ticket ? ` · ${ticket}` : ""}.`;
+  return `Alert to ${who}${summary ? ` — ${summary}` : ticket ? ` — ${ticket}` : ""}.`;
+}
