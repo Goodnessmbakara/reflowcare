@@ -1,105 +1,100 @@
-import Image from "next/image";
 import Link from "next/link";
+import { Logo } from "@/components/brand/Logo";
 
 export function LandingFooter() {
   return (
-    <footer className="border-t border-[var(--hairline)] bg-reflow-teal-deep text-slate-300">
-      <div className="mx-auto max-w-6xl px-4 py-14 pb-[max(2.5rem,env(safe-area-inset-bottom))] sm:px-6">
-        <div className="grid gap-12 md:grid-cols-12">
-          <div className="md:col-span-5">
-            <Link href="/" className="inline-block">
-              <Image
-                src="/brand/reflowcare-logo-full-dark.svg"
-                alt="ReflowCare"
-                width={160}
-                height={42}
-                unoptimized
-                className="h-8 w-auto"
-              />
+    <footer
+      className="mt-auto px-8 pb-12 pt-16 text-xs font-semibold text-white md:px-16"
+      style={{ backgroundColor: "rgb(15, 138, 122)" }}
+    >
+      <div className="mx-auto max-w-[1440px]">
+        <div className="grid grid-cols-1 gap-10 border-b border-white/20 pb-12 md:grid-cols-12">
+          <div className="space-y-4 md:col-span-5">
+            <Link href="/" className="inline-block" aria-label="ReflowCare Home">
+              <Logo variant="full-dark" className="h-8 w-auto" />
             </Link>
-            <p className="mt-4 max-w-sm text-[13px] leading-relaxed text-slate-400">
-              Hospital capacity, medical supply redistribution, and verified SDG 12 reporting —
-              calmly, clearly, with receipts.
+            <p className="max-w-sm text-xs font-bold leading-relaxed text-white">
+              Smart capacity balancing, expiring medicine rescue, and verified UN SDG 12 utility
+              reporting for multi-hospital networks.
             </p>
-            <p className="mt-6 text-[12px] text-slate-500">
-              ReflowCare © 2026 · Track 1 Health (UN SDG 12)
-            </p>
+            <div className="font-mono text-[11px] font-bold text-white">
+              Built with HMAC-Signed n8n Webhooks · Role-Based Access Control · FHIR R5 Transfer
+              Preview · Reproducible ML Audit
+            </div>
           </div>
 
-          <div className="md:col-span-3">
-            <p className="text-[13px] font-semibold text-white">Explore</p>
-            <ul className="mt-4 space-y-2.5 text-[13px]">
+          <div className="space-y-2.5 md:col-span-2">
+            <div className="text-xs font-extrabold uppercase tracking-wider text-white">
+              Mesh System
+            </div>
+            <ul className="space-y-1.5 text-xs font-bold text-white">
               <li>
-                <a href="#hero" className="hover:text-white">
-                  Rescue
+                <a className="text-white transition-colors hover:underline" href="#philosophy">
+                  Capacity Router
                 </a>
               </li>
               <li>
-                <a href="#story" className="hover:text-white">
-                  Story
+                <a className="text-white transition-colors hover:underline" href="#impact">
+                  Medicine Radar
                 </a>
               </li>
               <li>
-                <a href="#pillars" className="hover:text-white">
-                  Pillars
+                <a className="text-white transition-colors hover:underline" href="#interceptor">
+                  Duplicate Interceptor
                 </a>
               </li>
               <li>
-                <a href="#impact" className="hover:text-white">
-                  Impact
-                </a>
-              </li>
-              <li>
-                <a href="#evidence" className="hover:text-white">
-                  Evidence
+                <a className="text-white transition-colors hover:underline" href="#impact">
+                  SDG 12 Ledger
                 </a>
               </li>
             </ul>
           </div>
 
-          <div className="md:col-span-4">
-            <p className="text-[13px] font-semibold text-white">Command Center</p>
-            <ul className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2.5 text-[13px]">
+          <div className="space-y-2.5 md:col-span-2">
+            <div className="text-xs font-extrabold uppercase tracking-wider text-white">
+              Clinical Governance
+            </div>
+            <ul className="space-y-1.5 text-xs font-bold text-white">
               <li>
-                <Link href="/login" className="hover:text-white">
-                  Facility Sign In
+                <Link className="text-white transition-colors hover:underline" href="/app">
+                  FHIR / HL7 Ingestion
                 </Link>
               </li>
               <li>
-                <Link href="/app/overview" className="hover:text-white">
-                  Overview
+                <Link className="text-white transition-colors hover:underline" href="/app/audit">
+                  Safety Case (DCB0129)
                 </Link>
               </li>
               <li>
-                <Link href="/app/simulate" className="hover:text-white">
-                  Simulate
+                <Link className="text-white transition-colors hover:underline" href="/app/audit">
+                  Information Governance
                 </Link>
               </li>
               <li>
-                <Link href="/app/supply" className="hover:text-white">
-                  Supply
-                </Link>
-              </li>
-              <li>
-                <Link href="/app/eco" className="hover:text-white">
-                  Eco
-                </Link>
-              </li>
-              <li>
-                <Link href="/app/autopilot" className="hover:text-white">
-                  Autopilot
+                <Link className="text-white transition-colors hover:underline" href="/login">
+                  Caldicott Compliance
                 </Link>
               </li>
             </ul>
           </div>
         </div>
 
-        <div className="mt-12 border-t border-white/10 pt-6 text-[12px] leading-relaxed text-slate-500">
-          <p>
-            <span className="text-slate-300">L1</span> — synthetic Track 1 (2018–2024).{" "}
-            <span className="text-slate-300">L2</span> — cited public sources (NHS England RTT,
-            King’s Fund, NPA, OECD, WHO GHO).
-          </p>
+        <div className="space-y-3 pt-8 font-mono text-[11px] font-bold leading-relaxed text-white">
+          <div>
+            Multi-country and regional hospital performance and workforce figures (2018-2024) come
+            from the official 10Alytics 2026 synthetic Track 1 dataset (32 countries, 212 systems,
+            5,936 rows).
+          </div>
+          <div>
+            Current waiting-list pressure, acute bed-day unit costs (£562/bed-day), medicine wastage
+            (&gt;£480M/yr), and utility factors come from cited public sources (NHS England RTT, The
+            King&apos;s Fund, NPA, OECD, WHO GHO).
+          </div>
+          <div className="flex items-center justify-between pt-2 font-sans text-[10px] font-bold text-white">
+            <span>© 2026 ReflowCare Systems Ltd. All rights reserved.</span>
+            <span>UN SDG 12 Responsible Consumption Champion</span>
+          </div>
         </div>
       </div>
     </footer>
