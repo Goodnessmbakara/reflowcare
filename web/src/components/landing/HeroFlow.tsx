@@ -81,10 +81,24 @@ export function HeroFlow() {
     };
     frame = requestAnimationFrame(count);
 
+    const desktopQuery = window.matchMedia("(min-width: 1024px)");
+    const coarseQuery = window.matchMedia("(pointer: coarse)");
+    const stopPin = () => {
+      if (usesPinnedStory()) return;
+      cancelled = true;
+      pinRef.current = null;
+      revert?.();
+      revert = undefined;
+    };
+    desktopQuery.addEventListener("change", stopPin);
+    coarseQuery.addEventListener("change", stopPin);
+
     if (!usesPinnedStory()) {
       return () => {
         cancelled = true;
         cancelAnimationFrame(frame);
+        desktopQuery.removeEventListener("change", stopPin);
+        coarseQuery.removeEventListener("change", stopPin);
         window.removeEventListener("reflow:jump", onJump);
       };
     }
@@ -137,7 +151,7 @@ export function HeroFlow() {
     (async () => {
       const gsapMod = await import("gsap");
       const st = await import("gsap/ScrollTrigger");
-      if (cancelled || !rootRef.current) return;
+      if (cancelled || !usesPinnedStory() || !rootRef.current) return;
       const gsap = gsapMod.default;
       gsap.registerPlugin(st.ScrollTrigger);
       st.ScrollTrigger.config({ ignoreMobileResize: true });
@@ -164,6 +178,8 @@ export function HeroFlow() {
       cancelAnimationFrame(frame);
       pinRef.current = null;
       revert?.();
+      desktopQuery.removeEventListener("change", stopPin);
+      coarseQuery.removeEventListener("change", stopPin);
       window.removeEventListener("reflow:jump", onJump);
     };
   }, []);
@@ -176,18 +192,18 @@ export function HeroFlow() {
         data-screen="hero"
         className="story-hero relative bg-canvas"
       >
-        <div ref={shellRef} className="flex min-h-svh flex-col px-4 pt-16 sm:px-6 lg:h-full lg:min-h-0">
-          <div className="mx-auto grid w-full max-w-[1120px] flex-1 content-center items-center gap-8 lg:grid-cols-2 lg:gap-16">
+        <div ref={shellRef} className="flex flex-col px-4 pb-2 pt-20 sm:px-6 lg:h-full lg:min-h-0 lg:pb-3 lg:pt-16">
+          <div className="mx-auto grid w-full max-w-[1120px] items-center gap-5 lg:flex-1 lg:content-center lg:grid-cols-2 lg:gap-16">
             <div className="relative min-h-[148px]">
               <div ref={heroRef}>
                 <h1 className="max-w-[14ch] text-[32px] font-semibold leading-[1.05] tracking-[-0.02em] text-ink min-[735px]:text-[40px] min-[1069px]:text-[56px]">
                   Move patients. Rescue the medicine.
                 </h1>
-                <p className="mt-6 max-w-md text-base text-muted">
+                <p className="mt-4 max-w-md text-base text-muted lg:mt-6">
                   An overloaded hospital sends waiting patients to a sister site with empty beds, and
                   brings back medicine before it expires.
                 </p>
-                <div className="mt-8 flex flex-wrap items-center gap-6">
+                <div className="mt-5 flex flex-wrap items-center gap-4 lg:mt-8 lg:gap-6">
                   <Button asChild size="landing">
                     <a
                       href="#simulator"
@@ -212,7 +228,7 @@ export function HeroFlow() {
                 </div>
               </div>
 
-              <div ref={chapterRef} aria-hidden className="pointer-events-none absolute inset-0 opacity-0">
+              <div ref={chapterRef} aria-hidden className="pointer-events-none absolute inset-0 opacity-0 max-lg:hidden">
                 <p className="text-xs text-muted">How it works</p>
                 <ol className="mt-6 flex gap-4 overflow-x-auto lg:flex-col lg:gap-2">
                   {STEPS.map((item, index) => (
@@ -240,8 +256,8 @@ export function HeroFlow() {
               </div>
             </div>
 
-            <div className="relative mx-auto h-[200px] w-full max-w-[420px] sm:h-[320px] lg:h-[360px] lg:max-w-[480px]">
-              <div ref={pillsRef} className="absolute inset-0">
+            <div className="relative mx-auto w-[250px] sm:w-[320px] lg:h-[360px] lg:w-full lg:max-w-[480px]">
+              <div ref={pillsRef} className="relative lg:absolute lg:inset-0">
                 <HeroPills />
               </div>
               <Scene layerRef={moveRef}>
@@ -264,12 +280,12 @@ export function HeroFlow() {
                   <Stat value={String(counts.kits)} label="kits rescued" layer="L1" />
                   <Stat value={`${counts.co2.toFixed(1)} t`} label="CO₂ saved" layer="L2" />
                 </div>
-                <p ref={lineRef} className="absolute inset-0 flex items-center text-sm text-muted opacity-0">
+                <p ref={lineRef} className="absolute inset-0 hidden items-center text-sm text-muted opacity-0 lg:flex">
                   {STEPS[0].line}
                 </p>
               </div>
               <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-hairline pt-4">
-                <ol className="flex gap-4">
+                <ol className="hidden gap-4 lg:flex">
                   {STEPS.map((item, index) => (
                     <li
                       key={item.id}
@@ -288,7 +304,7 @@ export function HeroFlow() {
                 <a
                   ref={sampleRef}
                   href="/app/moves"
-                  className="pointer-events-none text-sm font-semibold text-action opacity-0 sm:ml-auto"
+                  className="pointer-events-none text-sm font-semibold text-action opacity-0 max-lg:hidden sm:ml-auto"
                 >
                   Open a sample decision
                 </a>
@@ -320,7 +336,7 @@ function Scene({
   children: React.ReactNode;
 }) {
   return (
-    <div ref={layerRef} className="pointer-events-none absolute inset-0 overflow-hidden opacity-0">
+    <div ref={layerRef} className="pointer-events-none absolute inset-0 overflow-hidden opacity-0 max-lg:hidden">
       {children}
     </div>
   );
@@ -340,16 +356,16 @@ function Stat({ value, label, layer }: { value: string; label: string; layer: "L
 /** Diagonal photo capsules from 7a729da. Same pill shape, current palette, no shadow. */
 function HeroPills() {
   return (
-    <div className="relative h-full w-full">
+    <div className="relative mx-auto h-[200px] w-[250px] sm:h-[248px] sm:w-[320px] lg:h-full lg:w-full">
       <div
         aria-hidden
-        className="pointer-events-none absolute right-4 top-2 h-16 w-8 -rotate-45 rounded-full bg-teal-wash sm:right-6 sm:top-3 sm:h-24 sm:w-12"
+        className="pointer-events-none absolute right-8 top-4 h-10 w-5 -rotate-45 rounded-full bg-teal-wash sm:right-10 sm:h-14 sm:w-7 lg:right-6 lg:top-3 lg:h-24 lg:w-12"
       />
       <div
         aria-hidden
-        className="pointer-events-none absolute bottom-3 left-6 h-16 w-8 -rotate-45 rounded-full border border-hairline sm:bottom-4 sm:left-8 sm:h-24 sm:w-12"
+        className="pointer-events-none absolute bottom-4 left-8 h-10 w-5 -rotate-45 rounded-full border border-hairline sm:bottom-6 sm:left-10 sm:h-14 sm:w-7 lg:bottom-4 lg:left-8 lg:h-24 lg:w-12"
       />
-      <div className="absolute left-6 top-1 h-40 w-24 -rotate-45 overflow-hidden rounded-full ring-4 ring-paper sm:left-10 sm:h-56 sm:w-36 lg:left-8 lg:h-[240px] lg:w-[148px]">
+      <div className="absolute left-14 top-2 h-[120px] w-[72px] -rotate-45 overflow-hidden rounded-full ring-4 ring-paper sm:left-16 sm:top-3 sm:h-[150px] sm:w-[90px] lg:left-8 lg:top-1 lg:h-[240px] lg:w-[148px]">
         <Image
           src="/wf2/photos/hero-ward.jpg"
           alt="Clinicians at an acute hospital ward station"
@@ -359,7 +375,7 @@ function HeroPills() {
           className="rotate-45 scale-[1.45] object-cover object-top"
         />
       </div>
-      <div className="absolute bottom-1 right-5 h-36 w-24 -rotate-45 overflow-hidden rounded-full ring-4 ring-paper sm:right-6 sm:h-48 sm:w-32 lg:h-[208px] lg:w-[132px]">
+      <div className="absolute bottom-2 right-12 h-[104px] w-[64px] -rotate-45 overflow-hidden rounded-full ring-4 ring-paper sm:bottom-3 sm:right-14 sm:h-[132px] sm:w-[80px] lg:bottom-1 lg:right-6 lg:h-[208px] lg:w-[132px]">
         <Image
           src="/wf2/photos/hero-pharmacy.jpg"
           alt="A pharmacist inspecting sterile medication trays"
