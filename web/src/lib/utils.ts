@@ -12,12 +12,11 @@ export function prefersReducedMotion() {
   );
 }
 
-/** Wide screens with a mouse or no touch pointer. Phones and tablets keep native scrolling. */
+/** Wide screens with a mouse. Phones keep native scrolling even if the first layout pass is wide. */
 export function usesPinnedStory() {
-  return (
-    typeof window !== "undefined" &&
-    window.matchMedia("(min-width: 1024px)").matches &&
-    !window.matchMedia("(pointer: coarse)").matches &&
-    !prefersReducedMotion()
-  );
+  if (typeof window === "undefined") return false;
+  const wide =
+    window.innerWidth >= 1024 && window.matchMedia("(min-width: 1024px)").matches;
+  const coarse = window.matchMedia("(pointer: coarse)").matches;
+  return wide && !coarse && !prefersReducedMotion();
 }

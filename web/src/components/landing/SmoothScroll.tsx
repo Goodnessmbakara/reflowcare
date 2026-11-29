@@ -6,9 +6,24 @@ import { prefersReducedMotion, usesPinnedStory } from "@/lib/utils";
 
 export function SmoothScroll() {
   useEffect(() => {
-    if (prefersReducedMotion() || !usesPinnedStory()) return;
+    const desktopQuery = window.matchMedia("(min-width: 1024px)");
+    const coarseQuery = window.matchMedia("(pointer: coarse)");
     let destroy: (() => void) | undefined;
     let cancelled = false;
+    const stop = () => {
+      if (usesPinnedStory()) return;
+      cancelled = true;
+      destroy?.();
+      destroy = undefined;
+    };
+    desktopQuery.addEventListener("change", stop);
+    coarseQuery.addEventListener("change", stop);
+    if (prefersReducedMotion() || !usesPinnedStory()) {
+      return () => {
+        desktopQuery.removeEventListener("change", stop);
+        coarseQuery.removeEventListener("change", stop);
+      };
+    }
 
     (async () => {
       const [{ default: Lenis }, gsapMod, st] = await Promise.all([
@@ -16,7 +31,7 @@ export function SmoothScroll() {
         import("gsap"),
         import("gsap/ScrollTrigger"),
       ]);
-      if (cancelled) return;
+      if (cancelled || !usesPinnedStory()) return;
       const gsap = gsapMod.default;
       gsap.registerPlugin(st.ScrollTrigger);
       st.ScrollTrigger.config({ ignoreMobileResize: true });
@@ -50,6 +65,8 @@ export function SmoothScroll() {
     return () => {
       cancelled = true;
       destroy?.();
+      desktopQuery.removeEventListener("change", stop);
+      coarseQuery.removeEventListener("change", stop);
     };
   }, []);
 

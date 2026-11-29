@@ -143,12 +143,12 @@ function CompactReceipt() {
 /** Static chapters when motion is reduced. No pin, no blank spacer. */
 export function ChapterList() {
   return (
-    <div className="mx-auto max-w-[1120px] space-y-16 px-4 py-16 sm:px-6">
-      <h2 className="text-2xl font-semibold tracking-[-0.015em] text-ink sm:text-[32px] sm:leading-[1.15]">
+    <div className="mx-auto max-w-[1120px] space-y-8 px-4 pb-10 pt-4 sm:px-6 lg:space-y-16 lg:py-16">
+      <h2 className="scroll-mt-20 text-2xl font-semibold tracking-[-0.015em] text-ink sm:text-[32px] sm:leading-[1.15]">
         How it works
       </h2>
       {STEPS.map((item, index) => (
-        <div key={item.id} className="grid items-start gap-8 lg:grid-cols-[240px_1fr]">
+        <div key={item.id} id={item.id} className="grid scroll-mt-20 items-start gap-4 lg:grid-cols-[240px_1fr] lg:gap-8">
           <div>
             <p className="text-xl font-semibold tracking-[-0.01em] text-reflow-teal">{item.name}</p>
             <p className="mt-2 text-base text-muted">{item.line}</p>
