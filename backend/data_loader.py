@@ -75,6 +75,7 @@ def load_processed() -> dict[str, Any]:
     oecd_rows = _read_csv(PROCESSED / "oecd_waiting_times_extract.csv")
     nhsbsa_rows = _read_csv(PROCESSED / "nhsbsa_hospital_medicines_extract.csv")
     nhsbsa_monthly_rows = _read_csv(PROCESSED / "nhsbsa_hospital_medicines_monthly.csv")
+    geography_rows = _read_csv(PROCESSED / "region_geography_l2.csv")
 
     uk_rtt: dict[str, Any] = {"available": bool(uk_rows), "metrics": {}}
     for row in uk_rows:
@@ -136,17 +137,38 @@ def load_processed() -> dict[str, Any]:
                 }
             )
 
+    geography_by_code = {
+        (row.get("system_code") or "").strip().upper(): {
+            "system_code": (row.get("system_code") or "").strip().upper(),
+            "iso3": (row.get("iso3") or "").strip().upper(),
+            "layer": (row.get("layer") or "L2").strip().upper() or "L2",
+            "zone_name": (row.get("zone_name") or "").strip(),
+            "zone_code": (row.get("zone_code") or "").strip(),
+            "label": (row.get("label") or "").strip(),
+            "framework": (row.get("framework") or "").strip(),
+            "mapping_note": (row.get("mapping_note") or "").strip(),
+            "note": (row.get("note") or "").strip(),
+            "source": (row.get("source") or "").strip(),
+            "url": (row.get("url") or "").strip(),
+        }
+        for row in geography_rows
+        if (row.get("system_code") or "").strip()
+    }
+
     return {
         "uk_rtt": uk_rtt,
         "who_workforce_by_iso3": who_by_iso3,
         "oecd_wait_rows": len(oecd_rows),
         "nhsbsa": nhsbsa,
+        "geography_by_code": geography_by_code,
+        "geography_rows": len(geography_by_code),
         "sources": {
             "uk_rtt": "datasets/enrichment/processed/uk_rtt_latest.csv",
             "who": "datasets/enrichment/processed/who_workforce_density.csv",
             "oecd": "datasets/enrichment/processed/oecd_waiting_times_extract.csv",
             "nhsbsa": "datasets/enrichment/processed/nhsbsa_hospital_medicines_extract.csv",
             "nhsbsa_monthly": "datasets/enrichment/processed/nhsbsa_hospital_medicines_monthly.csv",
+            "geography": "datasets/enrichment/processed/region_geography_l2.csv",
         },
     }
 

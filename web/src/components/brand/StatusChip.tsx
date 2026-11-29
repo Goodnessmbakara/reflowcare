@@ -1,3 +1,4 @@
+import { METRIC_TITLES } from "@/components/brand/MetricExplainer";
 import { cn } from "@/lib/utils";
 import { STRAIN_LABEL, type Strain } from "@/lib/models";
 
@@ -16,14 +17,17 @@ const DOT: Record<Strain, string> = {
 export function StatusChip({
   tone,
   label,
+  title = METRIC_TITLES.status,
   className,
 }: {
   tone: Strain;
   label?: string;
+  title?: string;
   className?: string;
 }) {
   return (
     <span
+      title={title}
       className={cn(
         "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold tracking-wide",
         TONE[tone],

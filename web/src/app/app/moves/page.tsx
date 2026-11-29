@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { DecisionCard, type DecisionModel } from "@/components/brand/DecisionCard";
+import { METRIC_TITLES } from "@/components/brand/MetricExplainer";
 import { StatusChip } from "@/components/brand/StatusChip";
 import { EmptyBlock, ErrorBlock, LoadingBlock, PageHeader } from "@/components/brand/PageStates";
 import { Button } from "@/components/ui/button";
@@ -157,7 +158,7 @@ export default function MovesPage() {
     <div>
       <PageHeader
         title="Patient moves"
-        lede="Shift waiting patients from the longest wait to a sister hospital with capacity."
+        lede="Shift elective wait from the longest queue to a sister hospital with capacity — usually where burnout is also higher."
       />
 
       <details className="mb-8 rounded-lg border border-hairline bg-paper">
@@ -278,11 +279,15 @@ function HeroMove({
       </p>
 
       <p className="mt-3 text-sm text-muted">
-        <span className="font-semibold text-ink">{plan.fromWait.toFixed(1)} week wait</span>
+        <span className="font-semibold text-ink" title={METRIC_TITLES.wait}>
+          {plan.fromWait.toFixed(1)} week wait
+        </span>
         <span className="mx-2">→</span>
-        <span className="font-semibold text-ink">{plan.toWait.toFixed(1)} week wait</span>
+        <span className="font-semibold text-ink" title={METRIC_TITLES.wait}>
+          {plan.toWait.toFixed(1)} week wait
+        </span>
         <span className="mx-2 text-hairline">·</span>
-        Longer wait and higher burnout at the sending site.
+        Sending site has the longer elective wait and higher staff burnout.
       </p>
 
       <dl className="mt-6 grid gap-4 sm:grid-cols-2">

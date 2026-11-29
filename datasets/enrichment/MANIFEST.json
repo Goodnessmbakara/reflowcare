@@ -66,6 +66,12 @@
       "grain": "month x VMP",
       "source": "NHSBSA SCMD hospital medicines monthly (Alexandria opendata-nhsbsa-net)"
     },
+    "processed/region_geography_l2.csv": {
+      "rows": 212,
+      "coverage": "all 32 Track-1 ISO3 / 212 system_codes",
+      "layer": "L2",
+      "note": "Illustrative public geography labels for product UX; metrics remain L1 synthetic"
+    },
     "raw/nhsbsa_scmd_products_batch1.csv": {
       "note": "raw product pull batch 1"
     },

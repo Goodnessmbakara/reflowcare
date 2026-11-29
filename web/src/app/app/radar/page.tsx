@@ -10,6 +10,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { MetricExplainer, METRIC_TITLES } from "@/components/brand/MetricExplainer";
 import { StatusChip } from "@/components/brand/StatusChip";
 import { EmptyBlock, ErrorBlock, LoadingBlock, PageHeader } from "@/components/brand/PageStates";
 import { Button } from "@/components/ui/button";
@@ -137,9 +138,9 @@ function RadarScreen() {
       </div>
       <PageHeader
         title="Strain radar"
-        lede="Hospitals ranked by burnout and the wait cliff forming in front of them."
+        lede="Hospitals ranked by staff burnout and elective wait pressure."
       />
-      <label className="mb-8 block max-w-sm">
+      <label className="mb-6 block max-w-sm">
         <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">Country</span>
         <div className="mt-2 flex items-center rounded-full border border-slate-200/90 bg-white px-4 py-2.5 shadow-sm">
           <select
@@ -160,6 +161,12 @@ function RadarScreen() {
         </div>
       </label>
 
+      {!loading && !error && ranked.length > 0 ? (
+        <div className="mb-8">
+          <MetricExplainer cliffWeeksValue={cliff} />
+        </div>
+      ) : null}
+
       {loading ? <LoadingBlock label="Loading hospitals…" /> : null}
       {!loading && error ? <ErrorBlock message={error} onRetry={() => void load()} /> : null}
       {!loading && !error && ranked.length === 0 ? (
@@ -173,9 +180,21 @@ function RadarScreen() {
               <thead className="sticky top-0 bg-slate-50/90 text-[11px] font-semibold uppercase tracking-wider text-slate-500 backdrop-blur">
                 <tr>
                   <th className="px-5 py-4 font-semibold">Hospital</th>
-                  <th className="px-5 py-4 font-semibold">Status</th>
-                  <th className="hidden px-5 py-4 text-right font-semibold sm:table-cell">Wait</th>
-                  <th className="hidden px-5 py-4 text-right font-semibold md:table-cell">Burnout</th>
+                  <th className="px-5 py-4 font-semibold" title={METRIC_TITLES.status}>
+                    Status
+                  </th>
+                  <th
+                    className="hidden px-5 py-4 text-right font-semibold sm:table-cell"
+                    title={METRIC_TITLES.wait}
+                  >
+                    Wait
+                  </th>
+                  <th
+                    className="hidden px-5 py-4 text-right font-semibold md:table-cell"
+                    title={METRIC_TITLES.burnout}
+                  >
+                    Burnout
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -200,10 +219,17 @@ function RadarScreen() {
                           <span className="block font-semibold tracking-tight">{region.name}</span>
                           <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px]">
                             <span className="font-mono text-slate-400">{region.system_code}</span>
-                            {region.area_type ? (
+                            {region.zone_name ? (
+                              <span className="rounded-full bg-[#E7F4F2] px-2 py-0.5 font-semibold text-[#0F8A7A]">
+                                {region.zone_name}
+                              </span>
+                            ) : region.area_type ? (
                               <span className="rounded-full bg-slate-100 px-2 py-0.5 font-semibold text-slate-600">
                                 {region.area_type}
                               </span>
+                            ) : null}
+                            {(region.label_layer || "L2") === "L2" && region.zone_name ? (
+                              <span className="font-medium text-slate-400">L2</span>
                             ) : null}
                           </span>
                         </button>
@@ -301,12 +327,9 @@ function HospitalPanel({
     { label: "+2 qtr", burnout: projected },
   ];
   const tone = strainOf(region, cliff);
-  const cliffLabel =
-    region.elective_wait_weeks >= cliff
-      ? "Wait cliff now"
-      : tone === "critical"
-        ? "Burnout is the risk"
-        : "Wait cliff forming";
+  const crossedCliff = region.elective_wait_weeks >= cliff;
+  const cliffStatus =
+    crossedCliff ? "crossed" : tone === "critical" ? "burnout is the risk" : "forming";
 
   return (
     <aside className="relative overflow-hidden rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm md:p-7">
@@ -314,7 +337,14 @@ function HospitalPanel({
       <StatusChip tone={tone} />
       <h2 className="mt-4 text-xl font-extrabold tracking-tight text-slate-900">{region.name}</h2>
       <p className="mt-1 text-sm text-slate-500">
-        {region.area_type ? (
+        {region.zone_name ? (
+          <>
+            <span className="font-semibold text-slate-700">{region.zone_name}</span>
+            <span className="text-slate-300"> · </span>
+            <SourceBadge layer="L2" /> zone overlay
+            <span className="text-slate-300"> · </span>
+          </>
+        ) : region.area_type ? (
           <>
             <span className="font-semibold text-slate-700">{region.area_type} network</span>
             <span className="text-slate-300"> · </span>
@@ -334,8 +364,19 @@ function HospitalPanel({
           </>
         ) : null}
       </p>
+      {region.geography_note ? (
+        <p className="mt-2 text-[11px] leading-snug text-slate-400">
+          <SourceBadge layer="L2" /> {region.geography_note}
+        </p>
+      ) : null}
       <p className="mt-6 text-sm font-bold text-slate-900">
-        {cliffLabel} · <span className="text-[#0F8A7A]">{weeks(region.elective_wait_weeks)}</span> elective
+        Elective wait · <span className="text-[#0F8A7A]">{weeks(region.elective_wait_weeks)}</span>
+      </p>
+      <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
+        Wait cliff for this country:{" "}
+        <span className="font-semibold text-slate-800">{weeks(cliff)}</span>
+        {" — "}
+        {cliffStatus}.
       </p>
       <p className="mt-2 text-xs text-slate-500">
         <SourceBadge layer="L1" /> 2024 synthetic wait. Not the 2026 NHS median.

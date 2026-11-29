@@ -26,12 +26,45 @@ def _corr(xs: list[float], ys: list[float]) -> float:
     return num / (denx * deny)
 
 
+def _geography_l2(system_code: str) -> dict[str, Any] | None:
+    """Cited L2 zone overlay for a Track-1 system_code (labels only; metrics stay L1)."""
+    processed = load_bundle().get("processed") or {}
+    geo = (processed.get("geography_by_code") or {}).get(system_code.strip().upper())
+    return geo if geo and geo.get("label") else None
+
+
 def _region_label(country_name: str, area_type: str | None, system_code: str) -> str:
-    """Product-facing label from our processed fields — not the raw Region NN string."""
+    """Prefer L2 geography zone labels; fall back to L1 area_type product label."""
+    geo = _geography_l2(system_code)
+    if geo and geo.get("label"):
+        return str(geo["label"])
     area = (area_type or "Network").strip()
     suffix = system_code.split("-")[-1] if "-" in system_code else system_code
     country = (country_name or "").strip() or "Hospital"
     return f"{country} {area} · {suffix}"
+
+
+def _region_geography_fields(system_code: str) -> dict[str, Any]:
+    geo = _geography_l2(system_code)
+    if not geo:
+        return {
+            "zone_name": None,
+            "zone_code": None,
+            "label_layer": "L1",
+            "geography_framework": None,
+            "geography_source": None,
+            "geography_url": None,
+            "geography_note": None,
+        }
+    return {
+        "zone_name": geo.get("zone_name"),
+        "zone_code": geo.get("zone_code"),
+        "label_layer": geo.get("layer") or "L2",
+        "geography_framework": geo.get("framework"),
+        "geography_source": geo.get("source"),
+        "geography_url": geo.get("url"),
+        "geography_note": geo.get("mapping_note") or geo.get("note"),
+    }
 
 
 def _uk_rtt_chip() -> dict[str, Any]:
@@ -74,6 +107,7 @@ def list_systems(iso3: str | None = None) -> list[dict[str, Any]]:
         country_name = country.get("country_name") or country.get("name") or code
         area_type = system.get("area_type")
         system_code = system["system_code"]
+        geo_fields = _region_geography_fields(system_code)
         out.append(
             {
                 "system_id": system["system_id"],
@@ -86,6 +120,7 @@ def list_systems(iso3: str | None = None) -> list[dict[str, Any]]:
                 "hospitals_count": hospitals,
                 "population_thousands": population,
                 "bed_count": max(50, hospitals * 40),
+                **geo_fields,
             }
         )
     out.sort(key=lambda row: (row["iso3"], row["system_code"]))
@@ -508,6 +543,7 @@ def build_country(iso3: str) -> dict[str, Any]:
         vacs = [r["vacancy_rate_pct"] for r in rows if r["vacancy_rate_pct"] is not None]
         area_type = s.get("area_type")
         system_code = s["system_code"]
+        geo_fields = _region_geography_fields(system_code)
         regions.append(
             {
                 "system_code": system_code,
@@ -520,6 +556,7 @@ def build_country(iso3: str) -> dict[str, Any]:
                 "los_days": round(_mean([r["avg_length_of_stay_days"] for r in rows]), 2),
                 "hospitals_count": int(float(s.get("hospitals_count") or 0)),
                 "population_thousands": float(s.get("population_thousands") or 0),
+                **geo_fields,
             }
         )
     regions.sort(key=lambda x: x["elective_wait_weeks"], reverse=True)

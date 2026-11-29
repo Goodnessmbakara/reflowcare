@@ -162,7 +162,12 @@ export default function LoginPage() {
           </Field>
           {selected ? (
             <p className="text-xs text-muted">
-              {selected.area_type ? (
+              {selected.zone_name ? (
+                <>
+                  <span className="font-semibold text-ink">{selected.zone_name}</span>
+                  {" · L2 zone · "}
+                </>
+              ) : selected.area_type ? (
                 <>
                   <span className="font-semibold text-ink">{selected.area_type}</span>
                   {" · "}

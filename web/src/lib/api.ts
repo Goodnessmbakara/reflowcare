@@ -18,6 +18,13 @@ export type HospitalSystem = {
   system_name: string;
   label?: string;
   area_type?: string;
+  zone_name?: string | null;
+  zone_code?: string | null;
+  label_layer?: "L1" | "L2" | string;
+  geography_framework?: string | null;
+  geography_source?: string | null;
+  geography_url?: string | null;
+  geography_note?: string | null;
   iso3: string;
   country_name: string;
   hospitals_count: number;

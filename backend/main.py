@@ -412,11 +412,13 @@ def auth_demo(body: DemoBody, request: Request) -> JSONResponse:
     if user is None:
         raise HTTPException(503, "Demo accounts are not ready.")
     if system:
-        user["facility_name"] = system["system_name"]
+        # Prefer L2 geography label for display; L1 system_name stays in system payload.
+        display = system.get("label") or system["system_name"]
+        user["facility_name"] = display
         user["iso3"] = system["iso3"]
         user["bed_count"] = int(system["bed_count"])
         user["system_code"] = system["system_code"]
-        user["name"] = f"{system['system_name']} Operator"
+        user["name"] = f"{display} Operator"
         user["email"] = f"{system['system_code'].lower().replace('-', '.')}@reflowcare.demo"
     else:
         if body.facility_name:
@@ -1378,6 +1380,13 @@ def enrichment_status() -> dict[str, Any]:
                 "rows": nhsbsa.get("rows") or 0,
                 "monthly_rows": nhsbsa.get("monthly_rows") or 0,
                 "medicines": len(nhsbsa.get("medicine_queries") or []),
+            },
+            {
+                "id": "geography",
+                "label": "Region geography",
+                "status": "snapshot" if processed.get("geography_rows") else "offline",
+                "last_fetched": "L2 overlay" if processed.get("geography_rows") else None,
+                "rows": processed.get("geography_rows") or 0,
             },
         ],
         "message": "using cited L2 snapshot extracts by default",

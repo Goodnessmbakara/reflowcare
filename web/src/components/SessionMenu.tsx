@@ -143,7 +143,7 @@ export function SessionMenu() {
             </div>
             {connectors.length ? (
               <ul className="mt-2 space-y-2">
-                {connectors.slice(0, 4).map((item) => {
+                {connectors.slice(0, 5).map((item) => {
                   const status = connectorStatusLabel(item.status);
                   const offlineConnector = status === "offline";
                   return (

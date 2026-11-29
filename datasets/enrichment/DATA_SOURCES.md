@@ -12,6 +12,7 @@
 |---|---|---|---|
 | **L1 — Official CSVs** | Synthetic 32-country / 212-region panel | `datasets/health/*.csv` | `iso3`, `system_id`, `date_id` |
 | **L2a — Snapshot benchmarks** | Frozen cited scalars & country series for the demo | `datasets/enrichment/*.csv` / `assumptions.json` | `iso3` or global scalar |
+| **L2a — Region geography** | Cited public zone/region **labels** overlaid on synthetic `system_code` (212 networks). UX/future naming only — never rewrite L1 metrics | `processed/region_geography_l2.csv` | `system_code` |
 | **L2b — Live connectors** | Optional fetchers that refresh after submission | FastAPI `/api/enrichment/*` | `iso3`, NHS org code |
 
 **Realtime / future posture (required architecture, not vaporware):**
@@ -111,6 +112,7 @@ See also `MANIFEST.json`. **Total ~184 MB** mostly under `raw/` (NHS Full CSVs).
 | `raw/nhs_rtt_spn_Sep26.pdf` | ✅ | Official statistical press notice |
 | `processed/nhsbsa_hospital_medicines_extract.csv` | ✅ cited snapshot | **783** VMP product rows · **29** medicine queries (IV antibiotics, anaesthetics, fluids, ED staples) · Oct 2025–Sep 2026 |
 | `processed/nhsbsa_hospital_medicines_monthly.csv` | ✅ cited snapshot | **1,243** month×VMP rows for 10 key medicines; live refresh still soft-fail |
+| `processed/region_geography_l2.csv` | ✅ L2 label overlay | **212/212** systems · public zone names (e.g. Nigeria geopolitical zones) · `layer=L2` · illustrative mapping onto Track-1 codes |
 | ERIC / CIHI / EMA live pulls | ⏳ not yet | Wire via soft-fail connectors during build |
 
 ---

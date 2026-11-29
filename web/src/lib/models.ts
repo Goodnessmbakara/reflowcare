@@ -3,6 +3,13 @@ export type Region = {
   name: string;
   system_name?: string;
   area_type?: string;
+  zone_name?: string | null;
+  zone_code?: string | null;
+  label_layer?: "L1" | "L2" | string;
+  geography_framework?: string | null;
+  geography_source?: string | null;
+  geography_url?: string | null;
+  geography_note?: string | null;
   elective_wait_weeks: number;
   burnout_index: number | null;
   vacancy_rate_pct: number | null;

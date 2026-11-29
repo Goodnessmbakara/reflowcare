@@ -167,7 +167,9 @@ export default function RescuePage() {
         lede="Near-expiry kits move to the busy ward. Duplicate purchase orders stop."
       />
       <p className="mb-6 text-xs text-muted">
-        L1 modelled stock position from burnout and waits. L2 kit value and incineration carbon. Electricity and water stay at zero unless a bed-day is freed.
+        L1 modelled stock uses staff burnout scores and elective wait weeks to find the busy ward.
+        L2 kit value and incineration carbon. Electricity and water stay at zero unless a bed-day is
+        freed.
       </p>
       {loading ? <LoadingBlock label="Loading the pharmacy board…" /> : null}
       {!loading && error ? <ErrorBlock message={error} onRetry={() => void load()} /> : null}

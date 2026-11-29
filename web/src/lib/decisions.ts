@@ -6,7 +6,7 @@ const TYPE: Record<string, string> = {
   paired_swap: "Patient move",
   supply_swap: "Medicine rescue",
   po_blocker: "Block PO",
-  watchdog: "Burnout watch",
+  watchdog: "Burnout alert",
   cfo_receipt: "Receipt",
 };
 
