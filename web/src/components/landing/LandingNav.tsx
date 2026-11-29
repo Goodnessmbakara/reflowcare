@@ -32,7 +32,7 @@ export function LandingNav() {
   return (
     <header
       className={cn(
-        "sticky top-0 z-50 w-full border-b border-slate-100 bg-white/95 px-4 py-4 backdrop-blur-md transition-shadow sm:px-8 sm:py-5",
+        "sticky top-0 z-50 w-full bg-white/95 px-4 py-4 backdrop-blur-md transition-shadow sm:px-8 sm:py-5",
         scrolled && "shadow-sm",
       )}
     >
