@@ -10,56 +10,28 @@ import { useAuth } from "@/lib/auth-context";
 import { ROLE_SHORT_LABELS } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-const LINKS = [
-  { id: "how", href: "#how", label: "How it works" },
-  { id: "simulator", href: "#simulator", label: "Simulator" },
-  { id: "app", href: "/app", label: "Command center" },
-] as const;
-
-function jump(id: "how" | "simulator") {
-  window.dispatchEvent(new CustomEvent("reflow:jump", { detail: id }));
+function jumpSimulator(event: React.MouseEvent) {
+  event.preventDefault();
+  window.dispatchEvent(new CustomEvent("reflow:jump", { detail: "simulator" }));
 }
 
 export function LandingNav() {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const [story, setStory] = useState(0);
-  const [simulatorOn, setSimulatorOn] = useState(false);
+  const { account, status, signOut } = useAuth();
 
   useEffect(() => {
     const sync = (y: number) => setScrolled(y > 8);
     const onScroll = () => sync(window.scrollY);
     const onLenis = (event: Event) => sync((event as CustomEvent<number>).detail ?? window.scrollY);
-    const onStory = (event: Event) => setStory((event as CustomEvent<number>).detail ?? 0);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("reflow:scroll", onLenis);
-    window.addEventListener("reflow:story", onStory);
-    const node = document.getElementById("simulator");
-    const observer = node
-      ? new IntersectionObserver(
-          ([entry]) => setSimulatorOn(entry.isIntersecting && entry.intersectionRatio > 0.35),
-          { threshold: [0.35, 0.6] },
-        )
-      : null;
-    if (node && observer) observer.observe(node);
     return () => {
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("reflow:scroll", onLenis);
-      window.removeEventListener("reflow:story", onStory);
-      observer?.disconnect();
     };
   }, []);
-
-  const active = simulatorOn ? "simulator" : story > 0.16 ? "how" : "";
-
-  function go(event: React.MouseEvent, id: "how" | "simulator") {
-    event.preventDefault();
-    setOpen(false);
-    jump(id);
-  }
-
-  const { account, status, signOut } = useAuth();
 
   return (
     <header
@@ -75,37 +47,19 @@ export function LandingNav() {
           <Logo priority className="h-10 w-auto" />
         </Link>
         <nav aria-label="Primary" className="ml-auto hidden items-center gap-8 lg:flex">
-          {LINKS.map((item) =>
-            item.id === "app" ? (
-              <Link
-                key={item.id}
-                href={item.href}
-                className="text-sm text-ink transition-colors duration-300 ease-out hover:text-reflow-teal"
-              >
-                {item.label}
-              </Link>
-            ) : (
-              <a
-                key={item.id}
-                href={item.href}
-                onClick={(event) => go(event, item.id)}
-                aria-current={active === item.id ? "true" : undefined}
-                className={cn(
-                  "text-sm transition-colors duration-300 ease-out hover:text-reflow-teal",
-                  active === item.id ? "font-semibold text-reflow-teal" : "text-ink",
-                )}
-              >
-                {item.label}
-              </a>
-            ),
-          )}
+          <Link
+            href="/app"
+            className="text-sm text-ink transition-colors duration-300 ease-out hover:text-reflow-teal"
+          >
+            Command center
+          </Link>
           <AccountSlot
             account={account}
             ready={status === "authenticated"}
             onSignOut={() => void signOut()}
           />
           <Button asChild size="landing" className="h-10 px-4 text-sm">
-            <a href="#simulator" onClick={(event) => go(event, "simulator")}>
+            <a href="#simulator" onClick={jumpSimulator}>
               {"See your country's savings"}
             </a>
           </Button>
@@ -136,30 +90,13 @@ export function LandingNav() {
             </button>
           </div>
           <nav aria-label="Mobile" className="mt-8 flex flex-1 flex-col gap-2">
-            {LINKS.map((item) =>
-              item.id === "app" ? (
-                <Link
-                  key={item.id}
-                  href={item.href}
-                  onClick={() => setOpen(false)}
-                  className="flex h-12 items-center text-sm text-ink"
-                >
-                  {item.label}
-                </Link>
-              ) : (
-                <a
-                  key={item.id}
-                  href={item.href}
-                  onClick={(event) => go(event, item.id)}
-                  className={cn(
-                    "flex h-12 items-center text-sm",
-                    active === item.id ? "font-semibold text-reflow-teal" : "text-ink",
-                  )}
-                >
-                  {item.label}
-                </a>
-              ),
-            )}
+            <Link
+              href="/app"
+              onClick={() => setOpen(false)}
+              className="flex h-12 items-center text-sm text-ink"
+            >
+              Command center
+            </Link>
             <AccountSlot
               account={account}
               ready={status === "authenticated"}
@@ -170,7 +107,13 @@ export function LandingNav() {
               }}
             />
             <Button asChild size="landing" className="mt-4 h-10 w-full px-4 text-sm">
-              <a href="#simulator" onClick={(event) => go(event, "simulator")}>
+              <a
+                href="#simulator"
+                onClick={(event) => {
+                  setOpen(false);
+                  jumpSimulator(event);
+                }}
+              >
                 {"See your country's savings"}
               </a>
             </Button>

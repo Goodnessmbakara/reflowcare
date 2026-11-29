@@ -1,14 +1,12 @@
 "use client";
 
-import { BedDouble, Package, User } from "lucide-react";
+import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ChapterList, Stage, STEPS } from "@/components/landing/HowItWorks";
 import { scrollToY } from "@/lib/scroll";
 import { cn, prefersReducedMotion } from "@/lib/utils";
 
-const PATIENTS = [0, 1, 2];
-const KITS = [0, 1];
 const FINAL = { beds: 14, kits: 500, co2: 98.1 };
 
 function easeOut(t: number) {
@@ -25,31 +23,11 @@ type Pin = { start: number; end: number };
 export function HeroFlow() {
   const rootRef = useRef<HTMLElement>(null);
   const pinRef = useRef<Pin | null>(null);
-  const tokenRefs = useRef<(HTMLSpanElement | null)[]>([]);
   const [progress, setProgress] = useState(0);
   const [reduced, setReduced] = useState(false);
   const [counts, setCounts] = useState({ beds: 0, kits: 0, co2: 0 });
 
   useEffect(() => {
-    const place = (flow: number, settled: boolean) => {
-      const along = (index: number, count: number, reverse: boolean) => {
-        const local = settled ? (reverse ? 0.08 : 0.92) : (flow + index / count) % 1;
-        return reverse ? 88 - local * 78 : 6 + local * 78;
-      };
-      PATIENTS.forEach((i) => {
-        const el = tokenRefs.current[i];
-        if (!el) return;
-        el.style.left = `${along(i, PATIENTS.length, false)}%`;
-        el.style.opacity = "1";
-      });
-      KITS.forEach((i) => {
-        const el = tokenRefs.current[PATIENTS.length + i];
-        if (!el) return;
-        el.style.left = `${along(i, KITS.length, true)}%`;
-        el.style.opacity = "1";
-      });
-    };
-
     const onJump = (event: Event) => {
       const which = (event as CustomEvent<string>).detail;
       if (which === "simulator") {
@@ -74,7 +52,6 @@ export function HeroFlow() {
     if (prefersReducedMotion()) {
       setReduced(true);
       setCounts(FINAL);
-      place(1, true);
       return () => window.removeEventListener("reflow:jump", onJump);
     }
 
@@ -89,14 +66,6 @@ export function HeroFlow() {
       if (t < 1) frame = requestAnimationFrame(count);
     };
     frame = requestAnimationFrame(count);
-
-    const loopStart = performance.now();
-    let flowFrame = 0;
-    const loop = (now: number) => {
-      place(((now - loopStart) % 5200) / 5200, false);
-      flowFrame = requestAnimationFrame(loop);
-    };
-    flowFrame = requestAnimationFrame(loop);
 
     (async () => {
       const gsapMod = await import("gsap");
@@ -129,7 +98,6 @@ export function HeroFlow() {
     return () => {
       cancelled = true;
       cancelAnimationFrame(frame);
-      cancelAnimationFrame(flowFrame);
       pinRef.current = null;
       revert?.();
       window.removeEventListener("reflow:jump", onJump);
@@ -157,7 +125,7 @@ export function HeroFlow() {
           className="flex h-full flex-col px-4 pt-16 sm:px-6"
           style={{ transform: `translateY(${-ramp(progress, 0.9, 1) * 32}px)` }}
         >
-          <div className="mx-auto grid min-h-0 w-full max-w-[1120px] flex-1 grid-rows-[auto_minmax(220px,1fr)] items-center gap-6 lg:grid-cols-2 lg:grid-rows-1 lg:gap-16">
+          <div className="mx-auto grid w-full max-w-[1120px] flex-1 content-center items-center gap-8 lg:grid-cols-2 lg:gap-16">
             <div className="relative min-h-[148px]">
               <div
                 style={{ opacity: heroIn, transform: `translateY(${(1 - heroIn) * -16}px)` }}
@@ -225,13 +193,16 @@ export function HeroFlow() {
               </div>
             </div>
 
-            <div className="relative h-[320px] w-full sm:h-[380px] lg:h-full">
+            <div className="relative mx-auto h-[200px] w-full max-w-[420px] sm:h-[320px] lg:h-[360px] lg:max-w-[480px]">
               <div
                 className="absolute inset-0"
-                style={{ opacity: diagramIn }}
+                style={{
+                  opacity: diagramIn,
+                  transform: `scale(${0.96 + diagramIn * 0.04})`,
+                }}
                 aria-hidden={diagramIn < 0.15}
               >
-                <HospitalDiagram tokenRefs={tokenRefs} />
+                <HeroPills />
               </div>
               <Scene show={moveIn}>
                 <Stage index={1} />
@@ -245,7 +216,7 @@ export function HeroFlow() {
             </div>
           </div>
 
-          <div className="mx-auto w-full max-w-[1120px] shrink-0 pb-6 pt-4">
+          <div className="mx-auto w-full max-w-[1120px] shrink-0 pb-3 pt-2 sm:pb-6 sm:pt-4">
             <div>
               <div className="relative h-16">
                 <div
@@ -304,7 +275,7 @@ export function HeroFlow() {
 function Scene({ show, children }: { show: number; children: React.ReactNode }) {
   return (
     <div
-      className={cn("absolute inset-0", show < 0.4 && "pointer-events-none")}
+      className={cn("absolute inset-0 overflow-hidden", show < 0.4 && "pointer-events-none")}
       style={{ opacity: show, transform: `translateY(${(1 - Math.min(1, show)) * 16}px)` }}
       aria-hidden={show < 0.4}
     >
@@ -324,73 +295,36 @@ function Stat({ value, label, layer }: { value: string; label: string; layer: "L
   );
 }
 
-function HospitalDiagram({
-  tokenRefs,
-}: {
-  tokenRefs: React.MutableRefObject<(HTMLSpanElement | null)[]>;
-}) {
+/** Diagonal photo capsules from 7a729da. Same pill shape, current palette, no shadow. */
+function HeroPills() {
   return (
-    <div className="flex h-auto flex-col rounded-2xl border border-hairline bg-paper p-4 sm:p-6 lg:h-full">
-      <div className="grid grid-cols-2 gap-4 lg:min-h-0 lg:flex-1">
-        <div className="flex flex-col rounded-2xl bg-amber-wash p-4 lg:h-full">
-          <p className="text-xs font-semibold text-watch">Overloaded</p>
-          <p className="mt-2 text-xl font-semibold tracking-[-0.01em] text-ink">City General</p>
-          <p className="mt-2 text-xs text-muted">Wait cliff · 19 weeks</p>
-          <p className="mt-auto hidden pt-4 text-sm text-ink sm:block">14 patients waiting</p>
-        </div>
-        <div className="flex flex-col rounded-2xl bg-green-wash p-4 lg:h-full">
-          <p className="text-xs font-semibold text-clear">Spare capacity</p>
-          <p className="mt-2 text-xl font-semibold tracking-[-0.01em] text-ink">St. Mary&apos;s</p>
-          <p className="mt-2 text-xs text-muted">18 open beds · kits expire in 18 days</p>
-          <div className="mt-auto hidden max-w-[200px] grid-cols-4 gap-2 pt-4 sm:grid">
-            {Array.from({ length: 4 }).map((_, i) => (
-              <span
-                key={i}
-                className="flex h-8 items-center justify-center rounded-lg border border-hairline bg-paper text-muted sm:h-10"
-              >
-                <BedDouble size={16} strokeWidth={1.75} aria-hidden />
-              </span>
-            ))}
-          </div>
-        </div>
+    <div className="relative h-full w-full">
+      <div
+        aria-hidden
+        className="pointer-events-none absolute right-4 top-2 h-16 w-8 -rotate-45 rounded-full bg-teal-wash sm:right-6 sm:top-3 sm:h-24 sm:w-12"
+      />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute bottom-3 left-6 h-16 w-8 -rotate-45 rounded-full border border-hairline sm:bottom-4 sm:left-8 sm:h-24 sm:w-12"
+      />
+      <div className="absolute left-6 top-1 h-40 w-24 -rotate-45 overflow-hidden rounded-full ring-4 ring-paper sm:left-10 sm:h-56 sm:w-36 lg:left-8 lg:h-[240px] lg:w-[148px]">
+        <Image
+          src="/wf2/photos/hero-ward.jpg"
+          alt="Clinicians at an acute hospital ward station"
+          fill
+          priority
+          sizes="(max-width: 640px) 160px, 240px"
+          className="rotate-45 scale-[1.45] object-cover object-top"
+        />
       </div>
-      <div className="relative mt-4 h-16 shrink-0">
-        <div className="absolute inset-x-0 top-3 h-px bg-hairline" aria-hidden />
-        <div className="absolute inset-x-0 top-11 h-px bg-hairline" aria-hidden />
-        {PATIENTS.map((i) => (
-          <span
-            key={`p-${i}`}
-            ref={(node) => {
-              tokenRefs.current[i] = node;
-            }}
-            className="absolute top-0 flex h-8 w-8 -translate-x-1/2 items-center justify-center rounded-lg border border-hairline bg-paper text-ink"
-            style={{ left: "8%" }}
-            title="Patient"
-          >
-            <User size={16} strokeWidth={1.75} aria-hidden />
-          </span>
-        ))}
-        {KITS.map((i) => (
-          <span
-            key={`k-${i}`}
-            ref={(node) => {
-              tokenRefs.current[PATIENTS.length + i] = node;
-            }}
-            className="absolute top-8 flex h-8 w-8 -translate-x-1/2 items-center justify-center rounded-lg border border-hairline bg-paper text-ink"
-            style={{ left: "80%" }}
-            title="Kit"
-          >
-            <Package size={16} strokeWidth={1.75} aria-hidden />
-          </span>
-        ))}
-      </div>
-      <div className="mt-2 flex gap-4 text-xs text-muted">
-        <span className="inline-flex items-center gap-2">
-          <User size={16} strokeWidth={1.75} aria-hidden /> Patient
-        </span>
-        <span className="inline-flex items-center gap-2">
-          <Package size={16} strokeWidth={1.75} aria-hidden /> Kit
-        </span>
+      <div className="absolute bottom-1 right-5 h-36 w-24 -rotate-45 overflow-hidden rounded-full ring-4 ring-paper sm:right-6 sm:h-48 sm:w-32 lg:h-[208px] lg:w-[132px]">
+        <Image
+          src="/wf2/photos/hero-pharmacy.jpg"
+          alt="A pharmacist inspecting sterile medication trays"
+          fill
+          sizes="(max-width: 640px) 140px, 200px"
+          className="rotate-45 scale-[1.45] object-cover object-top"
+        />
       </div>
     </div>
   );
