@@ -1,19 +1,26 @@
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
+import { Roboto, Roboto_Mono } from "next/font/google";
 import { Providers } from "@/components/Providers";
 import "./globals.css";
 
-const inter = Inter({
-  variable: "--font-inter",
+const roboto = Roboto({
+  variable: "--font-roboto",
   subsets: ["latin"],
-  weight: ["400", "600"],
+  weight: ["300", "400", "500", "700", "900"],
+  display: "swap",
+});
+
+const robotoMono = Roboto_Mono({
+  variable: "--font-roboto-mono",
+  subsets: ["latin"],
+  weight: ["400", "500", "700"],
   display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "ReflowCare",
+  title: "ReflowCare - Sovereign Healthcare Autopilot & Medicine Rescue",
   description:
-    "Move waiting patients to sister hospitals with space, rescue near-expiry medicine, and prove the money, electricity, water, and smoke saved.",
+    "When one hospital is overcrowded, a sister hospital down the road often sits on open beds and surgical supplies about to expire. ReflowCare spots bottlenecks six months early, shifts routine patients to open wards, and moves extra supplies where they are needed.",
   icons: { icon: "/brand/reflowcare-mark.svg" },
 };
 
@@ -28,8 +35,8 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={inter.variable}>
-      <body className={`${inter.className} font-sans antialiased`}>
+    <html lang="en" className={`${roboto.variable} ${robotoMono.variable}`}>
+      <body className={`${roboto.className} font-sans antialiased`}>
         <Providers>{children}</Providers>
       </body>
     </html>
