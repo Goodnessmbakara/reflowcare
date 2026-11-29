@@ -1,7 +1,7 @@
 export function DataFooter() {
   return (
-    <footer className="mt-auto bg-white px-6 py-8">
-      <div className="mx-auto max-w-[1280px] space-y-2 text-xs leading-relaxed text-slate-500">
+    <footer className="mt-auto bg-white px-4 py-8 sm:px-8">
+      <div className="mx-auto max-w-[1440px] space-y-2 text-xs leading-relaxed text-slate-500">
         <p>
           <span className="font-semibold text-[#004058]">L1.</span> Core regional performance and
           workforce figures are the official 10Alytics 2026 synthetic Track 1 dataset (2018–2024).

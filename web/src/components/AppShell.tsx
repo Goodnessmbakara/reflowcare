@@ -41,17 +41,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <div className="flex min-h-screen flex-col bg-[#F8FAFC] text-slate-800">
       <header
         className={cn(
-          "sticky top-0 z-40 bg-white/95 backdrop-blur-md transition-shadow",
+          "sticky top-0 z-40 w-full bg-white/95 px-4 py-4 backdrop-blur-md transition-shadow sm:px-8 sm:py-5",
           scrolled && "shadow-sm",
         )}
       >
-        <div className="mx-auto flex h-16 max-w-[1280px] items-center gap-4 px-4 sm:px-6">
+        <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-4">
           <Link href="/" className="shrink-0" aria-label="ReflowCare home">
-            <Logo className="h-8 w-auto" />
+            <Logo className="h-10 w-auto" />
           </Link>
           <nav
             aria-label="Command center"
-            className="ml-2 hidden items-center gap-1 rounded-full border border-slate-200/80 bg-[#F1F5F9]/80 px-1.5 py-1 text-xs font-medium text-slate-600 shadow-sm lg:flex"
+            className="hidden items-center gap-1 rounded-full border border-slate-200/80 bg-[#F1F5F9]/80 px-2 py-1.5 text-xs font-medium text-slate-600 shadow-sm lg:flex"
           >
             {NAV.map((item) => {
               const active = isActive(pathname, item.href);
@@ -75,7 +75,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               );
             })}
           </nav>
-          <div className="ml-auto flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             <SessionMenu />
             <button
               type="button"
@@ -91,7 +91,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {open ? (
           <nav
             aria-label="Mobile command center"
-            className="border-t border-slate-100 bg-white px-4 py-3 lg:hidden"
+            className="mt-3 border-t border-slate-100 pt-3 lg:hidden"
           >
             <div className="flex flex-wrap gap-2">
               {NAV.map((item) => {
@@ -116,7 +116,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </nav>
         ) : null}
       </header>
-      <main className="mx-auto w-full max-w-[1280px] flex-1 px-4 py-8 sm:px-6 sm:py-10">{children}</main>
+      <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-8 sm:px-8 sm:py-10">{children}</main>
       <DataFooter />
       <AssumptionsDrawer />
     </div>
