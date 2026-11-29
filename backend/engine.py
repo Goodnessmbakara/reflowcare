@@ -1,4 +1,4 @@
-"""Domain calculations from L1 bundle + L2 assumptions."""
+"""Domain calculations from L1 bundle + L2 assumptions / processed extracts."""
 
 from __future__ import annotations
 
@@ -26,8 +26,40 @@ def _corr(xs: list[float], ys: list[float]) -> float:
     return num / (denx * deny)
 
 
+def _region_label(country_name: str, area_type: str | None, system_code: str) -> str:
+    """Product-facing label from our processed fields — not the raw Region NN string."""
+    area = (area_type or "Network").strip()
+    suffix = system_code.split("-")[-1] if "-" in system_code else system_code
+    country = (country_name or "").strip() or "Hospital"
+    return f"{country} {area} · {suffix}"
+
+
+def _uk_rtt_chip() -> dict[str, Any]:
+    """Prefer processed/uk_rtt_latest.csv; fall back to assumptions.json snapshot."""
+    processed = load_bundle().get("processed") or {}
+    uk = processed.get("uk_rtt") or {}
+    metrics = uk.get("metrics") or {}
+    if metrics:
+        period = uk.get("period") or "2026-09"
+        return {
+            "label": f"NHS England RTT {period} (L2 processed)",
+            "pathways_m": metrics.get("rtt_incomplete_pathways_millions", 7.4),
+            "median_weeks": metrics.get("median_wait_weeks", 12.2),
+            "pct_within_18w": metrics.get("pct_waiting_up_to_18_weeks", 65.8),
+            "source": uk.get("source"),
+        }
+    raw = load_assumptions().get("raw") or {}
+    rtt = raw.get("uk_live_pressure_snapshot") or {}
+    return {
+        "label": "NHS England RTT Sep 2026 (L2)",
+        "pathways_m": rtt.get("rtt_pathways_millions", 7.4),
+        "median_weeks": rtt.get("median_wait_weeks", 12.2),
+        "pct_within_18w": rtt.get("pct_waiting_up_to_18_weeks", 65.8),
+    }
+
+
 def list_systems(iso3: str | None = None) -> list[dict[str, Any]]:
-    """Return Track-1 health systems (regional hospital networks) for sign-in pickers."""
+    """Return health systems for sign-in pickers (product labels + L1 codes)."""
     b = load_bundle()
     out: list[dict[str, Any]] = []
     for system in b["systems"]:
@@ -39,14 +71,18 @@ def list_systems(iso3: str | None = None) -> list[dict[str, Any]]:
             continue
         hospitals = int(float(system.get("hospitals_count") or 0))
         population = float(system.get("population_thousands") or 0)
+        country_name = country.get("country_name") or country.get("name") or code
+        area_type = system.get("area_type")
+        system_code = system["system_code"]
         out.append(
             {
                 "system_id": system["system_id"],
-                "system_code": system["system_code"],
+                "system_code": system_code,
                 "system_name": system["system_name"],
-                "area_type": system.get("area_type"),
+                "label": _region_label(country_name, area_type, system_code),
+                "area_type": area_type,
                 "iso3": code,
-                "country_name": country.get("country_name") or country.get("name") or code,
+                "country_name": country_name,
                 "hospitals_count": hospitals,
                 "population_thousands": population,
                 "bed_count": max(50, hospitals * 40),
@@ -445,14 +481,7 @@ def build_overview(
     }
     if lite:
         # Landing preview: skip ridge ML; embed UK RTT chip so the client can skip /api/country.
-        raw = load_assumptions().get("raw") or {}
-        rtt = raw.get("uk_live_pressure_snapshot") or {}
-        out["uk_rtt_2026"] = {
-            "label": "NHS England RTT Sep 2026 (L2)",
-            "pathways_m": rtt.get("rtt_pathways_millions", 7.4),
-            "median_weeks": rtt.get("median_wait_weeks", 12.2),
-            "pct_within_18w": rtt.get("pct_waiting_up_to_18_weeks", 65.8),
-        }
+        out["uk_rtt_2026"] = _uk_rtt_chip()
         out["ml_models"] = []
         out["traps"] = out.get("traps", [])[:2]
     else:
@@ -466,6 +495,7 @@ def build_country(iso3: str) -> dict[str, Any]:
     if not c:
         raise KeyError(iso3)
     cid = c["country_id"]
+    country_name = c.get("country_name") or c.get("name") or iso3
     systems = [s for s in b["systems"] if s["country_id"] == cid]
     # Latest year regional means
     year = 2024
@@ -476,16 +506,20 @@ def build_country(iso3: str) -> dict[str, Any]:
             continue
         burns = [r["burnout_index"] for r in rows if r["burnout_index"] is not None]
         vacs = [r["vacancy_rate_pct"] for r in rows if r["vacancy_rate_pct"] is not None]
+        area_type = s.get("area_type")
+        system_code = s["system_code"]
         regions.append(
             {
-                "system_code": s["system_code"],
-                "name": s["system_name"],
-                "area_type": s.get("area_type"),
+                "system_code": system_code,
+                "name": _region_label(country_name, area_type, system_code),
+                "system_name": s["system_name"],
+                "area_type": area_type,
                 "elective_wait_weeks": round(_mean([r["elective_wait_weeks"] for r in rows]), 2),
                 "burnout_index": round(_mean(burns), 2) if burns else None,
                 "vacancy_rate_pct": round(_mean(vacs), 2) if vacs else None,
                 "los_days": round(_mean([r["avg_length_of_stay_days"] for r in rows]), 2),
                 "hospitals_count": int(float(s.get("hospitals_count") or 0)),
+                "population_thousands": float(s.get("population_thousands") or 0),
             }
         )
     regions.sort(key=lambda x: x["elective_wait_weeks"], reverse=True)
@@ -521,6 +555,7 @@ def build_country(iso3: str) -> dict[str, Any]:
             peer_isos.append(code)
     peers = [row[0] for code in peer_isos if (row := country_year_metrics(code, 2024))]
 
+    who = (b.get("processed") or {}).get("who_workforce_by_iso3", {}).get(iso3.upper())
     out: dict[str, Any] = {
         "country": country_out,
         "regions": regions,
@@ -528,15 +563,17 @@ def build_country(iso3: str) -> dict[str, Any]:
         "peers": peers,
         "international_recruit_pct": country_out.get("international_recruit_pct"),
     }
-    if iso3.upper() == "GBR":
-        raw = load_assumptions().get("raw") or {}
-        rtt = raw.get("uk_live_pressure_snapshot") or {}
-        out["uk_rtt_2026"] = {
-            "label": "NHS England RTT Sep 2026 (L2)",
-            "pathways_m": rtt.get("rtt_pathways_millions", 7.4),
-            "median_weeks": rtt.get("median_wait_weeks", 12.2),
-            "pct_within_18w": rtt.get("pct_waiting_up_to_18_weeks", 65.8),
+    if who:
+        out["who_workforce"] = {
+            "doctors_per_1000": who.get("doctors_per_1000"),
+            "nurses_per_1000": who.get("nurses_per_1000"),
+            "physicians_year": who.get("physicians_year"),
+            "nursing_year": who.get("nursing_year"),
+            "source": who.get("source"),
+            "layer": "L2",
         }
+    if iso3.upper() == "GBR":
+        out["uk_rtt_2026"] = _uk_rtt_chip()
     return out
 
 

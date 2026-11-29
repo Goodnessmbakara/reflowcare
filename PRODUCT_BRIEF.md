@@ -8,9 +8,11 @@
 
 ## 1. What Are We Building? (The 15-Second Summary)
 
-**`ReflowCare`** is an **AI Autopilot for Hospital Capacity, Medical Supplies, and Zero-Waste Healthcare**.
+**`ReflowCare`** is a smart **traffic-cop** website and robot helper that stops hospitals from running out of beds or throwing good medicine in the trash.
 
-Instead of a static chart pack, we ship a working decision tool on the official 2018–2024 synthetic CSVs, then layer **cited 2025–2026 real-world benchmarks** and optional **live refreshes** (NHS waiting lists, WHO workforce, OECD waits, hospital medicines open data) so the product stays useful after the hackathon. Four **n8n** workflows turn forecasts into WhatsApp/Slack/Email actions.
+One hospital can have a giant waiting line and exhausted nurses while a sister site down the road has empty beds and medicine going bad. ReflowCare spots nurse burnout early, moves waiting patients to open wards, rescues near-expiry kits, blocks wasteful purchase orders, and counts the money, electricity, water, and smoke saved — with n8n email alerts for one-click approval and a public 15-second country rescue that needs no login.
+
+Authoritative product + design docs: `PRD.md`, `DESIGN.md`.
 
 ---
 

@@ -1,7 +1,7 @@
 # 10Alytics Global Hackathon 2026 — Research & Strategy Brief
 
 > **Last Updated:** November 25, 2026 (pre-kickoff research).  
-> **Superseded for build decisions by** `AGENT_HANDOFF.md`, `PRD.md`, and `PRODUCT_BRIEF.md`, which now include the team playbook: Stage 1 locks **22:00 WAT on 29 November 2026**; finale is **6 December 2026** (Top 10–12, 10-minute pitch); the live rubric is six weighted criteria scored 1–5 then scaled ×25; automations are **four n8n workflows** plus a local fallback.
+> **Superseded for build decisions by** `PRD.md`, `DESIGN.md`, and `PRODUCT_BRIEF.md`: Stage 1 locks **22:00 WAT on 29 November 2026**; finale is **6 December 2026** (Top 10–12, 10-minute pitch); the live rubric is six weighted criteria scored 1–5 then scaled ×25; automations are **four n8n workflows** plus a local fallback.
 > **Official Portal:** https://www.10alytics.io/hackathon  
 > **Official WhatsApp Community:** https://chat.whatsapp.com/JiBqCr1D2sY6nWxgI20J79
 

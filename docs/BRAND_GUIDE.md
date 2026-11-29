@@ -113,7 +113,7 @@ Apple-inspired rules: **sentence case** everywhere; body **17px**; large display
 ## 5. Iconography — where it comes from
 
 **Primary library: [Lucide](https://lucide.dev)**  
-Already specified in `AGENT_HANDOFF.md` for the Next.js app. Use Lucide for **all product UI icons**.
+Already specified in `DESIGN.md` for the Next.js app. Use Lucide for **all product UI icons**.
 
 | Need | Lucide examples |
 |---|---|

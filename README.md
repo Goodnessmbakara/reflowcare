@@ -2,18 +2,20 @@
 
 **Track 1 — Health | 10Alytics Global Hackathon 2026 | UN SDG 12**
 
-AI autopilot for hospital capacity, medical-supply rescue, and environmental impact. Forecasts regional strain from the official synthetic 2018–2024 CSVs, rebalances waitlists and near-expiry stock, and runs four n8n workflows (watchdog, paired swap, PO blocker, CFO/SDG 12 receipt) with a local dual-mode fallback.
+Smart traffic-cop for hospital capacity and medical supply. Spots nurse burnout early, moves waiting patients to sister hospitals with open beds, rescues near-expiry kits, blocks wasteful purchase orders, and counts money, electricity, water, and smoke saved — with n8n email alerts for one-click approval and a public 15-second country rescue (no login).
 
 ## Repository layout
 
 | Path | Contents |
 |---|---|
 | `PRODUCT_BRIEF.md` | Plain-English product brief |
-| `PRD.md` | Functional requirements (FR-1–FR-8) |
-| `AGENT_HANDOFF.md` | Build handoff, architecture, judge hooks |
+| `PRD.md` | Product requirements (traffic-cop story + FR-1–FR-9) |
+| `DESIGN.md` | Design system and landing / app screen map |
+| `docs/SCREEN_MAP.md` | Routes, redirects, APIs, hospital login |
 | `datasets/health/` | Official Track 1 synthetic CSVs (L1) |
 | `datasets/enrichment/` | Cited 2025–2026 snapshots + `assumptions.json` (L2) |
 | `datasets/enrichment/DATA_SOURCES.md` | Source catalog and live-connector map |
+| `n8n/` | Four exported workflow JSON files |
 | `assets/brand/` | ReflowCare logo set and tokens |
 | `docs/BRAND_GUIDE.md` | Brand guide |
 
@@ -34,17 +36,31 @@ cd backend && . .venv/bin/activate && uvicorn main:app --reload --port 8000
 cd web && npm run dev
 ```
 
-Open http://localhost:3000 — public Rescue landing (login-free). Command center at `/app` requires a session. `/login` is email and password, plus a one-click judge sandbox. Alias: `/command-center` → `/app`.
+Open http://localhost:3000
 
-Screen map: `docs/SCREEN_MAP.md`.
+| Route | Access |
+|---|---|
+| `/` | Public landing + 15-second rescue (no login) |
+| `/login` | Pick a hospital network from the dataset, or email sign-in |
+| `/app` | Command center — **Today** (requires session cookie) |
+| `/app/radar` | Strain / burnout radar |
+| `/app/moves` | Patient rebalance |
+| `/app/rescue` | Supply swap + PO block |
+| `/app/receipts` | Savings documents |
+| `/app/activity` | n8n / local robot timeline |
+| `/command-center` | Alias → `/app` |
+
+Full route map (including legacy redirects): `docs/SCREEN_MAP.md`. Visual IA: `DESIGN.md`.
 
 ## Sign-in
 
-Accounts live in the same Neon Postgres database as the ticket ledger (`DATABASE_URL`). There is no separate auth provider. Passwords are scrypt hashes. The session is an HMAC token in the httpOnly cookie `reflow_session` (7 days, SameSite=Lax).
+**Primary path:** `/login` → country → Track 1 hospital network (`GET /api/systems`) → **Enter command center**. Session stores `system_code` and filters the dashboard to that network. No forced Ward Ops / Pharmacist / CFO sandbox.
 
-On startup the API runs `CREATE TABLE IF NOT EXISTS users (...)`. Restart the API after deploy; existing ticket and audit rows are left in place. No manual migration command.
+**Optional email path:** accounts live in the same Neon Postgres database as the ticket ledger (`DATABASE_URL`). Passwords are scrypt hashes. The session is an HMAC token in the httpOnly cookie `reflow_session` (7 days, SameSite=Lax).
 
-Without `DATABASE_URL`, accounts stay in memory: the three demo users are reseeded on every start, and signups disappear when the process restarts.
+On startup the API runs `CREATE TABLE IF NOT EXISTS users (...)`. Without `DATABASE_URL`, accounts stay in memory and disappear on restart.
+
+Seeded demo emails (optional password path; default password `reflow-demo` unless `REFLOWCARE_DEMO_PASSWORD` is set):
 
 | Email | Role |
 |---|---|
@@ -52,7 +68,7 @@ Without `DATABASE_URL`, accounts stay in memory: the three demo users are reseed
 | `pharmacy@reflowcare.demo` | Regional Chief Pharmacist |
 | `cfo@reflowcare.demo` | Health Authority CFO |
 
-The demo password is `reflow-demo` unless `REFLOWCARE_DEMO_PASSWORD` is set. Judges can also use the one-click sandbox on `/login` (`POST /api/auth/demo`). Set `REFLOWCARE_DEMO_LOGIN=false` to turn that off.
+Hospital-network entry uses `POST /api/auth/demo` with `system_code`. Set `REFLOWCARE_DEMO_LOGIN=false` to disable demo entry.
 
 ### Production env
 
@@ -63,14 +79,14 @@ Set these on the API host (Fly `fly secrets set`, or Render). Do not commit the 
 | `DATABASE_URL` | Neon pooled connection string. Accounts, tickets, and audit. |
 | `AUTH_SECRET` | Long random string. Signs the session cookie. Required in production. |
 | `REFLOWCARE_COOKIE_SECURE` | `true` on HTTPS so the cookie is Secure. |
-| `REFLOWCARE_DEMO_LOGIN` | `true` keeps the judge one-click. `false` requires a password. |
+| `REFLOWCARE_DEMO_LOGIN` | `true` keeps hospital/demo entry. `false` requires a password. |
 | `REFLOWCARE_DEMO_PASSWORD` | Optional override for the three seeded emails. |
 
 The Next.js app does not need `AUTH_SECRET`. It only checks that the cookie exists, then `GET /api/auth/me` validates it. Keep `REFLOWCARE_API_URL` pointed at the API so `/api/*` rewrites stay on the same site origin and the cookie is first-party.
 
 ## Status
 
-Working prototype: Next.js public Rescue + `/app/*` command center, FastAPI CSV ML (ridge forecasts), eco/supply APIs, dual-mode n8n workflows (exported JSON), Facility Sandbox + Facility Tracker (poll-based), Neon dual-mode ticket/audit ledger (`DATABASE_URL`), landing explorer/supply previews.
+Working prototype: public traffic-cop landing + 15s rescue, hospital-network login, `/app` tabs (Today · Radar · Moves · Rescue · Receipts · Activity), FastAPI L1/L2 engine, dual-mode n8n + local fallback, Neon/in-memory ticket ledger.
 
 ## License / submission
 

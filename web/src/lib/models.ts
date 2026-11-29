@@ -1,12 +1,14 @@
 export type Region = {
   system_code: string;
   name: string;
+  system_name?: string;
   area_type?: string;
   elective_wait_weeks: number;
   burnout_index: number | null;
   vacancy_rate_pct: number | null;
   los_days: number;
   hospitals_count: number;
+  population_thousands?: number;
 };
 
 export type CountryDetail = {

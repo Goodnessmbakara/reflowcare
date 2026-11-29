@@ -131,27 +131,33 @@ function RadarScreen() {
 
   return (
     <div>
+      <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-teal-100 bg-[#E7F4F2] px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-[#0F8A7A]">
+        <span className="h-1.5 w-1.5 rounded-full bg-[#0F8A7A]" />
+        Live network scan
+      </div>
       <PageHeader
         title="Strain radar"
         lede="Hospitals ranked by burnout and the wait cliff forming in front of them."
       />
-      <label className="mb-8 block max-w-xs">
-        <span className="text-xs font-semibold text-muted">Country</span>
-        <select
-          className="field mt-2"
-          value={iso3}
-          onChange={(event) => {
-            setLocalIso(event.target.value);
-            setIso3(event.target.value);
-            setSelected(null);
-          }}
-        >
-          {countries.map((country) => (
-            <option key={country.iso3} value={country.iso3}>
-              {country.name}
-            </option>
-          ))}
-        </select>
+      <label className="mb-8 block max-w-sm">
+        <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">Country</span>
+        <div className="mt-2 flex items-center rounded-full border border-slate-200/90 bg-white px-4 py-2.5 shadow-sm">
+          <select
+            className="w-full cursor-pointer appearance-none bg-transparent text-sm font-semibold tracking-tight text-slate-800 focus:outline-none"
+            value={iso3}
+            onChange={(event) => {
+              setLocalIso(event.target.value);
+              setIso3(event.target.value);
+              setSelected(null);
+            }}
+          >
+            {countries.map((country) => (
+              <option key={country.iso3} value={country.iso3}>
+                {country.name}
+              </option>
+            ))}
+          </select>
+        </div>
       </label>
 
       {loading ? <LoadingBlock label="Loading hospitals…" /> : null}
@@ -161,15 +167,15 @@ function RadarScreen() {
       ) : null}
 
       {!loading && !error && hospital ? (
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
-          <div className="overflow-hidden rounded-lg border border-hairline bg-paper">
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+          <div className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-sm">
             <table className="w-full text-left text-sm">
-              <thead className="sticky top-0 bg-canvas text-xs text-muted">
+              <thead className="sticky top-0 bg-slate-50/90 text-[11px] font-semibold uppercase tracking-wider text-slate-500 backdrop-blur">
                 <tr>
-                  <th className="px-4 py-4 font-normal">Hospital</th>
-                  <th className="px-4 py-4 font-normal">Status</th>
-                  <th className="hidden px-4 py-4 text-right font-normal sm:table-cell">Wait</th>
-                  <th className="hidden px-4 py-4 text-right font-normal md:table-cell">Burnout</th>
+                  <th className="px-5 py-4 font-semibold">Hospital</th>
+                  <th className="px-5 py-4 font-semibold">Status</th>
+                  <th className="hidden px-5 py-4 text-right font-semibold sm:table-cell">Wait</th>
+                  <th className="hidden px-5 py-4 text-right font-semibold md:table-cell">Burnout</th>
                 </tr>
               </thead>
               <tbody>
@@ -180,22 +186,37 @@ function RadarScreen() {
                     <tr
                       key={region.system_code}
                       className={cn(
-                        "h-12 cursor-pointer border-t border-hairline",
-                        active ? "bg-teal-wash" : "hover:bg-teal-wash/50",
+                        "h-14 cursor-pointer border-t border-slate-100 transition-colors",
+                        active ? "bg-[#E7F4F2]" : "hover:bg-slate-50",
                       )}
                       onClick={() => setSelected(region.system_code)}
                     >
-                      <td className="px-4">
-                        <button type="button" className="text-left text-ink" onClick={() => setSelected(region.system_code)}>
-                          <span className="block font-semibold">{region.name}</span>
-                          <span className="text-xs text-muted">{region.system_code}</span>
+                      <td className="px-5">
+                        <button
+                          type="button"
+                          className="text-left text-slate-900"
+                          onClick={() => setSelected(region.system_code)}
+                        >
+                          <span className="block font-semibold tracking-tight">{region.name}</span>
+                          <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px]">
+                            <span className="font-mono text-slate-400">{region.system_code}</span>
+                            {region.area_type ? (
+                              <span className="rounded-full bg-slate-100 px-2 py-0.5 font-semibold text-slate-600">
+                                {region.area_type}
+                              </span>
+                            ) : null}
+                          </span>
                         </button>
                       </td>
-                      <td className="px-4">
+                      <td className="px-5">
                         <StatusChip tone={tone} />
                       </td>
-                      <td className="num hidden px-4 text-right sm:table-cell">{weeks(region.elective_wait_weeks)}</td>
-                      <td className="num hidden px-4 text-right md:table-cell">{region.burnout_index ?? "—"}</td>
+                      <td className="num hidden px-5 text-right font-medium text-slate-700 sm:table-cell">
+                        {weeks(region.elective_wait_weeks)}
+                      </td>
+                      <td className="num hidden px-5 text-right font-medium text-slate-700 md:table-cell">
+                        {region.burnout_index ?? "—"}
+                      </td>
                     </tr>
                   );
                 })}
@@ -223,16 +244,19 @@ function RadarScreen() {
       ) : null}
 
       {traps.length ? (
-        <section className="mt-12">
-          <h2 className="text-sm font-semibold text-ink">Data integrity</h2>
-          <p className="mt-2 text-xs text-muted">
+        <section className="mt-12 rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm md:p-8">
+          <span className="mb-3 inline-flex rounded-full border border-red-100 bg-red-50 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-[#9E2F36]">
+            Data integrity
+          </span>
+          <h2 className="text-lg font-extrabold tracking-tight text-slate-900">Keep the traps visible</h2>
+          <p className="mt-2 text-sm text-slate-500">
             <SourceBadge layer="L1" /> Synthetic series. These checks stay visible so a national average cannot hide a ward.
           </p>
-          <ul className="mt-4 space-y-4">
+          <ul className="mt-6 space-y-4">
             {traps.map((trap) => (
-              <li key={trap.id} className="text-sm text-ink">
-                <span className="font-semibold">{trap.id}. {trap.title}. </span>
-                <span className="text-muted">{trap.detail}</span>
+              <li key={trap.id} className="rounded-2xl border border-slate-100 bg-slate-50/80 px-4 py-3 text-sm text-slate-800">
+                <span className="font-semibold text-slate-900">{trap.id}. {trap.title}. </span>
+                <span className="text-slate-500">{trap.detail}</span>
               </li>
             ))}
           </ul>
@@ -285,54 +309,95 @@ function HospitalPanel({
         : "Wait cliff forming";
 
   return (
-    <aside className="rounded-lg border border-hairline bg-paper p-6">
+    <aside className="relative overflow-hidden rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm md:p-7">
+      <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-[#0F8A7A]/10 blur-3xl" />
       <StatusChip tone={tone} />
-      <h2 className="mt-4 text-xl font-semibold tracking-[-0.01em] text-ink">{region.name}</h2>
-      <p className="mt-2 text-sm text-muted">{country}</p>
-      <p className="mt-6 text-sm font-semibold text-ink">
-        {cliffLabel} · {weeks(region.elective_wait_weeks)} elective
+      <h2 className="mt-4 text-xl font-extrabold tracking-tight text-slate-900">{region.name}</h2>
+      <p className="mt-1 text-sm text-slate-500">
+        {region.area_type ? (
+          <>
+            <span className="font-semibold text-slate-700">{region.area_type} network</span>
+            <span className="text-slate-300"> · </span>
+          </>
+        ) : null}
+        {country}
+        {region.hospitals_count ? (
+          <>
+            <span className="text-slate-300"> · </span>
+            {region.hospitals_count.toLocaleString("en-GB")} hospitals
+          </>
+        ) : null}
+        {region.population_thousands ? (
+          <>
+            <span className="text-slate-300"> · </span>
+            ~{Math.round(region.population_thousands).toLocaleString("en-GB")}k people
+          </>
+        ) : null}
       </p>
-      <p className="mt-2 text-xs text-muted">
+      <p className="mt-6 text-sm font-bold text-slate-900">
+        {cliffLabel} · <span className="text-[#0F8A7A]">{weeks(region.elective_wait_weeks)}</span> elective
+      </p>
+      <p className="mt-2 text-xs text-slate-500">
         <SourceBadge layer="L1" /> 2024 synthetic wait. Not the 2026 NHS median.
       </p>
-      <p className="mt-6 text-xs text-muted">Burnout, next 6 months</p>
-      <div className="mt-2 h-[120px]">
+      <p className="mt-6 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+        Burnout, next 6 months
+      </p>
+      <div className="mt-2 h-[120px] rounded-2xl border border-slate-100 bg-slate-50/80 px-1 pt-2">
         <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={data} margin={{ top: 8, right: 16, left: 16, bottom: 0 }}>
-            <XAxis dataKey="label" tick={{ fill: "#5C6C73", fontSize: 12 }} axisLine={{ stroke: "#D9E2E5" }} tickLine={false} />
+          <LineChart data={data} margin={{ top: 8, right: 16, left: 16, bottom: 0 }}>
+            <XAxis
+              dataKey="label"
+              tick={{ fill: "#64748b", fontSize: 11 }}
+              axisLine={{ stroke: "#e2e8f0" }}
+              tickLine={false}
+            />
             <YAxis hide domain={["dataMin - 2", "dataMax + 2"]} />
             <Tooltip
               formatter={(value) => [String(value), "Burnout"]}
-              contentStyle={{ border: "1px solid #D9E2E5", borderRadius: 8, fontSize: 12 }}
+              contentStyle={{
+                border: "1px solid #e2e8f0",
+                borderRadius: 12,
+                fontSize: 12,
+                boxShadow: "0 8px 24px rgba(18,38,46,0.08)",
+              }}
             />
             <Line
               type="monotone"
               dataKey="burnout"
-              stroke={tone === "clear" ? "#0C6B80" : "#B45309"}
-              strokeWidth={2}
-              dot={false}
+              stroke={tone === "critical" ? "#9E2F36" : tone === "watch" ? "#B45309" : "#0F8A7A"}
+              strokeWidth={2.5}
+              dot={{ r: 3, strokeWidth: 0, fill: tone === "critical" ? "#9E2F36" : "#0F8A7A" }}
               isAnimationActive={!reduce}
             />
           </LineChart>
         </ResponsiveContainer>
       </div>
-      <p className="mt-2 text-xs text-muted">
-        <SourceBadge layer="L1" /> Forecast uses the watchdog rule: vacancy above 7% adds burnout over two quarters.
+      <p className="mt-3 text-xs leading-relaxed text-slate-500">
+        <SourceBadge layer="L1" /> Forecast uses the watchdog rule: vacancy above 7% adds burnout over
+        two quarters.
       </p>
-      <p className="mt-4 text-sm text-ink">
-        {moves} pending moves · {kits} expiring-kit decisions
-      </p>
+      <div className="mt-5 flex flex-wrap gap-2">
+        <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700">
+          {moves} pending moves
+        </span>
+        <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700">
+          {kits} expiring-kit decisions
+        </span>
+      </div>
       {typeof recruit === "number" ? (
-        <p className="mt-2 text-xs text-muted">
+        <p className="mt-4 text-xs text-slate-500">
           <SourceBadge layer="L1" /> International recruitment {recruit.toFixed(1)}% of the workforce.
         </p>
       ) : null}
       {iso3 === "GBR" && uk ? (
-        <p className="mt-4 text-xs text-muted">
-          <SourceBadge layer="L2" /> {uk.label}: {uk.pathways_m} million pathways, median {uk.median_weeks} weeks, {uk.pct_within_18w}% within 18 weeks. Separate from the synthetic wait above.
+        <p className="mt-3 text-xs text-slate-500">
+          <SourceBadge layer="L2" /> {uk.label}: {uk.pathways_m} million pathways, median{" "}
+          {uk.median_weeks} weeks, {uk.pct_within_18w}% within 18 weeks. Separate from the synthetic
+          wait above.
         </p>
       ) : null}
-      <Button className="mt-6" variant={filtering ? "secondary" : "primary"} onClick={onFilter}>
+      <Button className="mt-6 w-full" variant={filtering ? "secondary" : "primary"} onClick={onFilter}>
         {filtering ? "Clear hospital filter" : "Filter decisions to this hospital"}
       </Button>
     </aside>

@@ -8,6 +8,7 @@ import { DataFooter } from "@/components/DataFooter";
 import { Button } from "@/components/ui/button";
 import { api, type HospitalSystem } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
+import { SNAPSHOT_COUNTRIES, snapshotSystemsForCountry } from "@/lib/snapshot-data";
 
 function safeNext(raw: string | null) {
   if (!raw || !raw.startsWith("/") || raw.startsWith("//") || raw.startsWith("/login")) return "/app";
@@ -18,11 +19,9 @@ export default function LoginPage() {
   const router = useRouter();
   const { status, enterHospital, signIn } = useAuth();
   const [iso3, setIso3] = useState("GBR");
-  const [systemCode, setSystemCode] = useState("");
-  const [countries, setCountries] = useState<{ iso3: string; name: string }[]>([
-    { iso3: "GBR", name: "United Kingdom" },
-  ]);
-  const [systems, setSystems] = useState<HospitalSystem[]>([]);
+  const [systemCode, setSystemCode] = useState(() => snapshotSystemsForCountry("GBR")[0]?.system_code || "");
+  const [countries, setCountries] = useState<{ iso3: string; name: string }[]>(SNAPSHOT_COUNTRIES);
+  const [systems, setSystems] = useState<HospitalSystem[]>(() => snapshotSystemsForCountry("GBR") as HospitalSystem[]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [nextHref, setNextHref] = useState("/app");
@@ -53,17 +52,20 @@ export default function LoginPage() {
 
   useEffect(() => {
     let active = true;
-    setSystems([]);
-    setSystemCode("");
+    const snapshot = snapshotSystemsForCountry(iso3) as HospitalSystem[];
+    setSystems(snapshot);
+    setSystemCode(snapshot[0]?.system_code || "");
     api
       .systems(iso3)
       .then((rows) => {
-        if (!active) return;
+        if (!active || !rows.length) return;
         setSystems(rows);
-        if (rows[0]) setSystemCode(rows[0].system_code);
+        setSystemCode((current) =>
+          rows.some((row) => row.system_code === current) ? current : rows[0].system_code,
+        );
       })
       .catch(() => {
-        if (active) setSystems([]);
+        /* keep processed snapshot defaults */
       });
     return () => {
       active = false;
@@ -152,14 +154,20 @@ export default function LoginPage() {
               {systems.length === 0 ? <option value="">Loading networks…</option> : null}
               {systems.map((row) => (
                 <option key={row.system_code} value={row.system_code}>
-                  {row.system_code} · {row.system_name}
-                  {row.area_type ? ` (${row.area_type})` : ""}
+                  {row.label ||
+                    `${row.country_name} ${row.area_type || "Network"} · ${row.system_code.split("-").pop()}`}
                 </option>
               ))}
             </select>
           </Field>
           {selected ? (
             <p className="text-xs text-muted">
+              {selected.area_type ? (
+                <>
+                  <span className="font-semibold text-ink">{selected.area_type}</span>
+                  {" · "}
+                </>
+              ) : null}
               {selected.hospitals_count.toLocaleString("en-GB")} hospitals in network · est.{" "}
               {selected.bed_count.toLocaleString("en-GB")} beds ·{" "}
               {Math.round(selected.population_thousands).toLocaleString("en-GB")}k population

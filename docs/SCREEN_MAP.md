@@ -1,30 +1,43 @@
 # ReflowCare — Screen Map
 
-> Source of truth for routes, chrome, and build order.  
-> Spec: `PRD.md` · Architecture: `AGENT_HANDOFF.md` · Landing: WF2 · Assets: `assets/landing/wf2/`
+> Source of truth for routes and chrome.  
+> Spec: `PRD.md` · Design / IA: `DESIGN.md`
 
-**Stack:** Next.js (App Router) + Tailwind + Recharts + Lucide → Vercel · FastAPI (proxied `/api`)
+**Stack:** Next.js (App Router) + Tailwind + Lucide → Vercel · FastAPI (proxied `/api`)
 
 ---
 
 ## Information architecture
 
 ```
-Public (no login)                 Command center (demo roles + facility sandbox)
-─────────────────                 ───────────────────────────────────────────────
-/                                 /app → overview (anonymous) or /app/tracker (sandbox)
-/impact/[runId]                   /app/tracker   ← My Facility Tracker (default when signed in)
-/login  (Facility Sandbox demo)   /app/overview
-/command-center → /app            /app/country/[iso3]
-                                  /app/simulate
-                                  /app/supply
-                                  /app/eco
-                                  /app/autopilot
-                                  /app/audit
-                                  /app/receipt/[id]
+Public (no login)                 Sign-in                         Command center (session required)
+─────────────────                 ────────                        ─────────────────────────────────
+/                                 /login                          /app              Today (approvals)
+/impact/[runId]                     ├─ hospital network picker    /app/radar        Strain / burnout
+/command-center → /app              └─ optional email/password    /app/moves        Patient rebalance
+                                                                  /app/rescue       Supply swap + PO
+                                                                  /app/receipts     Savings documents
+                                                                  /app/activity     n8n / local robots
+                                                                  /app/receipt/[id] Single receipt
 ```
 
-Public `/` stays **login-free** (FR-6). `/login` is a **demo Facility Sandbox** (localStorage only) — not OAuth.
+Public `/` stays login-free (15-second country rescue).  
+`/login` is **hospital-network entry** from Track 1 systems (`GET /api/systems`) — not a forced role sandbox.  
+`/app/*` is gated by the `reflow_session` cookie (`web/src/middleware.ts`).
+
+### Legacy redirects (old tab names → current)
+
+| Old path | Redirects to |
+|---|---|
+| `/command-center` | `/app` |
+| `/app/tracker` | `/app` |
+| `/app/overview` | `/app/radar` |
+| `/app/simulate` | `/app/moves` |
+| `/app/supply` | `/app/rescue` |
+| `/app/eco` | `/app/receipts` |
+| `/app/autopilot` | `/app/activity` |
+| `/app/audit` | `/app/activity` |
+| `/app/country/:iso3` | `/app/radar?iso3=:iso3` |
 
 ---
 
@@ -32,102 +45,92 @@ Public `/` stays **login-free** (FR-6). `/login` is a **demo Facility Sandbox** 
 
 | Element | Where | Notes |
 |---|---|---|
-| Logo | Public + app top bar | `assets/brand/reflowcare-logo-full.svg` / mark |
-| Facility Sign In CTA | Public landing navbar | Links to `/login` |
-| Facility Badge | App top bar (when sandbox session) | Name · ISO3 · beds from localStorage |
-| Role switcher | App only | Ward Operations Lead · Regional Chief Pharmacist · Health Authority CFO (FR-7; 3 API roles) |
-| Assumptions drawer | App (global) | £562/bed-day, kit, kWh, liters, waste (FR-4) |
-| Enrichment chip | App top bar | Soft-fail live status |
-| L1/L2 footer | Every page | Dual disclosure (NFR-1) |
-| Source badges | Charts / KPIs | Never blend unlabeled |
+| Logo | Public nav + app top bar + footer | `/brand/reflowcare-logo-full.svg` (and dark variant) |
+| Choose Hospital / Open Command Center | Public landing nav | Links to `/login` |
+| Session menu | App top bar | Facility / network name, `system_code`, unit costs, sign out |
+| Assumptions drawer | App (global) | £562/bed-day, kit, kWh, liters, waste |
+| L1/L2 footer | Every page | Dual synthetic + cited disclosure |
+| Partner logo bar | Public `/` only | NHS RTT, King’s Fund, NPA, OECD, WHO, 10Alytics |
+
+No role switcher in the shell. Approvals use the ticket’s required role on the ledger; hospital sessions are not role-gated in the UI.
 
 ---
 
-## Screen inventory (P0)
+## Screen inventory
 
-### A. Public Rescue
+### A. Public
 
-| Route | Purpose | Primary components | Assets |
+| Route | Purpose | Primary pieces |
+|---|---|---|
+| `/` | Traffic-cop landing + 15s rescue | `LandingNav`, `LandingHero` (country + Run 15-Second Rescue), `PartnerBar`, `PhilosophySection`, `ImpactMetrics`, `InterceptorDemo`, `PilotCTA`, `LandingFooter` |
+| `/impact/[runId]` | Shareable savings receipt | `ReceiptDocument` |
+| `/login` | Hospital network entry (+ optional email) | Country select → system select → Enter command center |
+| `/command-center` | Alias | Redirect → `/app` |
+
+LMS voting stays on `10alytics.io` — not in-product.
+
+### B. Command center (`AppShell` nav)
+
+| Route | Tab label | Purpose | Main APIs |
 |---|---|---|---|
-| `/` | 15s Rescue landing (WF2) + explorer/supply previews | CountrySelect, RunRescueButton, ResultStage, GradeTiles, Share CTA, ExplorerPreview, SupplyPoolsPreview | `wf2/generated/*`, `wf2/ui/*` |
-| `/impact/[runId]` | Shareable Impact Card | ImpactCertificate, share/print | `impact-card.png` |
-| `/login` | Facility Sandbox (1-click roles + register facility) | RoleSandbox, RegisterFacilityForm | — |
-| `/command-center` | Alias redirect → `/app` | — | — |
+| `/app` | Today | Approvals inbox — one-click approve / decline | `GET /api/tickets`, `POST /api/webhooks/n8n` |
+| `/app/radar` | Radar | Strain, burnout forecast, wait cliff, site filter | `GET /api/overview`, `GET /api/country/{iso3}` |
+| `/app/moves` | Moves | Patient load rebalance (from → to → why → savings) | `POST /api/simulate`, `POST /api/n8n/paired-swap` |
+| `/app/rescue` | Rescue | Expiry swap, PO block, FHIR-shaped preview | `GET /api/supply/{iso3}`, `POST /api/supply/approve-swap`, `POST /api/purchase-orders/test` |
+| `/app/receipts` | Receipts | List + open savings documents | `GET /api/receipt/{id}`, eco / CFO receipt routes |
+| `/app/activity` | Activity | Dispatch / resend robot timeline | `POST /api/automations/run`, `GET /api/audit`, n8n routes |
+| `/app/receipt/[id]` | (detail) | Single receipt view / print | `GET /api/receipt/{id}` |
 
-Voting is on the official LMS only (`10alytics.io/hackathon/vote`) — not in-product.
-
-Landing **previews** (below the 15s hero, before footer depth):
-- Compact **32-country recovery explorer** teaser (spend vs wait + UK cliff + GBR RTT chip) → CTA `/app/overview`
-- **4 clinical supply pools** risk preview → CTA `/app/supply`  
-Full FR-1 traps / filters stay on `/app/overview`. Full FR-3 matchmaker stays on `/app/supply`.
-
-### B. Command center
-
-| Route | Purpose | Primary components | Role gate |
-|---|---|---|---|
-| `/app` | Redirect → tracker if sandbox session, else overview | FacilitySession check | — |
-| `/app/tracker` | My Facility Tracker — live ticket board | TicketBoard, StatusPills, poll `GET /api/tickets` + audit | Per action |
-| `/app/overview` | Global frontier + 5 traps (FR-1) | Filters, FrontierChart, ShockTracker, TrapsPanel | — |
-| `/app/country/[iso3]` | Country deep dive | RegionList, TrendCharts, UkRttStrip | — |
-| `/app/simulate` | Capacity / bed-day sim (FR-2) | Sliders, LiveOutputs, CommitRebalance | Ward Ops |
-| `/app/supply` | Expiry + swap (FR-3) | PoolCards, Matchmaker, FhirPreview, ApproveSwap | Pharmacist |
-| `/app/eco` | Eco ledger (FR-4) | GreenCareScore, ResourceMeters | — |
-| `/app/autopilot` | 4 n8n workflows (FR-5) | WorkflowCards, ActivityLedger | Per action |
-| `/app/audit` | IAM ledger | AuditTable | — |
-| `/app/receipt/[id]` | CFO / SDG 12 cert | ReceiptView, Download | CFO |
+Site filter: session `system_code` + `useSite()` (iso3 / hospital). Radar can refine the selected network.
 
 ### C. Supporting (not full pages)
 
-- AssumptionsDrawer · EnrichmentStatus · RoleDeniedModal · FacilityBadge · Loading/Empty/OfflineSnapshot
+- `AssumptionsDrawer` · `SessionMenu` · `DataFooter` · `AuthGate` · loading / empty / error blocks  
+- Dual-mode ledger: Neon when `DATABASE_URL` is set, else in-memory (`GET /api/ledger/status`)
 
-**Out of scope v1:** chat-with-CSV, **OAuth / password login**, native mobile, Track 2/3, multi-tenant facility DB, Supabase Realtime (deferred — tracker uses polling).
-
-**Ledger persistence:** FastAPI dual-mode store — **Neon Postgres** when `DATABASE_URL` is set (Vercel Marketplace `reflowcare-db`), else in-memory. Status: `GET /api/ledger/status`. Tracker still polls.
-
-**Allowed demo auth:** Facility Sandbox at `/login` (localStorage facility badge + role; no passwords).
+**Out of scope v1:** chat-with-CSV, OAuth providers, native mobile, Track 2/3, Supabase Realtime (tracker polls).
 
 ---
 
-## Ticket UI stages (Facility Tracker)
+## Ticket UI stages (Today / Activity)
 
-| UI pill | Backend mapping |
+| UI stage | Backend mapping |
 |---|---|
-| Triggered | Watchdog / newly raised alert tickets (`workflow_id=watchdog`, `pending_approval`) |
-| Awaiting Approval | `status=pending_approval` (non-watchdog) |
+| Triggered | Watchdog / newly raised (`pending_approval`) |
+| Awaiting Approval | `status=pending_approval` |
 | Approved & In Transit | `status=approved` + `fulfillment=in_transit` |
 | Completed | `status=completed` or `fulfillment=completed` |
-| Refused - RBAC | Audit rows with `allowed=false` (role mismatch); not the same as ticket `rejected` |
+| Rejected | `status=rejected` |
 
-Live updates: poll `GET /api/tickets` (+ audit) while Tracker is open. External n8n/WhatsApp approve hits `POST /api/webhooks/n8n` and appears on next poll.
+Live updates: poll `GET /api/tickets` while Today is open. External Email/Slack approve hits `POST /api/webhooks/n8n` (or signed GET approve) and appears on the next poll.
 
 ---
 
-## Route ↔ API
+## Auth & hospital entry
+
+| Step | Detail |
+|---|---|
+| List networks | `GET /api/systems` or `GET /api/systems?iso3=GBR` |
+| Enter | `POST /api/auth/demo` with `{ "system_code": "GBR-R02" }` → httpOnly `reflow_session` |
+| Session fields | email, name, facility_name, iso3, bed_count, system_code, demo |
+| Optional email | `POST /api/auth/login` / `signup` |
+| Who am I | `GET /api/auth/me` |
+| Sign out | `POST /api/auth/logout` |
+
+Dashboard opens filtered to that hospital network when `system_code` is present.
+
+---
+
+## Route ↔ API (quick)
 
 | Screen | API |
 |---|---|
-| `/` rescue | `POST /api/rescue` `{ iso3 }` |
-| Explorer preview | `GET /api/overview` (subset) |
-| Supply preview | `GET /api/supply/{iso3}` |
-| Overview | `GET /api/overview` |
-| Country | `GET /api/country/{iso3}` |
-| Simulate | `POST /api/simulate` |
-| Supply / PO | `POST /api/purchase-orders/test` · `POST /api/supply/approve-swap` |
-| Tracker | `GET /api/tickets` · `GET /api/audit` · `POST /api/webhooks/n8n` · `POST /api/tickets/{id}/complete` |
-| Autopilot | `POST /api/automations/run` · `POST /api/webhooks/n8n` |
+| `/` rescue | `POST /api/rescue` |
+| Login hospital list | `GET /api/countries`, `GET /api/systems` |
+| Today | `GET /api/tickets` · `POST /api/webhooks/n8n` |
+| Radar | `GET /api/overview` · `GET /api/country/{iso3}` |
+| Moves | `POST /api/simulate` · `POST /api/n8n/paired-swap` |
+| Rescue / PO | `GET /api/supply/{iso3}` · `POST /api/supply/approve-swap` · `POST /api/purchase-orders/test` |
+| Activity | `POST /api/automations/run` · `GET /api/audit` · n8n×4 |
 | Enrichment | `GET/POST /api/enrichment/*` |
-| Audit | `GET /api/audit` |
-
----
-
-## Build phases
-
-1. Scaffold (Next.js + tokens + FastAPI stubs + AppShell + RoleProvider)
-2. Public Rescue (`/` · `/impact`)
-3. Overview + traps
-4. Simulate
-5. Supply + PO
-6. Eco + assumptions drawer
-7. Autopilot + audit + receipt (n8n dual-mode)
-8. Polish (UK RTT strip, enrichment soft-fail)
-9. Facility Sandbox (`/login`) + Facility Tracker + landing explorer/supply previews
+| Assumptions | `GET /api/assumptions` |

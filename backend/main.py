@@ -1345,14 +1345,33 @@ def receipt_markdown(receipt_id: str) -> PlainTextResponse:
 
 @app.get("/api/enrichment/status")
 def enrichment_status() -> dict[str, Any]:
+    processed = load_bundle().get("processed") or {}
+    uk = processed.get("uk_rtt") or {}
+    who_n = len(processed.get("who_workforce_by_iso3") or {})
     return {
         "connectors": [
-            {"id": "nhs_rtt", "label": "NHS England RTT", "status": "snapshot", "last_fetched": "2026-09-01"},
-            {"id": "who_gho", "label": "WHO GHO", "status": "snapshot", "last_fetched": "2026-06-01"},
-            {"id": "oecd", "label": "OECD Health", "status": "offline", "last_fetched": None},
+            {
+                "id": "nhs_rtt",
+                "label": "NHS England RTT",
+                "status": "processed" if uk.get("available") else "snapshot",
+                "last_fetched": uk.get("period") or "2026-09",
+            },
+            {
+                "id": "who_gho",
+                "label": "WHO GHO",
+                "status": "processed" if who_n else "snapshot",
+                "last_fetched": "2026-06",
+            },
+            {
+                "id": "oecd",
+                "label": "OECD Health",
+                "status": "processed" if processed.get("oecd_wait_rows") else "offline",
+                "last_fetched": None,
+            },
             {"id": "nhsbsa", "label": "NHSBSA medicines", "status": "offline", "last_fetched": None},
         ],
-        "message": "offline — using cited snapshot",
+        "message": "using cited L2 processed extracts by default",
+        "processed": processed.get("sources") or {},
         "trap1": load_bundle()["trap1"],
     }
 

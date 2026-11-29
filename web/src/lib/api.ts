@@ -16,6 +16,7 @@ export type HospitalSystem = {
   system_id: string;
   system_code: string;
   system_name: string;
+  label?: string;
   area_type?: string;
   iso3: string;
   country_name: string;

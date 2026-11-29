@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, X } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Logo } from "@/components/brand/Logo";
 import { DataFooter } from "@/components/DataFooter";
 import { AssumptionsDrawer } from "@/components/AssumptionsDrawer";
@@ -28,15 +28,31 @@ function isActive(pathname: string, href: string) {
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const sync = () => setScrolled(window.scrollY > 8);
+    sync();
+    window.addEventListener("scroll", sync, { passive: true });
+    return () => window.removeEventListener("scroll", sync);
+  }, []);
 
   return (
-    <div className="flex min-h-screen flex-col bg-canvas text-ink">
-      <header className="sticky top-0 z-40 border-b border-hairline bg-paper">
-        <div className="mx-auto flex h-14 max-w-[1280px] items-center gap-4 px-6">
+    <div className="flex min-h-screen flex-col bg-[#F8FAFC] text-slate-800">
+      <header
+        className={cn(
+          "sticky top-0 z-40 border-b border-slate-100 bg-white/95 backdrop-blur-md transition-shadow",
+          scrolled && "shadow-sm",
+        )}
+      >
+        <div className="mx-auto flex h-16 max-w-[1280px] items-center gap-4 px-4 sm:px-6">
           <Link href="/" className="shrink-0" aria-label="ReflowCare home">
-            <Logo className="h-6 w-auto" />
+            <Logo className="h-8 w-auto" />
           </Link>
-          <nav aria-label="Command center" className="ml-4 hidden items-center gap-2 lg:flex">
+          <nav
+            aria-label="Command center"
+            className="ml-2 hidden items-center gap-1 rounded-full border border-slate-200/80 bg-[#F1F5F9]/80 px-1.5 py-1 text-xs font-medium text-slate-600 shadow-sm lg:flex"
+          >
             {NAV.map((item) => {
               const active = isActive(pathname, item.href);
               return (
@@ -44,11 +60,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   key={item.href}
                   href={item.href}
                   className={cn(
-                    "rounded-lg px-2 py-2 text-sm",
-                    active ? "bg-teal-wash font-semibold text-reflow-teal" : "text-ink",
+                    "rounded-full px-3.5 py-1.5 transition-colors",
+                    active
+                      ? "bg-white font-semibold text-[#0F8A7A] shadow-xs"
+                      : "text-slate-600 hover:text-slate-900",
                   )}
                   aria-current={active ? "page" : undefined}
                 >
+                  {active ? (
+                    <span className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-[#0F8A7A]" />
+                  ) : null}
                   {item.label}
                 </Link>
               );
@@ -58,7 +79,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <SessionMenu />
             <button
               type="button"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-ink lg:hidden"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-full text-slate-800 lg:hidden"
               aria-label="Menu"
               aria-expanded={open}
               onClick={() => setOpen((value) => !value)}
@@ -68,27 +89,34 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </div>
         {open ? (
-          <nav aria-label="Mobile command center" className="border-t border-hairline bg-paper px-6 py-2 lg:hidden">
-            {NAV.map((item) => {
-              const active = isActive(pathname, item.href);
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => setOpen(false)}
-                  className={cn(
-                    "flex h-12 items-center rounded-lg px-2 text-sm",
-                    active ? "bg-teal-wash font-semibold text-reflow-teal" : "text-ink",
-                  )}
-                >
-                  {item.label}
-                </Link>
-              );
-            })}
+          <nav
+            aria-label="Mobile command center"
+            className="border-t border-slate-100 bg-white px-4 py-3 lg:hidden"
+          >
+            <div className="flex flex-wrap gap-2">
+              {NAV.map((item) => {
+                const active = isActive(pathname, item.href);
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setOpen(false)}
+                    className={cn(
+                      "rounded-full px-4 py-2 text-sm font-medium",
+                      active
+                        ? "bg-[#E7F4F2] font-semibold text-[#0F8A7A]"
+                        : "bg-slate-50 text-slate-700",
+                    )}
+                  >
+                    {item.label}
+                  </Link>
+                );
+              })}
+            </div>
           </nav>
         ) : null}
       </header>
-      <main className="mx-auto w-full max-w-[1280px] flex-1 px-4 py-8 sm:px-6">{children}</main>
+      <main className="mx-auto w-full max-w-[1280px] flex-1 px-4 py-8 sm:px-6 sm:py-10">{children}</main>
       <DataFooter />
       <AssumptionsDrawer />
     </div>

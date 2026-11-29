@@ -3,9 +3,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { DecisionCard, type DecisionModel } from "@/components/brand/DecisionCard";
+import { StatusChip } from "@/components/brand/StatusChip";
 import { EmptyBlock, ErrorBlock, LoadingBlock, PageHeader } from "@/components/brand/PageStates";
+import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
-import { co2FromEco } from "@/lib/format";
+import { gbp, weeks } from "@/lib/format";
 import { pending, ticketDecision } from "@/lib/decisions";
 import { strainOf, type Strain } from "@/lib/models";
 import { useAssumptions } from "@/lib/assumptions-context";
@@ -29,6 +31,13 @@ type Sim = {
   regional_spread: Spread[];
 };
 
+type MovePlan = DecisionModel & {
+  beds: number;
+  weeksCut: number;
+  fromWait: number;
+  toWait: number;
+};
+
 export default function MovesPage() {
   const { site } = useSite();
   const { assumptions } = useAssumptions();
@@ -36,7 +45,6 @@ export default function MovesPage() {
   const [rebalance, setRebalance] = useState(25);
   const [los, setLos] = useState(5.5);
   const [vacancy, setVacancy] = useState(2);
-  const [urgency, setUrgency] = useState<"all" | Strain>("all");
   const [sim, setSim] = useState<Sim | null>(null);
   const [tickets, setTickets] = useState<FacilityTicket[]>([]);
   const [loading, setLoading] = useState(true);
@@ -74,16 +82,20 @@ export default function MovesPage() {
     return () => window.clearTimeout(timer);
   }, [load]);
 
-  const cards = useMemo(() => buildCards(sim, site.systemCode, assumptions.kwh_per_bed_day), [assumptions.kwh_per_bed_day, sim, site.systemCode]);
+  const cards = useMemo(
+    () => buildCards(sim, site.systemCode),
+    [sim, site.systemCode],
+  );
+  const openCards = cards.filter((card) => !done.includes(card.id));
+  const [hero, ...alternates] = openCards;
   const live = tickets.filter(
     (ticket) =>
       pending(ticket) &&
       ticket.workflow_id === "paired_swap" &&
       !done.includes(ticket.ticket_id),
   );
-  const visible = cards.filter((card) => urgency === "all" || card.tone === urgency);
 
-  async function approvePlan(card: DecisionModel) {
+  async function approvePlan(card: MovePlan) {
     if (!requireRole("ward_ops", "Approve move")) return;
     setBusy(card.id);
     try {
@@ -145,80 +157,222 @@ export default function MovesPage() {
     <div>
       <PageHeader
         title="Patient moves"
-        lede="From the hospital at the wait cliff to the sister site with beds."
+        lede="Shift waiting patients from the longest wait to a sister hospital with capacity."
       />
-      <div className="mb-8 grid gap-6 md:grid-cols-3">
-        <Slider label="Backlog to move" value={rebalance} min={0} max={40} step={1} suffix="%" onChange={setRebalance} />
-        <Slider label="Length of stay target" value={los} min={4} max={12} step={0.1} suffix=" days" onChange={setLos} />
-        <Slider label="Vacancy reduction" value={vacancy} min={0} max={5} step={0.5} suffix=" pts" onChange={setVacancy} />
-      </div>
-      <label className="mb-8 block max-w-xs">
-        <span className="text-xs font-semibold text-muted">Urgency</span>
-        <select className="field mt-2" value={urgency} onChange={(event) => setUrgency(event.target.value as "all" | Strain)}>
-          <option value="all">All</option>
-          <option value="critical">Critical</option>
-          <option value="watch">Watch</option>
-          <option value="clear">Clear</option>
-        </select>
-      </label>
-      <p className="mb-6 text-xs text-muted">
-        L1 waits and burnout. L2 £ per bed-day, kWh, litres, and CO₂ factors. Change unit costs from the session menu.
-      </p>
+
+      <details className="mb-8 rounded-lg border border-hairline bg-paper">
+        <summary className="cursor-pointer list-none px-4 py-3 text-sm font-semibold text-ink marker:content-none [&::-webkit-details-marker]:hidden">
+          <span className="flex items-center justify-between gap-3">
+            Adjust plan
+            <span className="text-xs font-medium text-muted">
+              {rebalance}% backlog · {los} days LOS · {vacancy} pts vacancy
+            </span>
+          </span>
+        </summary>
+        <div className="grid gap-6 border-t border-hairline px-4 py-5 md:grid-cols-3">
+          <Slider
+            label="Backlog to move"
+            value={rebalance}
+            min={0}
+            max={40}
+            step={1}
+            suffix="%"
+            onChange={setRebalance}
+          />
+          <Slider
+            label="Length of stay target"
+            value={los}
+            min={4}
+            max={12}
+            step={0.1}
+            suffix=" days"
+            onChange={setLos}
+          />
+          <Slider
+            label="Vacancy reduction"
+            value={vacancy}
+            min={0}
+            max={5}
+            step={0.5}
+            suffix=" pts"
+            onChange={setVacancy}
+          />
+        </div>
+      </details>
 
       {loading ? <LoadingBlock label="Loading moves…" /> : null}
       {!loading && error ? <ErrorBlock message={error} onRetry={() => void load()} /> : null}
-      {!loading && !error && visible.length === 0 && live.length === 0 ? (
-        <EmptyBlock title="No patient moves for this hospital." lede="Pick another country on the strain radar." />
+      {!loading && !error && !hero && live.length === 0 ? (
+        <EmptyBlock
+          title="No patient moves for this hospital."
+          lede="Pick another country on the strain radar."
+        />
       ) : null}
 
-      <div className="space-y-4">
-        {live.map((ticket, index) => (
-          <DecisionCard
-            key={ticket.ticket_id}
-            decision={ticketDecision(ticket)}
-            primary={index === 0 && visible.length === 0}
-            busy={busy === ticket.ticket_id}
-            approveLabel="Approve move"
-            onApprove={() => void approveTicket(ticket)}
-          />
-        ))}
-        {visible
-          .filter((card) => !done.includes(card.id))
-          .map((card, index) => (
+      {!loading && !error ? (
+        <div className="space-y-6">
+          {live.map((ticket, index) => (
             <DecisionCard
-              key={card.id}
-              decision={card}
-              primary={index === 0}
-              busy={busy === card.id}
+              key={ticket.ticket_id}
+              decision={ticketDecision(ticket)}
+              primary={index === 0 && !hero}
+              busy={busy === ticket.ticket_id}
               approveLabel="Approve move"
-              onApprove={() => void approvePlan(card)}
+              onApprove={() => void approveTicket(ticket)}
             />
           ))}
-      </div>
+
+          {hero ? (
+            <HeroMove
+              plan={hero}
+              busy={busy === hero.id}
+              onApprove={() => void approvePlan(hero)}
+            />
+          ) : null}
+
+          {alternates.length > 0 ? (
+            <section>
+              <h2 className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted">
+                Other options
+              </h2>
+              <div className="space-y-3">
+                {alternates.map((card) => (
+                  <AlternateMove
+                    key={card.id}
+                    plan={card}
+                    busy={busy === card.id}
+                    onApprove={() => void approvePlan(card)}
+                  />
+                ))}
+              </div>
+            </section>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }
 
-function buildCards(sim: Sim | null, systemCode: string | null, kwhPerBedDay: number): DecisionModel[] {
+function HeroMove({
+  plan,
+  busy,
+  onApprove,
+}: {
+  plan: MovePlan;
+  busy: boolean;
+  onApprove: () => void;
+}) {
+  return (
+    <article className="rounded-lg border border-action/30 bg-paper p-6 sm:p-8">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted">
+          Recommended move
+        </p>
+        {plan.tone ? <StatusChip tone={plan.tone as Strain} label={plan.toneLabel} /> : null}
+      </div>
+
+      <p className="mt-4 text-xl font-semibold tracking-tight text-ink sm:text-2xl">
+        {plan.from}
+        <span className="mx-2 font-normal text-muted">→</span>
+        {plan.to}
+      </p>
+
+      <p className="mt-3 text-sm text-muted">
+        <span className="font-semibold text-ink">{plan.fromWait.toFixed(1)} week wait</span>
+        <span className="mx-2">→</span>
+        <span className="font-semibold text-ink">{plan.toWait.toFixed(1)} week wait</span>
+        <span className="mx-2 text-hairline">·</span>
+        Longer wait and higher burnout at the sending site.
+      </p>
+
+      <dl className="mt-6 grid gap-4 sm:grid-cols-2">
+        <div>
+          <dt className="text-xs font-semibold text-muted">Beds freed</dt>
+          <dd className="num mt-1 text-2xl font-semibold text-ink">
+            {plan.beds.toLocaleString("en-GB")}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-xs font-semibold text-muted">National wait cut</dt>
+          <dd className="num mt-1 text-2xl font-semibold text-ink">{weeks(plan.weeksCut)}</dd>
+        </div>
+      </dl>
+
+      <p className="mt-4 text-sm text-muted">
+        Est. savings <span className="num font-semibold text-saved">{gbp(plan.savings.money)}</span>
+      </p>
+
+      <div className="mt-6">
+        <Button variant="primary" disabled={busy} onClick={onApprove}>
+          {busy ? "Saving…" : "Approve move"}
+        </Button>
+      </div>
+    </article>
+  );
+}
+
+function AlternateMove({
+  plan,
+  busy,
+  onApprove,
+}: {
+  plan: MovePlan;
+  busy: boolean;
+  onApprove: () => void;
+}) {
+  const waitDelta = Math.max(0, plan.fromWait - plan.toWait);
+  return (
+    <article className="rounded-lg border border-hairline bg-paper p-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 flex-1">
+          <p className="text-sm text-ink">
+            <span className="font-semibold">{plan.from}</span>
+            <span className="text-muted"> → </span>
+            <span className="font-semibold">{plan.to}</span>
+          </p>
+          <p className="mt-1 text-sm text-muted">
+            {waitDelta.toFixed(1)} week wait gap · {plan.beds.toLocaleString("en-GB")} beds ·{" "}
+            {gbp(plan.savings.money)}
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          {plan.tone ? <StatusChip tone={plan.tone as Strain} label={plan.toneLabel} /> : null}
+          <Button variant="secondary" disabled={busy} onClick={onApprove}>
+            {busy ? "Saving…" : "Approve"}
+          </Button>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+function buildCards(sim: Sim | null, systemCode: string | null): MovePlan[] {
   if (!sim?.regional_spread?.length) return [];
   const spread = [...sim.regional_spread].sort((a, b) => b.before_wait - a.before_wait);
   const donors = spread.slice(0, 3);
   const receivers = [...spread].reverse();
   const gaps = donors.map((donor) => Math.max(0.4, donor.before_wait - receivers[0].before_wait));
   const total = gaps.reduce((sum, gap) => sum + gap, 0) || 1;
-  return donors
-    .filter((donor) => !systemCode || donor.system_code === systemCode || receivers.some((row) => row.system_code === systemCode))
+
+  const plans = donors
+    .filter(
+      (donor) =>
+        !systemCode ||
+        donor.system_code === systemCode ||
+        receivers.some((row) => row.system_code === systemCode),
+    )
     .map((donor, index) => {
-      const receiver = receivers[index] && receivers[index].system_code !== donor.system_code ? receivers[index] : receivers[0];
+      const receiver =
+        receivers[index] && receivers[index].system_code !== donor.system_code
+          ? receivers[index]
+          : receivers[0];
       const share = gaps[index] / total;
       const tone = strainOf({
         burnout_index: donor.before_burnout,
         vacancy_rate_pct: null,
         elective_wait_weeks: donor.before_wait,
       });
-      const kwh = Math.round(sim.eco.kwh * share);
-      const liters = Math.round(sim.eco.liters * share);
-      const waste = sim.eco.waste_kg * share;
+      const beds = Math.max(1, Math.round(sim.beds_freed * share));
       return {
         id: `${donor.system_code}-${receiver.system_code}`,
         type: "Patient move",
@@ -227,15 +381,23 @@ function buildCards(sim: Sim | null, systemCode: string | null, kwhPerBedDay: nu
         to: receiver.name,
         fromCaption: `${donor.before_wait} week wait`,
         toCaption: `${receiver.before_wait} week wait`,
-        why: `Wait cliff and burnout ${donor.before_burnout ?? "—"}. Moving this share frees ${Math.max(1, Math.round(sim.beds_freed * share))} beds and cuts about ${sim.weeks_cut} weeks off the national wait.`,
+        why: "Longer wait and higher burnout at the sending site.",
         savings: {
           money: Math.round(sim.gbp_saved * share),
-          kwh,
-          liters,
-          co2: co2FromEco(kwh, waste, kwhPerBedDay),
         },
-      };
+        beds,
+        weeksCut: sim.weeks_cut,
+        fromWait: donor.before_wait,
+        toWait: receiver.before_wait,
+      } satisfies MovePlan;
     });
+
+  if (!systemCode) return plans;
+  return [...plans].sort((a, b) => {
+    const aHit = a.id.includes(systemCode) ? 0 : 1;
+    const bHit = b.id.includes(systemCode) ? 0 : 1;
+    return aHit - bHit;
+  });
 }
 
 function Slider({

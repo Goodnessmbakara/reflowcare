@@ -1,4 +1,4 @@
-"""Load L1 synthetic CSVs + L2 assumptions. Causal Q4 workforce forward-fill (Trap 1)."""
+"""Load L1 synthetic CSVs + L2 assumptions/processed extracts. Causal Q4 workforce forward-fill (Trap 1)."""
 
 from __future__ import annotations
 
@@ -11,21 +11,28 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[1]
 HEALTH = ROOT / "datasets" / "health"
 ENRICH = ROOT / "datasets" / "enrichment"
+PROCESSED = ENRICH / "processed"
 
 
 def _read_csv(path: Path) -> list[dict[str, str]]:
+    if not path.exists():
+        return []
     with path.open(encoding="utf-8-sig", newline="") as f:
         return list(csv.DictReader(f))
 
 
-def _f(row: dict[str, str], key: str, default: float = 0.0) -> float:
+def _f(row: dict[str, str] | None, key: str, default: float = 0.0) -> float:
+    if not row:
+        return default
     try:
         return float(row.get(key) or default)
     except (TypeError, ValueError):
         return default
 
 
-def _i(row: dict[str, str], key: str, default: int = 0) -> int:
+def _i(row: dict[str, str] | None, key: str, default: int = 0) -> int:
+    if not row:
+        return default
     try:
         return int(float(row.get(key) or default))
     except (TypeError, ValueError):
@@ -61,12 +68,57 @@ def load_assumptions() -> dict[str, Any]:
 
 
 @lru_cache(maxsize=1)
+def load_processed() -> dict[str, Any]:
+    """Load cited L2 extracts from datasets/enrichment/processed/ (default offline layer)."""
+    uk_rows = _read_csv(PROCESSED / "uk_rtt_latest.csv")
+    who_rows = _read_csv(PROCESSED / "who_workforce_density.csv")
+    oecd_rows = _read_csv(PROCESSED / "oecd_waiting_times_extract.csv")
+
+    uk_rtt: dict[str, Any] = {"available": bool(uk_rows), "metrics": {}}
+    for row in uk_rows:
+        metric = (row.get("metric") or "").strip()
+        if not metric:
+            continue
+        uk_rtt["metrics"][metric] = _f(row, "value")
+        uk_rtt.setdefault("period", row.get("period"))
+        uk_rtt.setdefault("source", row.get("source"))
+        uk_rtt.setdefault("url", row.get("url"))
+        uk_rtt["iso3"] = (row.get("iso3") or "GBR").upper()
+
+    who_by_iso3 = {
+        (row.get("iso3") or "").upper(): {
+            "iso3": (row.get("iso3") or "").upper(),
+            "country_name": row.get("country_name"),
+            "doctors_per_1000": _f(row, "doctors_per_1000"),
+            "nurses_per_1000": _f(row, "nurses_per_1000"),
+            "physicians_year": row.get("physicians_year"),
+            "nursing_year": row.get("nursing_year"),
+            "source": row.get("source"),
+        }
+        for row in who_rows
+        if row.get("iso3")
+    }
+
+    return {
+        "uk_rtt": uk_rtt,
+        "who_workforce_by_iso3": who_by_iso3,
+        "oecd_wait_rows": len(oecd_rows),
+        "sources": {
+            "uk_rtt": "datasets/enrichment/processed/uk_rtt_latest.csv",
+            "who": "datasets/enrichment/processed/who_workforce_density.csv",
+            "oecd": "datasets/enrichment/processed/oecd_waiting_times_extract.csv",
+        },
+    }
+
+
+@lru_cache(maxsize=1)
 def load_bundle() -> dict[str, Any]:
     countries = _read_csv(HEALTH / "country.csv")
     dates = _read_csv(HEALTH / "date.csv")
     systems = _read_csv(HEALTH / "health_system.csv")
     facts = _read_csv(HEALTH / "fact_health_performance.csv")
     workforce = _read_csv(HEALTH / "workforce.csv")
+    processed = load_processed()
 
     country_by_id = {r["country_id"]: r for r in countries}
     country_by_iso3 = {r["iso3"]: r for r in countries}
@@ -136,9 +188,11 @@ def load_bundle() -> dict[str, Any]:
         "workforce": workforce,
         "trap1": trap1,
         "assumptions": load_assumptions(),
+        "processed": processed,
     }
 
 
 def clear_cache() -> None:
     load_bundle.cache_clear()
     load_assumptions.cache_clear()
+    load_processed.cache_clear()

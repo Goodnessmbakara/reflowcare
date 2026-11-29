@@ -2,7 +2,7 @@
 
 > **Theme:** UN SDG 12 (Responsible Consumption & Production) | **Submission Format:** 3-Person Pod + Working Prototype + 12-Slide PDF + ≤10MB Video + 1,000-Pt OTP Public Vote
 > **Coverage:** Historical ideation across Track 1 (Health), Track 2 (Finance), Track 3 (Education).  
-> **LOCKED (28 Nov 2026):** Team is shipping **Track 1 Health only** (`ReflowCare`). `datasets/finance/` and `datasets/education/` were removed from the workspace. Authoritative build docs: `AGENT_HANDOFF.md`, `PRD.md`, `PRODUCT_BRIEF.md`, `datasets/enrichment/DATA_SOURCES.md`.
+> **LOCKED (28 Nov 2026):** Team is shipping **Track 1 Health only** (`ReflowCare`). `datasets/finance/` and `datasets/education/` were removed from the workspace. Authoritative build docs: `PRD.md`, `DESIGN.md`, `PRODUCT_BRIEF.md`, `datasets/enrichment/DATA_SOURCES.md`.
 
 ---
 

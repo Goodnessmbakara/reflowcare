@@ -71,7 +71,7 @@ export function SessionMenu() {
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
         aria-haspopup="menu"
-        className="inline-flex max-w-[180px] items-center gap-2 rounded-lg px-2 py-2 text-left text-sm text-ink sm:max-w-xs"
+        className="inline-flex max-w-[180px] items-center gap-2 rounded-full border border-slate-200/80 bg-white px-3 py-1.5 text-left text-sm text-slate-800 shadow-sm sm:max-w-xs"
       >
         <span className="min-w-0">
           <span className="block truncate font-semibold">
@@ -90,7 +90,7 @@ export function SessionMenu() {
       {open ? (
         <div
           role="menu"
-          className="absolute right-0 top-14 z-50 w-[min(calc(100vw-32px),22rem)] rounded-lg border border-hairline bg-paper p-4"
+          className="absolute right-0 top-14 z-50 w-[min(calc(100vw-32px),22rem)] rounded-2xl border border-slate-200/80 bg-white p-4 shadow-lg"
         >
           {facility ? (
             <div className="border-b border-hairline pb-4">
@@ -123,7 +123,7 @@ export function SessionMenu() {
                   )}
                   aria-hidden
                 />
-                {offline ? "Offline snapshot" : "Cited L2 snapshot"}
+                {offline ? "Offline snapshot" : "Cited L2 processed"}
               </p>
               <button
                 type="button"

@@ -9,16 +9,16 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        primary: "bg-reflow-teal text-white",
-        secondary: "border border-hairline bg-paper text-ink",
-        destructive: "bg-health-red text-white",
-        quiet: "bg-red-wash text-health-red",
-        ghost: "bg-transparent text-ink",
-        link: "h-auto rounded-none bg-transparent px-0 text-action underline-offset-4 hover:underline",
+        primary: "bg-[#0F8A7A] text-white shadow-sm hover:bg-[#0a6e62]",
+        secondary: "border border-slate-200 bg-slate-50 text-slate-800 hover:bg-slate-100",
+        destructive: "bg-[#9E2F36] text-white hover:bg-[#004058]",
+        quiet: "bg-red-50 text-[#9E2F36]",
+        ghost: "bg-transparent text-slate-800",
+        link: "h-auto rounded-none bg-transparent px-0 text-[#0C6B80] underline-offset-4 hover:underline",
       },
       size: {
         landing: "h-12 rounded-full px-8 text-base",
-        dashboard: "h-10 rounded-lg px-4 text-sm",
+        dashboard: "h-10 rounded-full px-5 text-xs font-semibold",
       },
     },
     defaultVariants: {
