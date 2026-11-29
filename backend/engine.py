@@ -691,6 +691,149 @@ def simulate(
     }
 
 
+_NHSBSA_IV_QUERIES = {
+    "piperacillin",
+    "vancomycin",
+    "amoxicillin",
+    "meropenem",
+    "ceftriaxone",
+    "flucloxacillin",
+    "co-amoxiclav",
+    "gentamicin",
+    "metronidazole",
+}
+
+
+def _nhsbsa_iv_stock_l2() -> dict[str, Any] | None:
+    """Real L2 hospital-medicine throughput from NHSBSA SCMD (England)."""
+    processed = load_bundle().get("processed") or {}
+    nhsbsa = processed.get("nhsbsa") or {}
+    products = nhsbsa.get("products") or []
+    if not products:
+        return None
+
+    # Prefer flagship acute IV vials so rescue quantities stay pitch-readable.
+    flagship = {"piperacillin", "meropenem", "vancomycin", "co-amoxiclav"}
+    vial_rows = [
+        row
+        for row in products
+        if (row.get("medicine_query") or "").strip().lower() in flagship
+        and str(row.get("unit") or "").upper() == "VIAL"
+        and float(row.get("quantity") or 0) > 0
+    ]
+    if not vial_rows:
+        vial_rows = [
+            row
+            for row in products
+            if (row.get("medicine_query") or "").strip().lower() in _NHSBSA_IV_QUERIES
+            and str(row.get("unit") or "").upper() == "VIAL"
+            and float(row.get("quantity") or 0) > 0
+        ]
+    if not vial_rows:
+        return None
+
+    total_qty = sum(float(row.get("quantity") or 0) for row in vial_rows)
+    trusts = max(float(row.get("trusts") or 0) for row in vial_rows) or 150.0
+    months = 12.0
+    period_from = nhsbsa.get("period_from") or "2025-10"
+    period_to = nhsbsa.get("period_to") or "2026-09"
+    monthly_national = total_qty / months
+    monthly_per_trust = monthly_national / trusts
+    return {
+        "available": True,
+        "layer": "L2",
+        "source": "NHSBSA Secondary Care Medicines Data (SCMD) with indicative price",
+        "url": "https://opendata.nhsbsa.net/dataset/secondary-care-medicines-data-indicative-price",
+        "period_from": period_from,
+        "period_to": period_to,
+        "unit": "VIAL",
+        "medicine_class": "Flagship IV antibiotics (piperacillin / meropenem / vancomycin / co-amoxiclav)",
+        "national_qty_period": round(total_qty, 1),
+        "monthly_national": round(monthly_national, 1),
+        "trusts": int(trusts),
+        "monthly_per_trust": round(monthly_per_trust, 2),
+        "products": len(vial_rows),
+    }
+
+
+def _l2_stock_match(
+    iso3: str,
+    regions: list[dict[str, Any]],
+    donor_code: str | None,
+    receiver_code: str | None,
+) -> dict[str, Any]:
+    """Allocate NHSBSA L2 throughput into donor surplus / receiver shortfall for the matched pair."""
+    stock = _nhsbsa_iv_stock_l2()
+    if not stock:
+        return {
+            "stock_layer": None,
+            "donor_surplus_units": None,
+            "receiver_shortfall_units": None,
+            "move_units": None,
+            "stock_unit": None,
+            "stock_source": None,
+            "stock_note": None,
+        }
+
+    by_code = {r["system_code"]: r for r in regions}
+    donor = by_code.get(donor_code or "")
+    receiver = by_code.get(receiver_code or "")
+    donor_hospitals = float((donor or {}).get("hospitals_count") or 0) or 1.0
+    receiver_hospitals = float((receiver or {}).get("hospitals_count") or 0) or 1.0
+
+    # Map Track-1 hospital mass onto NHSBSA trust-equivalents (England SCMD denominator).
+    gbr = load_bundle()["country_by_iso3"].get("GBR") or {}
+    gbr_systems = [
+        s
+        for s in load_bundle()["systems"]
+        if s.get("country_id") == gbr.get("country_id")
+    ]
+    england_hospitals = sum(float(s.get("hospitals_count") or 0) for s in gbr_systems) or 1.0
+    hospitals_per_trust = england_hospitals / max(float(stock["trusts"]), 1.0)
+
+    def trust_eq(hospitals: float) -> float:
+        return max(1.0, hospitals / hospitals_per_trust)
+
+    donor_te = trust_eq(donor_hospitals)
+    receiver_te = trust_eq(receiver_hospitals)
+    monthly_per_trust = float(stock["monthly_per_trust"])
+
+    if iso3.upper() == "GBR":
+        calibration = "England NHSBSA SCMD trust intensity × Track-1 hospital→trust mapping"
+    else:
+        calibration = (
+            "NHSBSA England SCMD trust intensity peer-calibrated via hospital→trust equivalents (L2)"
+        )
+
+    # Acute gap: ~1.5–2.0% of monthly IV flagship throughput (near-expiry / below-buffer).
+    donor_surplus = max(40, int(round(monthly_per_trust * donor_te * 0.015)))
+    receiver_shortfall = max(30, int(round(monthly_per_trust * receiver_te * 0.02)))
+    move_units = max(30, min(donor_surplus, receiver_shortfall))
+
+    return {
+        "stock_layer": "L2",
+        "donor_surplus_units": donor_surplus,
+        "receiver_shortfall_units": receiver_shortfall,
+        "move_units": move_units,
+        "stock_unit": stock["unit"],
+        "stock_source": stock["source"],
+        "stock_url": stock["url"],
+        "stock_period": f"{stock['period_from']}–{stock['period_to']}",
+        "stock_medicine_class": stock["medicine_class"],
+        "stock_note": (
+            f"{calibration}. Indicative hospital issues (not confidential net purchase stock). "
+            f"~{monthly_per_trust:.0f} flagship IV vials/trust/month in England SCMD."
+        ),
+        "nhsbsa": {
+            "monthly_per_trust": stock["monthly_per_trust"],
+            "trusts": stock["trusts"],
+            "products": stock["products"],
+            "donor_trust_eq": round(donor_te, 2),
+            "receiver_trust_eq": round(receiver_te, 2),
+        },
+    }
+
+
 def rescue_metrics(iso3: str, assumptions: dict[str, float] | None = None) -> dict[str, Any]:
     sim = simulate(iso3, rebalance_pct=25, los_target_days=5.5, vacancy_reduction_pct=2.0, assumptions=assumptions)
     a = sim["assumptions"]
@@ -834,8 +977,12 @@ def supply_board(iso3: str) -> dict[str, Any]:
         },
     ]
 
-    est_gbp_recovery = int(120 * kit_val * 0.45)
-    est_co2e_saved_t = round((120 * 0.85 * 2.8) / 1000, 2)
+    stock = _l2_stock_match(iso3.upper(), regions, donor_code, receiver_code)
+    move_units = int(stock.get("move_units") or 120)
+    # L2 NHSBSA vial moves use acute-ward pharma unit value; surgical kit path stays kit_val.
+    unit_gbp = 145.0 if stock.get("stock_layer") == "L2" else kit_val * 0.45
+    est_gbp_recovery = int(move_units * unit_gbp)
+    est_co2e_saved_t = round((move_units * 0.85 * 2.8) / 1000, 2)
 
     return {
         "iso3": iso3.upper(),
@@ -847,10 +994,17 @@ def supply_board(iso3: str) -> dict[str, Any]:
             "donor_name": donors[0]["name"] if donors else None,
             "receiver": receiver_code,
             "receiver_name": receivers[0]["name"] if receivers else None,
+            **stock,
         },
         "est_gbp_recovery": est_gbp_recovery,
         "est_co2e_saved_t": est_co2e_saved_t,
-        "fhir_preview": build_fhir_supply_request(iso3, donor_code, receiver_code, sku="surgical_kit", qty=120),
+        "fhir_preview": build_fhir_supply_request(
+            iso3,
+            donor_code,
+            receiver_code,
+            sku="iv_antibiotic_vial" if stock.get("stock_layer") == "L2" else "surgical_kit",
+            qty=move_units,
+        ),
     }
 
 

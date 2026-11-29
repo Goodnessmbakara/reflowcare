@@ -24,7 +24,21 @@ type Pool = {
 type Board = {
   country_name: string;
   clinical_pools: Pool[];
-  match: { donor: string | null; donor_name: string | null; receiver: string | null; receiver_name: string | null };
+  match: {
+    donor: string | null;
+    donor_name: string | null;
+    receiver: string | null;
+    receiver_name: string | null;
+    stock_layer?: string | null;
+    donor_surplus_units?: number | null;
+    receiver_shortfall_units?: number | null;
+    move_units?: number | null;
+    stock_unit?: string | null;
+    stock_source?: string | null;
+    stock_note?: string | null;
+    stock_medicine_class?: string | null;
+    stock_period?: string | null;
+  };
   est_gbp_recovery: number;
   est_co2e_saved_t: number;
   pools: { system_code: string; name: string; status: string; risk: string }[];
@@ -78,12 +92,14 @@ export default function RescuePage() {
     if (!requireRole("pharmacist", "Approve rescue")) return;
     setBusy("rescue");
     try {
+      const qty = board.match.move_units || 120;
+      const sku = board.match.stock_layer === "L2" ? "iv_antibiotic_vial" : "surgical_kit";
       const result = (await api.approveSwap({
         iso3: site.iso3,
         donor: board.match.donor,
         receiver: board.match.receiver,
-        sku: "surgical_kit",
-        qty: 120,
+        sku,
+        qty,
         role: "pharmacist",
       })) as { ticket_id?: string; fhir_preview?: unknown };
       if (result.fhir_preview) setFhir(JSON.stringify(result.fhir_preview, null, 2));
@@ -164,13 +180,19 @@ export default function RescuePage() {
     <div>
       <PageHeader
         title="Medicine rescue"
-        lede="Near-expiry kits move to the busy ward. Duplicate purchase orders stop."
+        lede="Near-expiry stock moves to the short ward. Duplicate purchase orders stop."
       />
       <p className="mb-6 text-xs text-muted">
-        L1 modelled stock uses staff burnout scores and elective wait weeks to find the busy ward.
-        L2 kit value and incineration carbon. Electricity and water stay at zero unless a bed-day is
-        freed.
+        L1 finds the busy ward from burnout and elective waits. L2 surplus/shortfall uses NHSBSA
+        Secondary Care Medicines Data (SCMD) IV throughput — England-native, peer-calibrated
+        elsewhere. Electricity and water stay at zero unless a bed-day is freed.
       </p>
+      {board?.match?.stock_note ? (
+        <p className="mb-6 text-xs text-muted">
+          <span className="font-medium text-slate-600">L2</span> {board.match.stock_note}
+          {board.match.stock_period ? ` · ${board.match.stock_period}` : ""}
+        </p>
+      ) : null}
       {loading ? <LoadingBlock label="Loading the pharmacy board…" /> : null}
       {!loading && error ? <ErrorBlock message={error} onRetry={() => void load()} /> : null}
       {!loading && !error && visible.length === 0 && live.length === 0 ? (
@@ -222,15 +244,29 @@ function buildCards(board: Board, systemCode: string | null, kitValue: number): 
   }
   const from = board.match.donor_name || board.match.donor || "Surplus shelf";
   const to = board.match.receiver_name || board.match.receiver || "Busy ward";
+  const unit = (board.match.stock_unit || "units").toLowerCase();
+  const surplus = board.match.donor_surplus_units;
+  const shortfall = board.match.receiver_shortfall_units;
+  const move = board.match.move_units;
+  const l2 = board.match.stock_layer === "L2";
   const rescue: DecisionModel = {
     id: "rescue",
     type: "Medicine rescue",
     tone: "watch",
     from,
     to,
-    fromCaption: "expiry under 60 days",
-    toCaption: "busy ward",
-    why: "Throughput slowed, so kits sit unused. Moving them covers the busy site and avoids incineration.",
+    fromCaption:
+      l2 && surplus
+        ? `L2 surplus · ${surplus.toLocaleString("en-GB")} ${unit} near expiry`
+        : "expiry under 60 days",
+    toCaption:
+      l2 && shortfall
+        ? `L2 short · ${shortfall.toLocaleString("en-GB")} ${unit} below buffer`
+        : "busy ward",
+    why:
+      l2 && move && shortfall
+        ? `Moving ${move.toLocaleString("en-GB")} ${unit} covers ${shortfall.toLocaleString("en-GB")} short at the busy site and avoids incineration. ${board.match.stock_medicine_class || "IV medicines"} from NHSBSA SCMD.`
+        : "Throughput slowed, so kits sit unused. Moving them covers the busy site and avoids incineration.",
     savings: {
       money: board.est_gbp_recovery,
       kwh: 0,

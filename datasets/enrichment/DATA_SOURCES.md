@@ -110,7 +110,7 @@ See also `MANIFEST.json`. **Total ~184 MB** mostly under `raw/` (NHS Full CSVs).
 | `raw/nhs_rtt_incomplete_commissioner_Sep26.xlsx` | ✅ | Commissioner incomplete pathways |
 | `raw/nhs_rtt_overview_timeseries_Sep26.xlsx` | ✅ | National timeseries incl. missing-trust estimates |
 | `raw/nhs_rtt_spn_Sep26.pdf` | ✅ | Official statistical press notice |
-| `processed/nhsbsa_hospital_medicines_extract.csv` | ✅ cited snapshot | **783** VMP product rows · **29** medicine queries (IV antibiotics, anaesthetics, fluids, ED staples) · Oct 2025–Sep 2026 |
+| `processed/nhsbsa_hospital_medicines_extract.csv` | ✅ cited snapshot | **783** VMP product rows · **29** medicine queries (IV antibiotics, anaesthetics, fluids, ED staples) · Oct 2025–Sep 2026 · powers Rescue **L2 surplus/shortfall** (England-native; peer-calibrated to other ISO3 hospital mass) |
 | `processed/nhsbsa_hospital_medicines_monthly.csv` | ✅ cited snapshot | **1,243** month×VMP rows for 10 key medicines; live refresh still soft-fail |
 | `processed/region_geography_l2.csv` | ✅ L2 label overlay | **212/212** systems · public zone names (e.g. Nigeria geopolitical zones) · `layer=L2` · illustrative mapping onto Track-1 codes |
 | ERIC / CIHI / EMA live pulls | ⏳ not yet | Wire via soft-fail connectors during build |
