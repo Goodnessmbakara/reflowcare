@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ReceiptDocument, type ReceiptModel } from "@/components/brand/ReceiptDocument";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
@@ -23,6 +23,8 @@ const LAYER =
   "L1: synthetic Track 1 performance, 2018–2024. L2: King’s Fund bed-day rate and eco factors. Shown separately, not blended into one unlabeled total.";
 
 export function CountrySimulator() {
+  const sectionRef = useRef<HTMLElement>(null);
+  const [reveal, setReveal] = useState(1);
   const [countries, setCountries] = useState<CountryOpt[]>(FALLBACK);
   const [iso3, setIso3] = useState("GBR");
   const [phase, setPhase] = useState<"idle" | "running" | "done" | "error">("idle");
@@ -30,6 +32,34 @@ export function CountrySimulator() {
   const [progress, setProgress] = useState(0);
   const [shown, setShown] = useState<RescueResult | null>(null);
   const [share, setShare] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (prefersReducedMotion()) return;
+    let revert: (() => void) | undefined;
+    let cancelled = false;
+    (async () => {
+      const gsapMod = await import("gsap");
+      const st = await import("gsap/ScrollTrigger");
+      if (cancelled || !sectionRef.current) return;
+      const gsap = gsapMod.default;
+      gsap.registerPlugin(st.ScrollTrigger);
+      const ctx = gsap.context(() => {
+        st.ScrollTrigger.create({
+          trigger: sectionRef.current,
+          start: "top bottom",
+          end: "top 60%",
+          scrub: 0.4,
+          onRefresh: (self) => setReveal(self.progress),
+          onUpdate: (self) => setReveal(self.progress),
+        });
+      }, sectionRef);
+      revert = () => ctx.revert();
+    })();
+    return () => {
+      cancelled = true;
+      revert?.();
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -121,9 +151,19 @@ export function CountrySimulator() {
       }
     : null;
 
+  const shift = (1 - reveal) * 48;
+
   return (
-    <section id="simulator" data-screen="simulator" className="border-t border-hairline bg-canvas">
-      <div className="mx-auto max-w-[1120px] px-6 py-24 lg:py-[120px]">
+    <section
+      ref={sectionRef}
+      id="simulator"
+      data-screen="simulator"
+      className="relative z-10 -mt-8 bg-canvas"
+    >
+      <div
+        className="mx-auto max-w-[1120px] px-4 pb-24 pt-16 sm:px-6"
+        style={{ transform: `translateY(${shift}px)` }}
+      >
         <h2 className="max-w-xl text-2xl font-semibold tracking-[-0.015em] text-ink sm:text-[32px] sm:leading-[1.15]">
           See what your country could save
         </h2>

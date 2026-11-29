@@ -110,8 +110,22 @@
 }
 
 #how,
-#simulator {
+#simulator,
+#chapters {
   scroll-margin-top: 80px;
+}
+
+.sheet-in {
+  animation: sheet-in 300ms ease-out;
+}
+
+@keyframes sheet-in {
+  from {
+    transform: translateX(16px);
+  }
+  to {
+    transform: translateX(0);
+  }
 }
 
 @media print {
