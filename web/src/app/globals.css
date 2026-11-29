@@ -115,6 +115,42 @@
   scroll-margin-top: 80px;
 }
 
+/* Touch and narrow screens scroll the chapters natively. The pin frame is the wide, non-coarse layout. */
+.story-chapters {
+  display: block;
+}
+
+@media (min-width: 1024px) {
+  .story-hero {
+    height: 100svh;
+    overflow: hidden;
+  }
+
+  .story-chapters {
+    display: none;
+  }
+}
+
+@media (max-width: 1023px), (pointer: coarse) {
+  .story-hero {
+    height: auto;
+    overflow: visible;
+  }
+
+  .story-chapters {
+    display: block;
+  }
+}
+
+.story-reduced .story-hero {
+  height: auto;
+  overflow: visible;
+}
+
+.story-reduced .story-chapters {
+  display: block;
+}
+
 .sheet-in {
   animation: sheet-in 300ms ease-out;
 }

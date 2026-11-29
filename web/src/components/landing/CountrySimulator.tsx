@@ -5,7 +5,7 @@ import { ReceiptDocument, type ReceiptModel } from "@/components/brand/ReceiptDo
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
 import type { RescueResult } from "@/lib/types";
-import { prefersReducedMotion } from "@/lib/utils";
+import { prefersReducedMotion, usesPinnedStory } from "@/lib/utils";
 
 type CountryOpt = { iso3: string; name: string };
 
@@ -24,7 +24,7 @@ const LAYER =
 
 export function CountrySimulator() {
   const sectionRef = useRef<HTMLElement>(null);
-  const [reveal, setReveal] = useState(1);
+  const moveRef = useRef<HTMLDivElement>(null);
   const [countries, setCountries] = useState<CountryOpt[]>(FALLBACK);
   const [iso3, setIso3] = useState("GBR");
   const [phase, setPhase] = useState<"idle" | "running" | "done" | "error">("idle");
@@ -34,7 +34,7 @@ export function CountrySimulator() {
   const [share, setShare] = useState<string | null>(null);
 
   useEffect(() => {
-    if (prefersReducedMotion()) return;
+    if (!usesPinnedStory()) return;
     let revert: (() => void) | undefined;
     let cancelled = false;
     (async () => {
@@ -48,9 +48,11 @@ export function CountrySimulator() {
           trigger: sectionRef.current,
           start: "top bottom",
           end: "top 60%",
-          scrub: 0.4,
-          onRefresh: (self) => setReveal(self.progress),
-          onUpdate: (self) => setReveal(self.progress),
+          scrub: true,
+          onUpdate: (self) => {
+            if (!moveRef.current) return;
+            moveRef.current.style.transform = `translateY(${(1 - self.progress) * 48}px)`;
+          },
         });
       }, sectionRef);
       revert = () => ctx.revert();
@@ -151,19 +153,14 @@ export function CountrySimulator() {
       }
     : null;
 
-  const shift = (1 - reveal) * 48;
-
   return (
     <section
       ref={sectionRef}
       id="simulator"
       data-screen="simulator"
-      className="relative z-10 -mt-8 bg-canvas"
+      className="relative z-10 bg-canvas"
     >
-      <div
-        className="mx-auto max-w-[1120px] px-4 pb-24 pt-16 sm:px-6"
-        style={{ transform: `translateY(${shift}px)` }}
-      >
+      <div ref={moveRef} className="mx-auto max-w-[1120px] px-4 pb-24 pt-16 sm:px-6">
         <h2 className="max-w-xl text-2xl font-semibold tracking-[-0.015em] text-ink sm:text-[32px] sm:leading-[1.15]">
           See what your country could save
         </h2>

@@ -11,3 +11,13 @@ export function prefersReducedMotion() {
     window.matchMedia("(prefers-reduced-motion: reduce)").matches
   );
 }
+
+/** Wide screens with a mouse or no touch pointer. Phones and tablets keep native scrolling. */
+export function usesPinnedStory() {
+  return (
+    typeof window !== "undefined" &&
+    window.matchMedia("(min-width: 1024px)").matches &&
+    !window.matchMedia("(pointer: coarse)").matches &&
+    !prefersReducedMotion()
+  );
+}

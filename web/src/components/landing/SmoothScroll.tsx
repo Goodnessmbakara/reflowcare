@@ -2,11 +2,11 @@
 
 import { useEffect } from "react";
 import { registerLenis } from "@/lib/scroll";
-import { prefersReducedMotion } from "@/lib/utils";
+import { prefersReducedMotion, usesPinnedStory } from "@/lib/utils";
 
 export function SmoothScroll() {
   useEffect(() => {
-    if (prefersReducedMotion()) return;
+    if (prefersReducedMotion() || !usesPinnedStory()) return;
     let destroy: (() => void) | undefined;
     let cancelled = false;
 
@@ -19,16 +19,17 @@ export function SmoothScroll() {
       if (cancelled) return;
       const gsap = gsapMod.default;
       gsap.registerPlugin(st.ScrollTrigger);
+      st.ScrollTrigger.config({ ignoreMobileResize: true });
       const lenis = new Lenis({
-        duration: 0.9,
+        duration: 0.4,
         easing: (t: number) => 1 - Math.pow(1 - t, 3),
         smoothWheel: true,
+        syncTouch: false,
         anchors: true,
       });
       registerLenis(lenis);
-      lenis.on("scroll", (instance) => {
+      lenis.on("scroll", () => {
         st.ScrollTrigger.update();
-        window.dispatchEvent(new CustomEvent("reflow:scroll", { detail: instance.scroll }));
       });
       if (window.location.hash && window.location.hash !== "#how") {
         lenis.scrollTo(window.location.hash, { immediate: true });
