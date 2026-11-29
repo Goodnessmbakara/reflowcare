@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { registerLenis } from "@/lib/scroll";
 import { prefersReducedMotion } from "@/lib/utils";
 
 export function SmoothScroll() {
@@ -18,9 +19,18 @@ export function SmoothScroll() {
       if (cancelled) return;
       const gsap = gsapMod.default;
       gsap.registerPlugin(st.ScrollTrigger);
-      const lenis = new Lenis({ duration: 1.05, smoothWheel: true, anchors: true });
-      lenis.on("scroll", st.ScrollTrigger.update);
-      if (window.location.hash) {
+      const lenis = new Lenis({
+        duration: 0.9,
+        easing: (t: number) => 1 - Math.pow(1 - t, 3),
+        smoothWheel: true,
+        anchors: true,
+      });
+      registerLenis(lenis);
+      lenis.on("scroll", (instance) => {
+        st.ScrollTrigger.update();
+        window.dispatchEvent(new CustomEvent("reflow:scroll", { detail: instance.scroll }));
+      });
+      if (window.location.hash && window.location.hash !== "#how") {
         lenis.scrollTo(window.location.hash, { immediate: true });
       }
       const tick = (time: number) => {
@@ -28,8 +38,10 @@ export function SmoothScroll() {
       };
       gsap.ticker.add(tick);
       gsap.ticker.lagSmoothing(0);
+      st.ScrollTrigger.refresh();
       destroy = () => {
         gsap.ticker.remove(tick);
+        registerLenis(null);
         lenis.destroy();
       };
     })();
