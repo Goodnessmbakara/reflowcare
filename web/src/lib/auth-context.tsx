@@ -10,8 +10,8 @@ import {
   type ReactNode,
 } from "react";
 import { api, type Account } from "@/lib/api";
-import { useFacility } from "@/lib/facility-context";
-import type { Role } from "@/lib/types";
+import { useFacility } from "./facility-context";
+import type { Role } from "./types";
 
 export type AuthStatus = "loading" | "authenticated" | "anonymous";
 
@@ -28,7 +28,14 @@ type AuthContextValue = {
     iso3: string;
     bedCount: number;
   }) => Promise<Account>;
-  enterDemo: (input: { role: Role; facilityName?: string; iso3?: string; bedCount?: number }) => Promise<Account>;
+  enterHospital: (systemCode: string) => Promise<Account>;
+  enterDemo: (input: {
+    role?: Role;
+    facilityName?: string;
+    iso3?: string;
+    bedCount?: number;
+    systemCode?: string;
+  }) => Promise<Account>;
   switchRole: (role: Role) => Promise<Account>;
   signOut: () => Promise<void>;
 };
@@ -49,6 +56,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         iso3: next.iso3,
         bedCount: next.bedCount,
         role: next.role,
+        systemCode: next.systemCode,
       });
       return next;
     },
@@ -92,8 +100,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const enterDemo = useCallback(
-    (input: { role: Role; facilityName?: string; iso3?: string; bedCount?: number }) =>
-      api.authDemo(input).then(apply),
+    (input: {
+      role?: Role;
+      facilityName?: string;
+      iso3?: string;
+      bedCount?: number;
+      systemCode?: string;
+    }) => api.authDemo(input).then(apply),
+    [apply],
+  );
+
+  const enterHospital = useCallback(
+    (systemCode: string) => api.authDemo({ systemCode }).then(apply),
     [apply],
   );
 
@@ -110,8 +128,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [clearFacility]);
 
   const value = useMemo(
-    () => ({ account, status, signIn, signUp, enterDemo, switchRole, signOut }),
-    [account, status, signIn, signUp, enterDemo, switchRole, signOut],
+    () => ({ account, status, signIn, signUp, enterHospital, enterDemo, switchRole, signOut }),
+    [account, status, signIn, signUp, enterHospital, enterDemo, switchRole, signOut],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

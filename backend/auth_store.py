@@ -102,6 +102,7 @@ def public_user(row: dict[str, Any], **overrides: Any) -> dict[str, Any]:
         "iso3": row["iso3"],
         "bed_count": int(row["bed_count"]),
         "demo": bool(row.get("demo")),
+        "system_code": row.get("system_code"),
     }
     data.update(overrides)
     return data

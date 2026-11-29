@@ -11,13 +11,14 @@ import {
 } from "react";
 import { useAuth } from "./auth-context";
 import { useFacility } from "./facility-context";
-import { ROLE_LABELS, type Role } from "./types";
+import type { Role } from "./types";
 
 type RoleContextValue = {
   role: Role;
   setRole: (r: Role) => void;
   denied: string | null;
   clearDenied: () => void;
+  /** Hospital sessions are ungated — always allow and return true. */
   requireRole: (needed: Role, actionLabel: string) => boolean;
 };
 
@@ -42,19 +43,10 @@ export function RoleProvider({ children }: { children: ReactNode }) {
     [account, facility, updateRole],
   );
 
-  const requireRole = useCallback(
-    (needed: Role, actionLabel: string) => {
-      if (role !== needed) {
-        setDenied(
-          `${actionLabel} requires ${ROLE_LABELS[needed]}. Current: ${ROLE_LABELS[role]}.`,
-        );
-        return false;
-      }
-      setDenied(null);
-      return true;
-    },
-    [role],
-  );
+  const requireRole = useCallback((_needed: Role, _actionLabel: string) => {
+    setDenied(null);
+    return true;
+  }, []);
 
   const value = useMemo(
     () => ({

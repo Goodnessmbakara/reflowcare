@@ -32,7 +32,7 @@ type Sim = {
 export default function MovesPage() {
   const { site } = useSite();
   const { assumptions } = useAssumptions();
-  const { role, requireRole } = useRole();
+  const { requireRole } = useRole();
   const [rebalance, setRebalance] = useState(25);
   const [los, setLos] = useState(5.5);
   const [vacancy, setVacancy] = useState(2);
@@ -54,7 +54,7 @@ export default function MovesPage() {
           los_target_days: los,
           vacancy_reduction_pct: vacancy,
           assumptions,
-          role,
+          role: "ward_ops",
           commit: false,
         }),
         api.tickets({ iso3: site.iso3 }).catch(() => [] as FacilityTicket[]),
@@ -67,7 +67,7 @@ export default function MovesPage() {
     } finally {
       setLoading(false);
     }
-  }, [assumptions, los, rebalance, role, site.iso3, vacancy]);
+  }, [assumptions, los, rebalance, site.iso3, vacancy]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => void load(), 250);
@@ -84,22 +84,7 @@ export default function MovesPage() {
   const visible = cards.filter((card) => urgency === "all" || card.tone === urgency);
 
   async function approvePlan(card: DecisionModel) {
-    if (!requireRole("ward_ops", "Approve move")) {
-      try {
-        await api.simulate({
-          iso3: site.iso3,
-          rebalance_pct: rebalance,
-          los_target_days: los,
-          vacancy_reduction_pct: vacancy,
-          assumptions,
-          role,
-          commit: true,
-        });
-      } catch {
-        /* refusal is audited */
-      }
-      return;
-    }
+    if (!requireRole("ward_ops", "Approve move")) return;
     setBusy(card.id);
     try {
       const raised = (await api.n8nPairedSwap({
@@ -108,14 +93,14 @@ export default function MovesPage() {
         los_target_days: los,
         vacancy_reduction_pct: vacancy,
         assumptions,
-        role,
+        role: "ward_ops",
         dispatch_n8n: true,
       })) as { ticket_id?: string };
       if (raised.ticket_id) {
         await api.webhook({
           ticket_id: raised.ticket_id,
           approved: true,
-          role,
+          role: "ward_ops",
           actor: "command-center",
           channel: "ui",
           required_role: "ward_ops",
@@ -134,16 +119,17 @@ export default function MovesPage() {
   }
 
   async function approveTicket(ticket: FacilityTicket) {
-    if (!requireRole(ticket.required_role, "Approve move")) return;
+    const needed = ticket.required_role || "ward_ops";
+    if (!requireRole(needed, "Approve move")) return;
     setBusy(ticket.ticket_id);
     try {
       await api.webhook({
         ticket_id: ticket.ticket_id,
         approved: true,
-        role,
+        role: needed,
         actor: "command-center",
         channel: "ui",
-        required_role: ticket.required_role,
+        required_role: needed,
       });
       setDone((current) => [...current, ticket.ticket_id]);
       toast("Move approved", { description: ticket.summary });

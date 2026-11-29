@@ -6,7 +6,6 @@ import { useEffect, useState } from "react";
 import { Logo } from "@/components/brand/Logo";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { useAuth } from "@/lib/auth-context";
-import { ROLE_SHORT_LABELS } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const NAV = [
@@ -137,7 +136,7 @@ function AccountActions({
   onSignOut,
   onNavigate,
 }: {
-  account: { name: string; email: string; role: keyof typeof ROLE_SHORT_LABELS } | null;
+  account: { name: string; email: string } | null;
   ready: boolean;
   stacked?: boolean;
   onSignOut: () => void;
@@ -156,10 +155,10 @@ function AccountActions({
             stacked && "text-sm",
           )}
         >
-          Hospital Sign In
+          Choose Hospital
         </Link>
         <Link
-          href="/app"
+          href="/login"
           onClick={onNavigate}
           className={cn(
             "rounded-full bg-slate-950 px-5 py-2.5 text-xs font-medium text-white shadow-sm transition-all hover:bg-[#004058] active:scale-95",
@@ -176,9 +175,7 @@ function AccountActions({
     return (
       <div>
         <p className="text-sm font-semibold text-slate-900">{account.name}</p>
-        <p className="mt-2 text-xs text-slate-500">
-          {account.email} · {ROLE_SHORT_LABELS[account.role]}
-        </p>
+        <p className="mt-2 text-xs text-slate-500">{account.email}</p>
         <Link
           href="/app"
           onClick={onNavigate}
@@ -212,7 +209,6 @@ function AccountActions({
           >
             <p className="text-sm font-semibold text-slate-900">{account.name}</p>
             <p className="mt-2 break-all text-xs text-slate-500">{account.email}</p>
-            <p className="mt-1 text-xs text-slate-500">{ROLE_SHORT_LABELS[account.role]}</p>
             <button
               type="button"
               onClick={() => {

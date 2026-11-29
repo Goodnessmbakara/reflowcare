@@ -9,10 +9,8 @@ import { useAssumptions } from "@/lib/assumptions-context";
 import { useAuth } from "@/lib/auth-context";
 import { useFacility } from "@/lib/facility-context";
 import { useRole } from "@/lib/role-context";
-import { ROLE_LABELS, ROLE_SHORT_LABELS, type Role } from "@/lib/types";
+import { ROLE_LABELS, ROLE_SHORT_LABELS } from "@/lib/types";
 import { cn } from "@/lib/utils";
-
-const ROLES: Role[] = ["ward_ops", "pharmacist", "cfo"];
 
 type Connector = { id: string; label: string; status: string };
 
@@ -21,7 +19,7 @@ export function SessionMenu() {
   const rootRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
   const { facility } = useFacility();
-  const { account, switchRole, signOut } = useAuth();
+  const { account, signOut } = useAuth();
   const { role } = useRole();
   const { setOpen: setAssumptionsOpen } = useAssumptions();
   const [connectors, setConnectors] = useState<Connector[]>([]);
@@ -80,7 +78,11 @@ export function SessionMenu() {
             {facility ? facility.facilityName : "Session"}
           </span>
           <span className="block truncate text-xs text-muted">
-            {account ? account.email : ROLE_SHORT_LABELS[role]}
+            {facility?.systemCode
+              ? facility.systemCode
+              : account
+                ? account.email
+                : ROLE_SHORT_LABELS[role]}
           </span>
         </span>
         <ChevronDown size={16} strokeWidth={1.75} className="shrink-0 text-muted" />
@@ -103,25 +105,13 @@ export function SessionMenu() {
             </Link>
           )}
 
-          <p className="mt-4 text-xs font-semibold text-muted">Role</p>
-          {account?.demo ? (
-            <div className="mt-2 grid grid-cols-3 gap-2" role="group" aria-label="Demo role">
-              {ROLES.map((item) => (
-                <button
-                  key={item}
-                  type="button"
-                  onClick={() => void switchRole(item)}
-                  className={cn(
-                    "h-10 rounded-lg px-2 text-xs",
-                    role === item ? "bg-teal-wash font-semibold text-reflow-teal" : "border border-hairline text-ink",
-                  )}
-                >
-                  {ROLE_SHORT_LABELS[item]}
-                </button>
-              ))}
-            </div>
-          ) : null}
-          <p className="mt-2 text-xs text-muted">{ROLE_LABELS[role]}</p>
+          {facility?.systemCode ? (
+            <p className="mt-4 text-xs text-muted">
+              Network {facility.systemCode} · full dashboard access (not role-gated)
+            </p>
+          ) : (
+            <p className="mt-4 text-xs text-muted">{ROLE_LABELS[role]}</p>
+          )}
 
           <div className="mt-4 border-t border-hairline pt-4">
             <div className="flex items-center justify-between gap-2">

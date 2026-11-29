@@ -35,10 +35,12 @@ export function SiteProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!hydrated || !facility?.iso3) return;
-    setSite((prev) =>
-      prev.systemCode ? prev : { iso3: facility.iso3, systemCode: null, name: null },
-    );
-  }, [facility?.iso3, hydrated]);
+    setSite({
+      iso3: facility.iso3,
+      systemCode: facility.systemCode,
+      name: facility.systemCode ? facility.facilityName : null,
+    });
+  }, [facility?.facilityName, facility?.iso3, facility?.systemCode, hydrated]);
 
   const setIso3 = useCallback((iso3: string) => {
     const next = iso3.toUpperCase();

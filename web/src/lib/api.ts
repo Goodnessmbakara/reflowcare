@@ -9,6 +9,19 @@ export type Account = {
   iso3: string;
   bedCount: number;
   demo: boolean;
+  systemCode: string | null;
+};
+
+export type HospitalSystem = {
+  system_id: string;
+  system_code: string;
+  system_name: string;
+  area_type?: string;
+  iso3: string;
+  country_name: string;
+  hospitals_count: number;
+  population_thousands: number;
+  bed_count: number;
 };
 
 type AccountResponse = {
@@ -20,6 +33,7 @@ type AccountResponse = {
   iso3: string;
   bed_count: number;
   demo: boolean;
+  system_code?: string | null;
 };
 
 function asAccount(row: AccountResponse): Account {
@@ -32,6 +46,7 @@ function asAccount(row: AccountResponse): Account {
     iso3: row.iso3,
     bedCount: row.bed_count,
     demo: row.demo,
+    systemCode: row.system_code || null,
   };
 }
 
@@ -184,14 +199,23 @@ export const api = {
         bed_count: input.bedCount,
       }),
     }).then(asAccount),
-  authDemo: (input: { role: Role; facilityName?: string; iso3?: string; bedCount?: number }) =>
+  systems: (iso3?: string) =>
+    req<HospitalSystem[]>(iso3 ? `/api/systems?iso3=${encodeURIComponent(iso3)}` : "/api/systems"),
+  authDemo: (input: {
+    role?: Role;
+    facilityName?: string;
+    iso3?: string;
+    bedCount?: number;
+    systemCode?: string;
+  }) =>
     req<AccountResponse>("/api/auth/demo", {
       method: "POST",
       body: JSON.stringify({
-        role: input.role,
+        role: input.role || "ward_ops",
         facility_name: input.facilityName,
         iso3: input.iso3,
         bed_count: input.bedCount,
+        system_code: input.systemCode,
       }),
     }).then(asAccount),
   authRole: (role: Role) =>

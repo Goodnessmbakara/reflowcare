@@ -6,16 +6,8 @@ import { useEffect, useMemo, useState } from "react";
 import { Logo } from "@/components/brand/Logo";
 import { DataFooter } from "@/components/DataFooter";
 import { Button } from "@/components/ui/button";
-import { api } from "@/lib/api";
+import { api, type HospitalSystem } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
-import { ROLE_LABELS, type Role } from "@/lib/types";
-import { cn } from "@/lib/utils";
-
-const SANDBOX: { role: Role; blurb: string }[] = [
-  { role: "ward_ops", blurb: "Approve patient moves and burnout alerts." },
-  { role: "pharmacist", blurb: "Approve medicine rescues and block purchase orders." },
-  { role: "cfo", blurb: "Issue the savings receipt and read the ledger." },
-];
 
 function safeNext(raw: string | null) {
   if (!raw || !raw.startsWith("/") || raw.startsWith("//") || raw.startsWith("/login")) return "/app";
@@ -24,22 +16,19 @@ function safeNext(raw: string | null) {
 
 export default function LoginPage() {
   const router = useRouter();
-  const { status, signIn, signUp, enterDemo } = useAuth();
-  const [mode, setMode] = useState<"signin" | "signup">("signin");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [name, setName] = useState("");
-  const [role, setRole] = useState<Role>("ward_ops");
-  const [facilityName, setFacilityName] = useState("Demo University Hospital Trust");
+  const { status, enterHospital, signIn } = useAuth();
   const [iso3, setIso3] = useState("GBR");
-  const [bedCount, setBedCount] = useState(850);
+  const [systemCode, setSystemCode] = useState("");
   const [countries, setCountries] = useState<{ iso3: string; name: string }[]>([
     { iso3: "GBR", name: "United Kingdom" },
   ]);
+  const [systems, setSystems] = useState<HospitalSystem[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [demoBusy, setDemoBusy] = useState<Role | null>(null);
   const [nextHref, setNextHref] = useState("/app");
+  const [emailMode, setEmailMode] = useState(false);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
 
   useEffect(() => {
     setNextHref(safeNext(new URLSearchParams(window.location.search).get("next")));
@@ -62,39 +51,59 @@ export default function LoginPage() {
       .catch(() => undefined);
   }, []);
 
-  const countryName = useMemo(
-    () => countries.find((country) => country.iso3 === iso3)?.name || iso3,
-    [countries, iso3],
+  useEffect(() => {
+    let active = true;
+    setSystems([]);
+    setSystemCode("");
+    api
+      .systems(iso3)
+      .then((rows) => {
+        if (!active) return;
+        setSystems(rows);
+        if (rows[0]) setSystemCode(rows[0].system_code);
+      })
+      .catch(() => {
+        if (active) setSystems([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [iso3]);
+
+  const selected = useMemo(
+    () => systems.find((row) => row.system_code === systemCode) || null,
+    [systemCode, systems],
   );
 
-  async function onSubmit(event: React.FormEvent) {
+  async function onEnterHospital(event: React.FormEvent) {
     event.preventDefault();
+    if (!systemCode) {
+      setError("Pick a hospital network from the dataset.");
+      return;
+    }
     setError(null);
     setBusy(true);
     try {
-      if (mode === "signin") {
-        await signIn(email, password);
-      } else {
-        await signUp({ email, password, name, role, facilityName, iso3, bedCount });
-      }
+      await enterHospital(systemCode);
       router.push(nextHref);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Sign-in failed. Try again.");
+      setError(err instanceof Error ? err.message : "Could not open that hospital dashboard.");
     } finally {
       setBusy(false);
     }
   }
 
-  async function onDemo(nextRole: Role) {
+  async function onEmailSignIn(event: React.FormEvent) {
+    event.preventDefault();
     setError(null);
-    setDemoBusy(nextRole);
+    setBusy(true);
     try {
-      await enterDemo({ role: nextRole, facilityName, iso3, bedCount });
+      await signIn(email, password);
       router.push(nextHref);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Demo sign-in failed. Try again.");
+      setError(err instanceof Error ? err.message : "Sign-in failed. Try again.");
     } finally {
-      setDemoBusy(null);
+      setBusy(false);
     }
   }
 
@@ -110,141 +119,103 @@ export default function LoginPage() {
       </header>
       <main className="mx-auto w-full max-w-[720px] flex-1 px-6 py-16">
         <h1 className="text-2xl font-semibold tracking-[-0.015em] text-ink sm:text-[32px] sm:leading-[1.15]">
-          Sign in to the command center
+          Open a hospital dashboard
         </h1>
         <p className="mt-4 max-w-xl text-base text-muted">
-          Hospital leads use an email and password. Judges can still enter with one click. The country savings estimate does not need an account.
+          Choose any regional hospital network from the Track 1 dataset. No role gate — you land
+          straight in that site&apos;s command center.
         </p>
 
-        <form className="mt-8 max-w-xl space-y-6" onSubmit={(event) => void onSubmit(event)}>
-          {mode === "signup" ? (
-            <Field label="Name" id="account-name">
-              <input
-                id="account-name"
-                className="field"
-                value={name}
-                required
-                autoComplete="name"
-                onChange={(event) => setName(event.target.value)}
-              />
-            </Field>
-          ) : null}
-          <Field label="Email" id="account-email">
-            <input
-              id="account-email"
+        <form className="mt-8 max-w-xl space-y-6" onSubmit={(event) => void onEnterHospital(event)}>
+          <Field label="Country" id="hospital-country">
+            <select
+              id="hospital-country"
               className="field"
-              type="email"
-              value={email}
-              required
-              autoComplete="email"
-              onChange={(event) => setEmail(event.target.value)}
-            />
+              value={iso3}
+              onChange={(event) => setIso3(event.target.value)}
+            >
+              {countries.map((country) => (
+                <option key={country.iso3} value={country.iso3}>
+                  {country.name}
+                </option>
+              ))}
+            </select>
           </Field>
-          <Field label="Password" id="account-password">
-            <input
-              id="account-password"
+          <Field label="Hospital network" id="hospital-system">
+            <select
+              id="hospital-system"
               className="field"
-              type="password"
-              value={password}
+              value={systemCode}
+              onChange={(event) => setSystemCode(event.target.value)}
               required
-              minLength={mode === "signup" ? 8 : undefined}
-              autoComplete={mode === "signup" ? "new-password" : "current-password"}
-              onChange={(event) => setPassword(event.target.value)}
-            />
+            >
+              {systems.length === 0 ? <option value="">Loading networks…</option> : null}
+              {systems.map((row) => (
+                <option key={row.system_code} value={row.system_code}>
+                  {row.system_code} · {row.system_name}
+                  {row.area_type ? ` (${row.area_type})` : ""}
+                </option>
+              ))}
+            </select>
           </Field>
-          {mode === "signup" ? (
-            <>
-              <Field label="Facility name" id="facility-name">
-                <input
-                  id="facility-name"
-                  className="field"
-                  value={facilityName}
-                  required
-                  onChange={(event) => setFacilityName(event.target.value)}
-                />
-              </Field>
-              <Field label="Country" id="facility-iso">
-                <select id="facility-iso" className="field" value={iso3} onChange={(event) => setIso3(event.target.value)}>
-                  {countries.map((country) => (
-                    <option key={country.iso3} value={country.iso3}>
-                      {country.name}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-              <Field label="Bed count" id="facility-beds">
-                <input
-                  id="facility-beds"
-                  className="field"
-                  type="number"
-                  min={1}
-                  value={bedCount}
-                  onChange={(event) => setBedCount(Number(event.target.value))}
-                />
-              </Field>
-              <Field label="Role" id="facility-role">
-                <select
-                  id="facility-role"
-                  className="field"
-                  value={role}
-                  onChange={(event) => setRole(event.target.value as Role)}
-                >
-                  {(Object.keys(ROLE_LABELS) as Role[]).map((item) => (
-                    <option key={item} value={item}>
-                      {ROLE_LABELS[item]}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-              <p className="text-xs text-muted">Account is stored for {countryName}. Password needs 8 characters.</p>
-            </>
+          {selected ? (
+            <p className="text-xs text-muted">
+              {selected.hospitals_count.toLocaleString("en-GB")} hospitals in network · est.{" "}
+              {selected.bed_count.toLocaleString("en-GB")} beds ·{" "}
+              {Math.round(selected.population_thousands).toLocaleString("en-GB")}k population
+            </p>
           ) : null}
           {error ? (
             <div role="alert" className="rounded-lg border border-health-red bg-paper p-4">
               <p className="text-sm text-health-red">{error}</p>
             </div>
           ) : null}
-          <Button type="submit" size="landing" disabled={busy || demoBusy !== null}>
-            {busy ? (mode === "signup" ? "Creating account…" : "Signing in…") : mode === "signup" ? "Create account" : "Sign in"}
+          <Button type="submit" size="landing" disabled={busy || !systemCode}>
+            {busy ? "Opening dashboard…" : "Enter command center"}
           </Button>
         </form>
-        <p className="mt-6 text-sm text-muted">
-          {mode === "signin" ? (
-            <button type="button" className="font-semibold text-action" onClick={() => { setMode("signup"); setError(null); }}>
-              Create an account
-            </button>
-          ) : (
-            <button type="button" className="font-semibold text-action" onClick={() => { setMode("signin"); setError(null); }}>
-              Already have an account? Sign in
-            </button>
-          )}
-        </p>
 
-        <section className="mt-12 max-w-xl border-t border-hairline pt-8">
-          <h2 className="text-sm font-semibold text-ink">Judge sandbox</h2>
-          <p className="mt-2 text-sm text-muted">
-            One click signs in as a seeded demo lead. No password. The public landing stays open either way.
-          </p>
-          <ul className="mt-6 overflow-hidden rounded-lg border border-hairline bg-paper">
-            {SANDBOX.map((item) => (
-              <li key={item.role} className="border-b border-hairline last:border-b-0">
-                <button
-                  type="button"
-                  disabled={busy || demoBusy !== null}
-                  onClick={() => void onDemo(item.role)}
-                  className={cn(
-                    "flex w-full flex-col items-start px-4 py-4 text-left disabled:opacity-40",
-                  )}
-                >
-                  <span className="text-sm font-semibold text-ink">
-                    {demoBusy === item.role ? "Signing in…" : ROLE_LABELS[item.role]}
-                  </span>
-                  <span className="mt-2 text-sm text-muted">{item.blurb}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
+        <div className="mt-12 max-w-xl border-t border-hairline pt-8">
+          <button
+            type="button"
+            className="text-sm font-semibold text-action"
+            onClick={() => {
+              setEmailMode((value) => !value);
+              setError(null);
+            }}
+          >
+            {emailMode ? "Hide email sign-in" : "Have an email account? Sign in"}
+          </button>
+          {emailMode ? (
+            <form className="mt-6 space-y-6" onSubmit={(event) => void onEmailSignIn(event)}>
+              <Field label="Email" id="account-email">
+                <input
+                  id="account-email"
+                  className="field"
+                  type="email"
+                  value={email}
+                  required
+                  autoComplete="email"
+                  onChange={(event) => setEmail(event.target.value)}
+                />
+              </Field>
+              <Field label="Password" id="account-password">
+                <input
+                  id="account-password"
+                  className="field"
+                  type="password"
+                  value={password}
+                  required
+                  autoComplete="current-password"
+                  onChange={(event) => setPassword(event.target.value)}
+                />
+              </Field>
+              <Button type="submit" size="landing" disabled={busy}>
+                {busy ? "Signing in…" : "Sign in with email"}
+              </Button>
+            </form>
+          ) : null}
+        </div>
 
         <p className="mt-8 text-sm text-muted">
           <Link href="/" className="font-semibold text-action">

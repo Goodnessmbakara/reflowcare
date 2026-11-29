@@ -7,7 +7,6 @@ import { useState } from "react";
 import { Logo } from "@/components/brand/Logo";
 import { DataFooter } from "@/components/DataFooter";
 import { AssumptionsDrawer } from "@/components/AssumptionsDrawer";
-import { RoleDeniedModal } from "@/components/RoleDeniedModal";
 import { SessionMenu } from "@/components/SessionMenu";
 import { cn } from "@/lib/utils";
 
@@ -92,7 +91,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <main className="mx-auto w-full max-w-[1280px] flex-1 px-4 py-8 sm:px-6">{children}</main>
       <DataFooter />
       <AssumptionsDrawer />
-      <RoleDeniedModal />
     </div>
   );
 }

@@ -45,6 +45,7 @@ def sign_session(user: dict[str, Any]) -> str:
         "iso3": user["iso3"],
         "bed_count": int(user["bed_count"]),
         "demo": bool(user.get("demo")),
+        "system_code": (user.get("system_code") or None),
         "exp": int(time.time()) + SESSION_SECONDS,
     }
     body = _b64(json.dumps(payload, separators=(",", ":"), sort_keys=True).encode("utf-8"))
@@ -79,4 +80,5 @@ def read_session(token: str | None) -> dict[str, Any] | None:
         "iso3": payload["iso3"],
         "bed_count": int(payload["bed_count"]),
         "demo": bool(payload.get("demo")),
+        "system_code": payload.get("system_code") or None,
     }

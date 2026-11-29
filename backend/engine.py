@@ -26,6 +26,44 @@ def _corr(xs: list[float], ys: list[float]) -> float:
     return num / (denx * deny)
 
 
+def list_systems(iso3: str | None = None) -> list[dict[str, Any]]:
+    """Return Track-1 health systems (regional hospital networks) for sign-in pickers."""
+    b = load_bundle()
+    out: list[dict[str, Any]] = []
+    for system in b["systems"]:
+        country = b["country_by_id"].get(system["country_id"])
+        if not country:
+            continue
+        code = country.get("iso3", "")
+        if iso3 and code.upper() != iso3.upper():
+            continue
+        hospitals = int(float(system.get("hospitals_count") or 0))
+        population = float(system.get("population_thousands") or 0)
+        out.append(
+            {
+                "system_id": system["system_id"],
+                "system_code": system["system_code"],
+                "system_name": system["system_name"],
+                "area_type": system.get("area_type"),
+                "iso3": code,
+                "country_name": country.get("country_name") or country.get("name") or code,
+                "hospitals_count": hospitals,
+                "population_thousands": population,
+                "bed_count": max(50, hospitals * 40),
+            }
+        )
+    out.sort(key=lambda row: (row["iso3"], row["system_code"]))
+    return out
+
+
+def get_system(system_code: str) -> dict[str, Any] | None:
+    code = system_code.strip().upper()
+    for row in list_systems():
+        if row["system_code"].upper() == code:
+            return row
+    return None
+
+
 def country_year_metrics(
     iso3: str | None = None,
     year: int = 2024,

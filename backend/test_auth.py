@@ -30,6 +30,25 @@ class AuthTests(unittest.TestCase):
     def test_wrong_password(self) -> None:
         self.assertIsNone(self.store.authenticate("cfo@reflowcare.demo", "not-the-password"))
 
+    def test_session_keeps_system_code(self) -> None:
+        user = {
+            "id": "sys-1",
+            "email": "gbr.r02@reflowcare.demo",
+            "name": "United Kingdom Region 02 Operator",
+            "role": "ward_ops",
+            "facility_name": "United Kingdom Region 02",
+            "iso3": "GBR",
+            "bed_count": 4560,
+            "demo": True,
+            "system_code": "GBR-R02",
+        }
+        token = sessions.sign_session(user)
+        read = sessions.read_session(token)
+        self.assertIsNotNone(read)
+        assert read is not None
+        self.assertEqual(read["system_code"], "GBR-R02")
+        self.assertEqual(read["facility_name"], "United Kingdom Region 02")
+
     def test_signup_and_session_roundtrip(self) -> None:
         created = self.store.create_user(
             email="lead@hospital.test",

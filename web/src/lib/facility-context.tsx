@@ -11,13 +11,14 @@ import {
 } from "react";
 import type { Role } from "./types";
 
-const STORAGE_KEY = "reflowcare.facility.session.v1";
+const STORAGE_KEY = "reflowcare.facility.session.v2";
 
 export type FacilitySession = {
   facilityName: string;
   iso3: string;
   bedCount: number;
   role: Role;
+  systemCode: string | null;
   signedInAt: string;
 };
 
@@ -34,11 +35,20 @@ const FacilityContext = createContext<FacilityContextValue | null>(null);
 function readStored(): FacilitySession | null {
   if (typeof window === "undefined") return null;
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
+    const raw =
+      window.localStorage.getItem(STORAGE_KEY) ||
+      window.localStorage.getItem("reflowcare.facility.session.v1");
     if (!raw) return null;
-    const parsed = JSON.parse(raw) as FacilitySession;
+    const parsed = JSON.parse(raw) as FacilitySession & { systemCode?: string | null };
     if (!parsed?.facilityName || !parsed?.iso3 || !parsed?.role) return null;
-    return parsed;
+    return {
+      facilityName: parsed.facilityName,
+      iso3: parsed.iso3,
+      bedCount: parsed.bedCount,
+      role: parsed.role,
+      systemCode: parsed.systemCode ?? null,
+      signedInAt: parsed.signedInAt,
+    };
   } catch {
     return null;
   }
@@ -60,9 +70,11 @@ export function FacilityProvider({ children }: { children: ReactNode }) {
         iso3: session.iso3.trim().toUpperCase(),
         bedCount: Math.max(1, Number(session.bedCount) || 1),
         role: session.role,
+        systemCode: session.systemCode ? session.systemCode.trim().toUpperCase() : null,
         signedInAt: session.signedInAt || new Date().toISOString(),
       };
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      window.localStorage.removeItem("reflowcare.facility.session.v1");
       setFacility(next);
     },
     [],
@@ -70,6 +82,7 @@ export function FacilityProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(() => {
     window.localStorage.removeItem(STORAGE_KEY);
+    window.localStorage.removeItem("reflowcare.facility.session.v1");
     setFacility(null);
   }, []);
 

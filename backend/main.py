@@ -294,10 +294,11 @@ class SignupBody(AuthBody):
 
 
 class DemoBody(BaseModel):
-    role: Role
+    role: Role = "ward_ops"
     facility_name: str | None = None
     iso3: str | None = None
     bed_count: int | None = Field(default=None, ge=1, le=100_000)
+    system_code: str | None = None
 
 
 class RoleBody(BaseModel):
@@ -401,22 +402,42 @@ def auth_login(body: AuthBody, request: Request) -> JSONResponse:
 def auth_demo(body: DemoBody, request: Request) -> JSONResponse:
     if not auth_store.demo_login_enabled():
         raise HTTPException(403, "Demo sign-in is turned off.")
-    user = accounts.demo_account(body.role)
+    system = None
+    if body.system_code:
+        system = engine.get_system(body.system_code)
+        if system is None:
+            raise HTTPException(404, f"Unknown hospital network {body.system_code}")
+    # Hospital entry is ungated: seed any demo lead and overlay the chosen system.
+    user = accounts.demo_account(body.role) or accounts.demo_account("ward_ops")
     if user is None:
         raise HTTPException(503, "Demo accounts are not ready.")
-    if body.facility_name:
-        facility = body.facility_name.strip()
-        if not facility or len(facility) > 120:
-            raise HTTPException(400, "Enter a facility name.")
-        user["facility_name"] = facility
-    if body.iso3:
-        iso3 = body.iso3.strip().upper()
-        _ensure_country(iso3)
-        user["iso3"] = iso3
-    if body.bed_count is not None:
-        user["bed_count"] = body.bed_count
+    if system:
+        user["facility_name"] = system["system_name"]
+        user["iso3"] = system["iso3"]
+        user["bed_count"] = int(system["bed_count"])
+        user["system_code"] = system["system_code"]
+        user["name"] = f"{system['system_name']} Operator"
+        user["email"] = f"{system['system_code'].lower().replace('-', '.')}@reflowcare.demo"
+    else:
+        if body.facility_name:
+            facility = body.facility_name.strip()
+            if not facility or len(facility) > 120:
+                raise HTTPException(400, "Enter a facility name.")
+            user["facility_name"] = facility
+        if body.iso3:
+            iso3 = body.iso3.strip().upper()
+            _ensure_country(iso3)
+            user["iso3"] = iso3
+        if body.bed_count is not None:
+            user["bed_count"] = body.bed_count
+        user["system_code"] = None
     user["demo"] = True
-    _audit("auth.demo", body.role, {"email": user["email"]}, allowed=True)
+    _audit(
+        "auth.demo",
+        user["role"],
+        {"email": user["email"], "system_code": user.get("system_code")},
+        allowed=True,
+    )
     return _session_response(user, request)
 
 
@@ -463,6 +484,13 @@ def health() -> dict[str, Any]:
 @app.get("/api/countries")
 def countries() -> list[dict[str, Any]]:
     return engine.country_year_metrics(year=2024)
+
+
+@app.get("/api/systems")
+def systems(iso3: str | None = None) -> list[dict[str, Any]]:
+    if iso3:
+        _ensure_country(iso3)
+    return engine.list_systems(iso3)
 
 
 @app.post("/api/rescue")
@@ -1086,9 +1114,13 @@ def _apply_ticket_decision(
     channel: str,
     signature_verified: bool,
     required_role: Role | None = None,
+    ungated: bool = False,
 ) -> dict[str, Any]:
     ticket = ledger.get_ticket(ticket_id)
     expected_role = (ticket or {}).get("required_role") or required_role
+    # Hospital-network sessions are not role-gated; act as the ticket's required role.
+    if ungated and expected_role:
+        role = expected_role
     if expected_role and role != expected_role:
         if ticket is not None:
             ticket["rbac_refused"] = True
@@ -1174,6 +1206,8 @@ async def n8n_webhook(body: WebhookBody, request: Request) -> dict[str, Any]:
         )
         raise HTTPException(401, "Missing X-ReflowCare-Signature header")
 
+    session_user = sessions.read_session(request.cookies.get(sessions.COOKIE_NAME))
+    hospital_session = bool(session_user and (session_user.get("system_code") or session_user.get("demo")))
     return _apply_ticket_decision(
         ticket_id=body.ticket_id,
         approved=body.approved,
@@ -1182,6 +1216,7 @@ async def n8n_webhook(body: WebhookBody, request: Request) -> dict[str, Any]:
         channel=body.channel,
         signature_verified=sig_ok,
         required_role=body.required_role,
+        ungated=hospital_session and body.channel == "ui",
     )
 
 

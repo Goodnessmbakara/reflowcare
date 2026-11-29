@@ -33,7 +33,7 @@ type Board = {
 export default function RescuePage() {
   const { site } = useSite();
   const { assumptions } = useAssumptions();
-  const { role, requireRole } = useRole();
+  const { requireRole } = useRole();
   const [board, setBoard] = useState<Board | null>(null);
   const [tickets, setTickets] = useState<FacilityTicket[]>([]);
   const [loading, setLoading] = useState(true);
@@ -75,20 +75,7 @@ export default function RescuePage() {
 
   async function approveRescue() {
     if (!board) return;
-    if (!requireRole("pharmacist", "Approve rescue")) {
-      try {
-        await api.approveSwap({
-          iso3: site.iso3,
-          donor: board.match.donor,
-          receiver: board.match.receiver,
-          qty: 120,
-          role,
-        });
-      } catch {
-        /* audited refusal */
-      }
-      return;
-    }
+    if (!requireRole("pharmacist", "Approve rescue")) return;
     setBusy("rescue");
     try {
       const result = (await api.approveSwap({
@@ -97,7 +84,7 @@ export default function RescuePage() {
         receiver: board.match.receiver,
         sku: "surgical_kit",
         qty: 120,
-        role,
+        role: "pharmacist",
       })) as { ticket_id?: string; fhir_preview?: unknown };
       if (result.fhir_preview) setFhir(JSON.stringify(result.fhir_preview, null, 2));
       setHidden((current) => [...current, "rescue"]);
@@ -115,21 +102,14 @@ export default function RescuePage() {
   async function approvePo() {
     if (!board?.match.donor) return;
     const region = board.match.receiver || board.match.donor;
-    if (!requireRole("pharmacist", "Approve PO block")) {
-      try {
-        await api.poTest({ region, sku: "surgical_kit", qty: 500, role, iso3: site.iso3, assumptions });
-      } catch {
-        /* audited refusal */
-      }
-      return;
-    }
+    if (!requireRole("pharmacist", "Approve PO block")) return;
     setBusy("po");
     try {
       const decision = (await api.poTest({
         region,
         sku: "surgical_kit",
         qty: 500,
-        role,
+        role: "pharmacist",
         iso3: site.iso3,
         assumptions,
         dispatch_n8n: true,
@@ -138,7 +118,7 @@ export default function RescuePage() {
         await api.webhook({
           ticket_id: decision.ticket_id,
           approved: true,
-          role,
+          role: "pharmacist",
           actor: "command-center",
           channel: "ui",
           required_role: "pharmacist",
@@ -159,16 +139,17 @@ export default function RescuePage() {
   }
 
   async function approveTicket(ticket: FacilityTicket) {
-    if (!requireRole(ticket.required_role, "Approve rescue")) return;
+    const needed = ticket.required_role || "pharmacist";
+    if (!requireRole(needed, "Approve rescue")) return;
     setBusy(ticket.ticket_id);
     try {
       await api.webhook({
         ticket_id: ticket.ticket_id,
         approved: true,
-        role,
+        role: needed,
         actor: "command-center",
         channel: "ui",
-        required_role: ticket.required_role,
+        required_role: needed,
       });
       toast("Approved", { description: ticket.summary });
       await load();

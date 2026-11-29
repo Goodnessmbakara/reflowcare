@@ -13,7 +13,7 @@ import { useSite } from "@/lib/site-context";
 import type { FacilityTicket } from "@/lib/types";
 
 export default function TodayPage() {
-  const { role, requireRole } = useRole();
+  const { requireRole } = useRole();
   const { site } = useSite();
   const reduce = useReducedMotion();
   const [tickets, setTickets] = useState<FacilityTicket[]>([]);
@@ -66,28 +66,13 @@ export default function TodayPage() {
   async function decide(ticket: FacilityTicket, approved: boolean) {
     const needed = ticket.required_role || ticketRole(ticket.workflow_id);
     const label = `${approved ? "Approve" : "Decline"} ${ticket.kind || "decision"}`;
-    if (!requireRole(needed, label)) {
-      try {
-        await api.webhook({
-          ticket_id: ticket.ticket_id,
-          approved: false,
-          role,
-          actor: "command-center",
-          channel: "ui",
-          required_role: needed,
-        });
-      } catch {
-        /* 403 is written to the audit ledger */
-      }
-      void refresh();
-      return;
-    }
+    if (!requireRole(needed, label)) return;
     setBusyId(ticket.ticket_id);
     try {
       await api.webhook({
         ticket_id: ticket.ticket_id,
         approved,
-        role,
+        role: needed,
         actor: "command-center",
         channel: "ui",
         required_role: needed,

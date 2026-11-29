@@ -8,21 +8,21 @@ export function PilotCTA() {
           Ready to test a hospital network live?
         </h3>
         <p className="text-xs text-slate-600 md:text-sm">
-          Explore all 32 countries with zero login, or step inside a role-locked workspace as a Ward
-          Lead, Chief Pharmacist, or Hospital CFO.
+          Explore all 32 countries with zero login, or open any regional hospital network from the
+          dataset and see its command center — no role gate.
         </p>
         <div className="flex flex-col items-center justify-center gap-3 pt-4 sm:flex-row">
           <Link
-            href="/app"
+            href="/login"
             className="w-full rounded-full bg-[#0F8A7A] px-6 py-3 text-xs font-semibold text-white shadow-md transition-all hover:bg-[#0a6e62] sm:w-auto"
           >
-            Open Live Command Center
+            Choose a hospital network
           </Link>
           <Link
-            href="/login"
+            href="/app"
             className="w-full rounded-full border border-slate-200 bg-slate-100 px-6 py-3 text-xs font-semibold text-slate-800 transition-all hover:bg-slate-200 sm:w-auto"
           >
-            Sign In by Hospital Role
+            Open Live Command Center
           </Link>
         </div>
       </div>
