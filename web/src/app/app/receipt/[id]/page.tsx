@@ -3,130 +3,61 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import { ReceiptDocument, type ReceiptModel } from "@/components/brand/ReceiptDocument";
+import { ErrorBlock, LoadingBlock, PageHeader } from "@/components/brand/PageStates";
+import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
-import { useRole } from "@/lib/role-context";
-import { ROLE_LABELS } from "@/lib/types";
-import { DataLegend, GhostButton, Metric, PageHero, PrimaryButton } from "@/components/ui";
+import { ROLE_LABELS, type Role } from "@/lib/types";
 
-export default function ReceiptPage() {
-  const { id } = useParams<{ id: string }>();
-  const { role, requireRole } = useRole();
-  const [data, setData] = useState<Record<string, unknown> | null>(null);
+export default function ReceiptDetailPage() {
+  const params = useParams<{ id: string }>();
+  const [receipt, setReceipt] = useState<ReceiptModel | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!id) return;
+    if (!params.id) return;
     api
-      .receipt(id)
-      .then(setData)
-      .catch((e) => setError(e instanceof Error ? e.message : "Failed"));
-  }, [id]);
-
-  function downloadJson() {
-    if (!data) return;
-    if (!requireRole("cfo", "Export CFO & SDG 12 certificate (JSON)")) return;
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `reflowcare-receipt-${id}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-  }
-
-  function downloadMd() {
-    if (!data) return;
-    if (!requireRole("cfo", "Export CFO & SDG 12 certificate (Markdown)")) return;
-    const md = `# ReflowCare CFO & SDG 12 Receipt\n\n**ID:** ${id}\n**Country:** ${data.country_name} (${data.iso3})\n\n- Weeks cut: ${data.weeks_cut}\n- Beds unlocked: ${data.beds_unlocked}\n- £ rescued: ${data.gbp_rescued}\n- kWh: ${data.kwh}\n- Liters: ${data.liters}\n- Waste kg: ${data.waste_kg}\n- CO₂e t: ${data.co2e_tonnes}\n\nL1 synthetic · L2 cited assumptions\n`;
-    const blob = new Blob([md], { type: "text/markdown" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `reflowcare-receipt-${id}.md`;
-    a.click();
-    URL.revokeObjectURL(url);
-  }
-
-  function printCert() {
-    if (!requireRole("cfo", "Print CFO & SDG 12 certificate")) return;
-    window.print();
-  }
-
-  if (error) return <p className="text-sm text-health-red">{error}</p>;
-  if (!data) return <p className="text-sm text-slate-500">Loading receipt…</p>;
+      .receipt(params.id)
+      .then((data) => {
+        const row = data as Record<string, unknown>;
+        const role = row.issued_by_role as Role | undefined;
+        setReceipt({
+          institution: `${String(row.country_name || row.iso3 || "Hospital")}`,
+          documentId: `RC-${String(row.id || params.id)}`,
+          issuedAt: String(row.created_at || ""),
+          approver: role ? ROLE_LABELS[role] : undefined,
+          alertRef: row.mode ? `n8n ${String(row.mode)}` : undefined,
+          money: Number(row.gbp_rescued ?? 0),
+          kwh: Number(row.kwh ?? 0),
+          liters: Number(row.liters ?? 0),
+          co2: Number(row.co2e_tonnes ?? 0),
+          stamp: row.mode === "synthetic" ? "Estimate" : "Issued",
+          method: "Savings certificate for the recorded decision.",
+          layerNote:
+            "L1: synthetic Track 1 performance, 2018–2024. L2: cited unit costs and eco factors.",
+        });
+        setError(null);
+      })
+      .catch(() => setError("This receipt did not load."))
+      .finally(() => setLoading(false));
+  }, [params.id]);
 
   return (
-    <div className="mx-auto max-w-3xl space-y-14">
-      <PageHero
-        label="CFO and SDG 12 certificate"
-        title={String(data.country_name)}
-        description={`Receipt ${id}`}
-        actions={
-          <>
-            <GhostButton type="button" onClick={downloadMd}>
-              Markdown
-            </GhostButton>
-            <GhostButton type="button" onClick={downloadJson}>
-              JSON
-            </GhostButton>
-            <PrimaryButton type="button" onClick={printCert}>
-              Print (CFO)
-            </PrimaryButton>
-          </>
-        }
-      />
-
-      {role !== "cfo" && (
-        <p className="text-[17px] leading-relaxed text-slate-500">
-          Viewing in <span className="font-medium text-reflow-teal-deep">{ROLE_LABELS[role]}</span>{" "}
-          mode. Switch to CFO in the top bar to export or print this certificate.
-        </p>
-      )}
-
-      <div className="grid gap-10 sm:grid-cols-2">
-        <Metric label="Weeks cut" value={String(data.weeks_cut)} size="sm" />
-        <Metric label="Beds unlocked" value={String(data.beds_unlocked)} size="sm" />
-        <Metric
-          label="£ rescued"
-          value={`£${Number(data.gbp_rescued).toLocaleString()}`}
-          size="sm"
-        />
-        <Metric label="Kits rescued" value={String(data.kits_rescued)} size="sm" />
-        <Metric label="Electricity" value={Number(data.kwh).toLocaleString()} tone="eco" size="sm" />
-        <Metric label="Water" value={Number(data.liters).toLocaleString()} tone="eco" size="sm" />
-        <Metric label="Waste diverted" value={`${data.waste_kg} kg`} tone="eco" size="sm" />
-        <Metric label="Carbon" value={`${data.co2e_tonnes} t CO₂e`} tone="eco" size="sm" />
+    <div className="mx-auto max-w-[720px]">
+      <PageHeader title="Receipt" lede="One document for the money, electricity, water, and smoke." />
+      {loading ? <LoadingBlock label="Loading the receipt…" /> : null}
+      {error ? <ErrorBlock message={error} onRetry={() => window.location.reload()} /> : null}
+      {receipt ? <ReceiptDocument receipt={receipt} /> : null}
+      <div className="no-print mt-6 flex flex-wrap items-center gap-4">
+        <Button onClick={() => window.print()}>Print receipt</Button>
+        <a className="text-sm font-semibold text-action" href={`/api/receipt/${params.id}/markdown`}>
+          Export markdown
+        </a>
+        <Link href="/app/receipts" className="text-sm text-muted">
+          All receipts
+        </Link>
       </div>
-
-      <section className="border-t border-[var(--hairline)] pt-10">
-        <p className="section-label">Certificate provenance</p>
-        <dl className="mt-6 space-y-4 text-[17px]">
-          <div className="flex justify-between gap-4 border-b border-[var(--hairline)] pb-3">
-            <dt className="text-slate-500">Issued at</dt>
-            <dd className="font-medium text-reflow-teal-deep">{String(data.created_at || "—")}</dd>
-          </div>
-          <div className="flex justify-between gap-4 border-b border-[var(--hairline)] pb-3">
-            <dt className="text-slate-500">Delivery mode</dt>
-            <dd className="font-medium text-reflow-teal-deep">{String(data.mode || "local_fallback")}</dd>
-          </div>
-          <div className="flex justify-between gap-4 border-b border-[var(--hairline)] pb-3">
-            <dt className="text-slate-500">Issued by role</dt>
-            <dd className="font-medium text-reflow-teal-deep">{String(data.issued_by_role || "cfo")}</dd>
-          </div>
-          <div className="flex justify-between gap-4 border-b border-[var(--hairline)] pb-3">
-            <dt className="text-slate-500">Audit hash</dt>
-            <dd className="truncate font-mono text-sm text-reflow-teal-deep">
-              {data.audit_hash ? String(data.audit_hash).slice(0, 18) + "…" : "pending"}
-            </dd>
-          </div>
-        </dl>
-      </section>
-
-      <DataLegend />
-
-      <Link href="/app/autopilot" className="text-[15px] font-semibold text-reflow-teal hover:opacity-80">
-        ← Back to autopilot
-      </Link>
     </div>
   );
 }

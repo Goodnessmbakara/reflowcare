@@ -26,10 +26,10 @@ export const api = {
         wait_max?: number;
       }[]
     >("/api/countries"),
-  rescue: (iso3: string) =>
+  rescue: (iso3: string, assumptions?: Assumptions) =>
     req<RescueResult>("/api/rescue", {
       method: "POST",
-      body: JSON.stringify({ iso3 }),
+      body: JSON.stringify({ iso3, assumptions }),
     }),
   getRescue: (runId: string) => req<RescueResult>(`/api/rescue/${runId}`),
   overview: (params?: {

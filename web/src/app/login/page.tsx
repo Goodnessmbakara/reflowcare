@@ -1,39 +1,31 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
+import { Logo } from "@/components/brand/Logo";
+import { DataFooter } from "@/components/DataFooter";
+import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
 import { useFacility } from "@/lib/facility-context";
 import { useRole } from "@/lib/role-context";
 import { ROLE_LABELS, type Role } from "@/lib/types";
-import { LandingFooter } from "@/components/landing/LandingFooter";
-import { ListRow, PrimaryButton, SegmentedControl } from "@/components/ui";
+import { cn } from "@/lib/utils";
 
-const SANDBOX_ROLES: { role: Role; blurb: string }[] = [
-  {
-    role: "ward_ops",
-    blurb: "Rebalance elective load and acknowledge burnout / ED crash alerts.",
-  },
-  {
-    role: "pharmacist",
-    blurb: "Approve inter-hospital supply swaps and intercept duplicate POs.",
-  },
-  {
-    role: "cfo",
-    blurb: "Issue CFO & SDG 12 receipts and inspect the audit ledger.",
-  },
+const SANDBOX: { role: Role; blurb: string }[] = [
+  { role: "ward_ops", blurb: "Approve patient moves and burnout alerts." },
+  { role: "pharmacist", blurb: "Approve medicine rescues and block purchase orders." },
+  { role: "cfo", blurb: "Issue the savings receipt and read the ledger." },
 ];
 
-type CountryOpt = { iso3: string; name: string };
-
-export default function FacilityLoginPage() {
+export default function LoginPage() {
   const router = useRouter();
   const { signIn, facility } = useFacility();
   const { setRole } = useRole();
   const [tab, setTab] = useState<"sandbox" | "register">("sandbox");
-  const [countries, setCountries] = useState<CountryOpt[]>([]);
+  const [countries, setCountries] = useState<{ iso3: string; name: string }[]>([
+    { iso3: "GBR", name: "United Kingdom" },
+  ]);
   const [facilityName, setFacilityName] = useState("Demo University Hospital Trust");
   const [iso3, setIso3] = useState("GBR");
   const [bedCount, setBedCount] = useState(850);
@@ -45,185 +37,138 @@ export default function FacilityLoginPage() {
       .then((rows) =>
         setCountries(
           rows
-            .map((r) => ({ iso3: r.iso3, name: r.name }))
+            .map((row) => ({ iso3: row.iso3, name: row.name }))
             .sort((a, b) => a.name.localeCompare(b.name)),
         ),
       )
-      .catch(() =>
-        setCountries([
-          { iso3: "GBR", name: "United Kingdom" },
-          { iso3: "CAN", name: "Canada" },
-          { iso3: "NZL", name: "New Zealand" },
-          { iso3: "USA", name: "United States" },
-          { iso3: "IND", name: "India" },
-          { iso3: "FIN", name: "Finland" },
-        ]),
-      );
+      .catch(() => undefined);
   }, []);
 
   const countryName = useMemo(
-    () => countries.find((c) => c.iso3 === iso3)?.name || iso3,
+    () => countries.find((country) => country.iso3 === iso3)?.name || iso3,
     [countries, iso3],
   );
 
-  function enterWorkspace(next: {
-    facilityName: string;
-    iso3: string;
-    bedCount: number;
-    role: Role;
-  }) {
+  function enter(next: { facilityName: string; iso3: string; bedCount: number; role: Role }) {
     signIn(next);
     setRole(next.role);
-    router.push("/app/tracker");
-  }
-
-  function oneClick(roleId: Role) {
-    enterWorkspace({
-      facilityName: facility?.facilityName || "ReflowCare Demo Trust",
-      iso3: facility?.iso3 || "GBR",
-      bedCount: facility?.bedCount || 850,
-      role: roleId,
-    });
+    router.push("/app");
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-white">
-      <header className="border-b border-[var(--hairline)] bg-white/80 backdrop-blur-xl">
-        <div className="mx-auto flex h-12 max-w-3xl items-center justify-between px-4 sm:h-14 sm:px-6">
-          <Link href="/">
-            <Image
-              src="/brand/reflowcare-logo-full.svg"
-              alt="ReflowCare"
-              width={150}
-              height={38}
-              unoptimized
-              priority
-              className="h-7 w-auto"
-            />
+    <div className="flex min-h-screen flex-col bg-canvas text-ink">
+      <header className="border-b border-hairline bg-paper">
+        <div className="mx-auto flex h-16 max-w-[1120px] items-center justify-between px-6">
+          <Link href="/" aria-label="ReflowCare home">
+            <Logo priority />
           </Link>
-          <p className="text-[13px] text-slate-500">Facility Sandbox · Demo</p>
+          <p className="text-xs text-muted">Facility sandbox · no password</p>
         </div>
       </header>
-
-      <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-14 sm:px-6 sm:py-20">
-        <p className="section-label">No passwords · Local demo session</p>
-        <h1 className="mt-2 font-display text-4xl font-semibold tracking-[-0.03em] text-reflow-teal-deep sm:text-5xl">
-          Facility Sign-In
+      <main className="mx-auto w-full max-w-[720px] flex-1 px-6 py-16">
+        <h1 className="text-2xl font-semibold tracking-[-0.015em] text-ink sm:text-[32px] sm:leading-[1.15]">
+          Sign in to the command center
         </h1>
-        <p className="mt-4 max-w-xl text-[17px] leading-relaxed text-slate-500">
-          Enter as any judge persona in one click, or register a temporary hospital trust stored
-          only in this browser. The public rescue stays login-free.
+        <p className="mt-4 max-w-xl text-base text-muted">
+          One click enters as a hospital lead. The public savings estimate stays open without an account.
         </p>
-
-        <div className="mt-8">
-          <SegmentedControl
-            ariaLabel="Sign-in mode"
-            value={tab}
-            onChange={setTab}
-            options={[
-              { value: "sandbox", label: "Role sandbox" },
-              { value: "register", label: "Register facility" },
-            ]}
-          />
+        <div className="mt-8 flex gap-2" role="tablist" aria-label="Sign-in mode">
+          {(
+            [
+              ["sandbox", "Role sandbox"],
+              ["register", "Register facility"],
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setTab(id)}
+              className={cn(
+                "h-10 rounded-lg px-4 text-sm",
+                tab === id ? "bg-teal-wash font-semibold text-reflow-teal" : "border border-hairline bg-paper text-ink",
+              )}
+            >
+              {label}
+            </button>
+          ))}
         </div>
 
         {tab === "sandbox" ? (
-          <div className="mt-8 divide-y divide-[var(--hairline)] border-y border-[var(--hairline)]">
-            {SANDBOX_ROLES.map((item) => (
-              <ListRow
-                key={item.role}
-                title={ROLE_LABELS[item.role]}
-                description={item.blurb}
-                onClick={() => oneClick(item.role)}
-              />
+          <ul className="mt-8 overflow-hidden rounded-lg border border-hairline bg-paper">
+            {SANDBOX.map((item) => (
+              <li key={item.role} className="border-b border-hairline last:border-b-0">
+                <button
+                  type="button"
+                  onClick={() =>
+                    enter({
+                      facilityName: facility?.facilityName || "ReflowCare Demo Trust",
+                      iso3: facility?.iso3 || "GBR",
+                      bedCount: facility?.bedCount || 850,
+                      role: item.role,
+                    })
+                  }
+                  className="flex w-full flex-col items-start px-4 py-4 text-left"
+                >
+                  <span className="text-sm font-semibold text-ink">{ROLE_LABELS[item.role]}</span>
+                  <span className="mt-2 text-sm text-muted">{item.blurb}</span>
+                </button>
+              </li>
             ))}
-          </div>
+          </ul>
         ) : (
           <form
-            className="mt-8 max-w-xl space-y-5"
-            onSubmit={(e) => {
-              e.preventDefault();
-              enterWorkspace({ facilityName, iso3, bedCount, role });
+            className="mt-8 max-w-xl space-y-6"
+            onSubmit={(event) => {
+              event.preventDefault();
+              enter({ facilityName, iso3, bedCount, role });
             }}
           >
-            <div>
-              <label htmlFor="facility-name" className="section-label">
-                Facility name
-              </label>
-              <input
-                id="facility-name"
-                value={facilityName}
-                onChange={(e) => setFacilityName(e.target.value)}
-                required
-                className="mt-2 w-full rounded-xl border border-[var(--hairline)] bg-white px-4 py-3 text-[15px] font-medium text-reflow-teal-deep focus:outline-none focus:ring-2 focus:ring-reflow-teal/20"
-              />
-            </div>
-            <div className="grid gap-5 sm:grid-cols-2">
-              <div>
-                <label htmlFor="facility-iso3" className="section-label">
-                  Country
-                </label>
-                <select
-                  id="facility-iso3"
-                  value={iso3}
-                  onChange={(e) => setIso3(e.target.value)}
-                  className="mt-2 w-full rounded-xl border border-[var(--hairline)] bg-white px-4 py-3 text-[15px] font-medium text-reflow-teal-deep focus:outline-none focus:ring-2 focus:ring-reflow-teal/20"
-                >
-                  {countries.map((c) => (
-                    <option key={c.iso3} value={c.iso3}>
-                      {c.name} ({c.iso3})
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label htmlFor="facility-beds" className="section-label">
-                  Bed count
-                </label>
-                <input
-                  id="facility-beds"
-                  type="number"
-                  min={1}
-                  value={bedCount}
-                  onChange={(e) => setBedCount(Number(e.target.value))}
-                  className="mt-2 w-full rounded-xl border border-[var(--hairline)] bg-white px-4 py-3 text-[15px] font-medium text-reflow-teal-deep focus:outline-none focus:ring-2 focus:ring-reflow-teal/20"
-                />
-              </div>
-            </div>
-            <div>
-              <label htmlFor="facility-role" className="section-label">
-                Starting role
-              </label>
-              <select
-                id="facility-role"
-                value={role}
-                onChange={(e) => setFormRole(e.target.value as Role)}
-                className="mt-2 w-full rounded-xl border border-[var(--hairline)] bg-white px-4 py-3 text-[15px] font-medium text-reflow-teal-deep focus:outline-none focus:ring-2 focus:ring-reflow-teal/20"
-              >
-                {(Object.keys(ROLE_LABELS) as Role[]).map((r) => (
-                  <option key={r} value={r}>
-                    {ROLE_LABELS[r]}
+            <Field label="Facility name">
+              <input id="facility-name" className="field" value={facilityName} required onChange={(event) => setFacilityName(event.target.value)} />
+            </Field>
+            <Field label="Country">
+              <select id="facility-iso" className="field" value={iso3} onChange={(event) => setIso3(event.target.value)}>
+                {countries.map((country) => (
+                  <option key={country.iso3} value={country.iso3}>
+                    {country.name}
                   </option>
                 ))}
               </select>
-            </div>
-            <p className="text-[13px] text-slate-500">
-              Session for {countryName} is stored in localStorage only.
-            </p>
-            <PrimaryButton type="submit">Enter My Facility Tracker</PrimaryButton>
+            </Field>
+            <Field label="Bed count">
+              <input id="facility-beds" className="field" type="number" min={1} value={bedCount} onChange={(event) => setBedCount(Number(event.target.value))} />
+            </Field>
+            <Field label="Starting role">
+              <select id="facility-role" className="field" value={role} onChange={(event) => setFormRole(event.target.value as Role)}>
+                {(Object.keys(ROLE_LABELS) as Role[]).map((item) => (
+                  <option key={item} value={item}>
+                    {ROLE_LABELS[item]}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <p className="text-xs text-muted">Stored in this browser only, for {countryName}.</p>
+            <Button type="submit" size="landing">
+              Enter command center
+            </Button>
           </form>
         )}
-
-        <p className="mt-10 text-[15px] text-slate-500">
-          Prefer the public demo?{" "}
-          <Link href="/" className="font-semibold text-reflow-teal hover:opacity-80">
-            Stay on the rescue
+        <p className="mt-8 text-sm text-muted">
+          <Link href="/" className="font-semibold text-action">
+            Back to the public estimate
           </Link>
-          .
         </p>
       </main>
-
-      <LandingFooter />
+      <DataFooter />
     </div>
+  );
+}
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <label className="block">
+      <span className="text-xs font-semibold text-muted">{label}</span>
+      <div className="mt-2">{children}</div>
+    </label>
   );
 }

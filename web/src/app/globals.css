@@ -1,132 +1,147 @@
 @import "tailwindcss";
 
-/* Brand tokens — locked from assets/brand/tokens.css */
+/* Follow DESIGN.md. Inter, two weights, teal anchor, no gradients. */
 :root {
   --reflow-teal: #004058;
-  --reflow-teal-deep: #063242;
-  --health-red: #9e2f36;
-  --eco-teal: #0f8a7a;
-  --mist: #f3f7f8;
-  --signal-amber: #d97706;
-  --ok-green: #15803d;
-  --slate-700: #334155;
-  --slate-500: #64748b;
-  --slate-200: #e2e8f0;
-  --slate-100: #f1f5f9;
-  --background: #ffffff;
-  --foreground: var(--reflow-teal-deep);
-  --hairline: rgb(0 64 88 / 0.12);
+  --health-red: #d02125;
+  --ink: #12262e;
+  --muted: #5c6c73;
+  --hairline: #d9e2e5;
+  --canvas: #f4f6f7;
+  --paper: #ffffff;
+  --action: #0c6b80;
+  --watch: #b45309;
+  --clear: #157a4b;
+  --saved: #0c7a6e;
+  --red-wash: #fdecec;
+  --amber-wash: #fdf3e3;
+  --green-wash: #e8f5ee;
+  --teal-wash: #e6f2f3;
+  --saved-wash: #e7f4f2;
+  --background: var(--canvas);
+  --foreground: var(--ink);
+  --shadow-lift: 0 1px 2px rgba(18, 38, 46, 0.06), 0 8px 24px rgba(18, 38, 46, 0.06);
 }
 
 @theme inline {
   --color-reflow-teal: #004058;
-  --color-reflow-teal-deep: #063242;
-  --color-health-red: #9e2f36;
-  --color-eco-teal: #0f8a7a;
-  --color-mist: #f3f7f8;
-  --color-signal-amber: #d97706;
-  --color-ok-green: #15803d;
+  --color-health-red: #d02125;
+  --color-ink: #12262e;
+  --color-muted: #5c6c73;
+  --color-hairline: #d9e2e5;
+  --color-canvas: #f4f6f7;
+  --color-paper: #ffffff;
+  --color-action: #0c6b80;
+  --color-watch: #b45309;
+  --color-clear: #157a4b;
+  --color-saved: #0c7a6e;
+  --color-red-wash: #fdecec;
+  --color-amber-wash: #fdf3e3;
+  --color-green-wash: #e8f5ee;
+  --color-teal-wash: #e6f2f3;
+  --color-saved-wash: #e7f4f2;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-display: var(--font-plus-jakarta), "Plus Jakarta Sans", sans-serif;
-  --font-sans: var(--font-dm-sans), "DM Sans", sans-serif;
-  --font-mono: var(--font-jetbrains), "JetBrains Mono", monospace;
+  --font-sans: var(--font-inter), Inter, sans-serif;
+  --radius-lg: 8px;
+  --radius-2xl: 16px;
 }
 
 @layer base {
   html {
-    scroll-behavior: smooth;
     overflow-x: clip;
+    background: var(--canvas);
     font-family: var(--font-sans);
   }
 
   body {
     overflow-x: clip;
-    background: #ffffff;
-    color: var(--reflow-teal-deep);
+    background: var(--canvas);
+    color: var(--ink);
     font-family: var(--font-sans);
-    font-size: 17px;
-    line-height: 1.47;
+    font-size: 16px;
+    font-weight: 400;
+    line-height: 1.5;
     -webkit-font-smoothing: antialiased;
     -webkit-tap-highlight-color: transparent;
-  }
-
-  h1,
-  h2,
-  h3 {
-    font-family: var(--font-display);
-    letter-spacing: -0.025em;
-    line-height: 1.05;
-    font-weight: 600;
   }
 
   button,
   input,
   select,
-  textarea,
-  svg text,
-  svg tspan {
+  textarea {
     font-family: inherit;
   }
 
-  code,
-  kbd,
-  pre,
-  samp {
-    font-family: var(--font-mono);
-    font-variant-numeric: tabular-nums;
-  }
-
   ::selection {
-    background: rgb(0 64 88 / 0.14);
+    background: var(--teal-wash);
+    color: var(--ink);
   }
 }
 
-.no-scrollbar {
-  scrollbar-width: none;
-  -ms-overflow-style: none;
+.num {
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
-.no-scrollbar::-webkit-scrollbar {
-  display: none;
+.field {
+  height: 40px;
+  width: 100%;
+  border-radius: 8px;
+  border: 1px solid var(--hairline);
+  background: var(--paper);
+  padding: 0 16px;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--ink);
 }
 
-.metric-num {
-  font-family: var(--font-sans);
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
-  letter-spacing: -0.03em;
+.field:focus {
+  outline: none;
+  border-color: var(--action);
+  box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--action);
 }
 
-/* Quiet section label — sentence case, not uppercase mono */
-.section-label {
-  font-size: 0.8125rem;
-  font-weight: 500;
-  letter-spacing: -0.01em;
-  color: var(--slate-500);
+.field-error {
+  border-color: var(--health-red);
 }
 
-.hairline {
-  border-color: var(--hairline);
+.lift {
+  box-shadow: var(--shadow-lift);
 }
 
-.reveal {
-  opacity: 0;
-  transform: translateY(12px);
-  transition:
-    opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+#how,
+#simulator {
+  scroll-margin-top: 80px;
 }
 
-.reveal.is-visible {
-  opacity: 1;
-  transform: translateY(0);
+@media print {
+  header,
+  footer,
+  .no-print {
+    display: none !important;
+  }
+
+  body {
+    background: white;
+  }
+
+  .print-sheet {
+    border: none !important;
+    box-shadow: none !important;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .reveal {
-    opacity: 1;
-    transform: none;
-    transition: none;
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
