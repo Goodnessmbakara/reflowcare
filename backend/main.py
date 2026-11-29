@@ -14,16 +14,19 @@ from typing import Any, Literal
 
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse, PlainTextResponse
+from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse
 from pydantic import BaseModel, Field
 
+import auth_store
 import engine
 import ledger_store
 import n8n_client
+import sessions
 from data_loader import load_assumptions, load_bundle
 
 Role = Literal["ward_ops", "pharmacist", "cfo"]
 ledger = ledger_store.store
+accounts = auth_store.store
 
 
 @asynccontextmanager
@@ -31,7 +34,10 @@ async def lifespan(_app: FastAPI):
     load_bundle()
     load_assumptions()
     mode = ledger.init()
-    print(f"[reflowcare] ledger mode={mode}")
+    auth_mode = accounts.init(ledger.connection_url())
+    print(f"[reflowcare] ledger mode={mode} auth mode={auth_mode}")
+    if not sessions.secret_configured():
+        print("[reflowcare] AUTH_SECRET unset — using the dev-only session secret")
     yield
 
 
@@ -272,6 +278,173 @@ class WebhookBody(BaseModel):
     channel: str = "ui"
     workflow_id: str | None = None
     required_role: Role | None = None
+
+
+class AuthBody(BaseModel):
+    email: str
+    password: str
+
+
+class SignupBody(AuthBody):
+    name: str
+    role: Role = "ward_ops"
+    facility_name: str = "ReflowCare Demo Trust"
+    iso3: str = "GBR"
+    bed_count: int = Field(default=850, ge=1, le=100_000)
+
+
+class DemoBody(BaseModel):
+    role: Role
+    facility_name: str | None = None
+    iso3: str | None = None
+    bed_count: int | None = Field(default=None, ge=1, le=100_000)
+
+
+class RoleBody(BaseModel):
+    role: Role
+
+
+def _clean_email(email: str) -> str:
+    value = email.strip().lower()
+    if "@" not in value or value.startswith("@") or value.endswith("@") or " " in value or len(value) > 254:
+        raise HTTPException(400, "Enter a valid email.")
+    return value
+
+
+def _clean_password(password: str) -> str:
+    if len(password) < 8 or len(password) > 128:
+        raise HTTPException(400, "Use a password between 8 and 128 characters.")
+    return password
+
+
+def _clean_name(name: str) -> str:
+    value = name.strip()
+    if not value or len(value) > 80:
+        raise HTTPException(400, "Enter a name.")
+    return value
+
+
+def _cookie_secure(request: Request) -> bool:
+    flag = (os.getenv("REFLOWCARE_COOKIE_SECURE") or "").strip().lower()
+    if flag in ("1", "true", "yes", "on"):
+        return True
+    if flag in ("0", "false", "no", "off"):
+        return False
+    proto = (request.headers.get("x-forwarded-proto") or request.url.scheme or "").split(",")[0].strip()
+    return proto == "https"
+
+
+def _session_response(user: dict[str, Any], request: Request) -> JSONResponse:
+    response = JSONResponse(user)
+    response.set_cookie(
+        key=sessions.COOKIE_NAME,
+        value=sessions.sign_session(user),
+        httponly=True,
+        secure=_cookie_secure(request),
+        samesite="lax",
+        max_age=sessions.SESSION_SECONDS,
+        path="/",
+    )
+    return response
+
+
+def _current_user(request: Request) -> dict[str, Any]:
+    user = sessions.read_session(request.cookies.get(sessions.COOKIE_NAME))
+    if user is None or user["role"] not in ("ward_ops", "pharmacist", "cfo"):
+        raise HTTPException(401, "Sign in to continue.")
+    return user
+
+
+@app.post("/api/auth/signup")
+def auth_signup(body: SignupBody, request: Request) -> JSONResponse:
+    email = _clean_email(body.email)
+    password = _clean_password(body.password)
+    name = _clean_name(body.name)
+    facility = body.facility_name.strip() or "ReflowCare Demo Trust"
+    if len(facility) > 120:
+        raise HTTPException(400, "Facility name is too long.")
+    iso3 = body.iso3.strip().upper()
+    _ensure_country(iso3)
+    try:
+        user = accounts.create_user(
+            email=email,
+            password=password,
+            name=name,
+            role=body.role,
+            facility_name=facility,
+            iso3=iso3,
+            bed_count=body.bed_count,
+        )
+    except ValueError as exc:
+        if str(exc) == "email_taken":
+            raise HTTPException(409, "An account with that email already exists.") from exc
+        raise HTTPException(400, "Could not create the account.") from exc
+    _audit("auth.signup", body.role, {"email": email}, allowed=True)
+    return _session_response(user, request)
+
+
+@app.post("/api/auth/login")
+def auth_login(body: AuthBody, request: Request) -> JSONResponse:
+    email = _clean_email(body.email)
+    if not body.password or len(body.password) > 128:
+        _audit("auth.login", None, {"email": email}, allowed=False)
+        raise HTTPException(401, "Email or password is wrong.")
+    user = accounts.authenticate(email, body.password)
+    if user is None:
+        _audit("auth.login", None, {"email": email}, allowed=False)
+        raise HTTPException(401, "Email or password is wrong.")
+    _audit("auth.login", user["role"], {"email": email}, allowed=True)
+    return _session_response(user, request)
+
+
+@app.post("/api/auth/demo")
+def auth_demo(body: DemoBody, request: Request) -> JSONResponse:
+    if not auth_store.demo_login_enabled():
+        raise HTTPException(403, "Demo sign-in is turned off.")
+    user = accounts.demo_account(body.role)
+    if user is None:
+        raise HTTPException(503, "Demo accounts are not ready.")
+    if body.facility_name:
+        facility = body.facility_name.strip()
+        if not facility or len(facility) > 120:
+            raise HTTPException(400, "Enter a facility name.")
+        user["facility_name"] = facility
+    if body.iso3:
+        iso3 = body.iso3.strip().upper()
+        _ensure_country(iso3)
+        user["iso3"] = iso3
+    if body.bed_count is not None:
+        user["bed_count"] = body.bed_count
+    user["demo"] = True
+    _audit("auth.demo", body.role, {"email": user["email"]}, allowed=True)
+    return _session_response(user, request)
+
+
+@app.post("/api/auth/role")
+def auth_role(body: RoleBody, request: Request) -> JSONResponse:
+    user = _current_user(request)
+    if not user.get("demo"):
+        raise HTTPException(403, "This account keeps the role it was created with.")
+    user["role"] = body.role
+    seeded = accounts.demo_account(body.role)
+    if seeded:
+        user["id"] = seeded["id"]
+        user["email"] = seeded["email"]
+        user["name"] = seeded["name"]
+        user["demo"] = True
+    return _session_response(user, request)
+
+
+@app.post("/api/auth/logout")
+def auth_logout() -> JSONResponse:
+    response = JSONResponse({"ok": True})
+    response.delete_cookie(sessions.COOKIE_NAME, path="/")
+    return response
+
+
+@app.get("/api/auth/me")
+def auth_me(request: Request) -> dict[str, Any]:
+    return _current_user(request)
 
 
 @app.get("/api/health")

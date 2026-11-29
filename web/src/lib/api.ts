@@ -1,8 +1,44 @@
 import type { Assumptions, FacilityTicket, RescueResult, Role } from "./types";
 
+export type Account = {
+  id: string;
+  email: string;
+  name: string;
+  role: Role;
+  facilityName: string;
+  iso3: string;
+  bedCount: number;
+  demo: boolean;
+};
+
+type AccountResponse = {
+  id: string;
+  email: string;
+  name: string;
+  role: Role;
+  facility_name: string;
+  iso3: string;
+  bed_count: number;
+  demo: boolean;
+};
+
+function asAccount(row: AccountResponse): Account {
+  return {
+    id: row.id,
+    email: row.email,
+    name: row.name,
+    role: row.role,
+    facilityName: row.facility_name,
+    iso3: row.iso3,
+    bedCount: row.bed_count,
+    demo: row.demo,
+  };
+}
+
 async function req<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(path, {
     ...init,
+    credentials: "include",
     headers: {
       "Content-Type": "application/json",
       ...(init?.headers || {}),
@@ -10,7 +46,14 @@ async function req<T>(path: string, init?: RequestInit): Promise<T> {
   });
   if (!res.ok) {
     const text = await res.text();
-    throw new Error(text || res.statusText);
+    let message = text || res.statusText;
+    try {
+      const body = JSON.parse(text) as { detail?: unknown };
+      if (typeof body.detail === "string" && body.detail) message = body.detail;
+    } catch {
+      /* keep the raw response text */
+    }
+    throw new Error(message);
   }
   return res.json() as Promise<T>;
 }
@@ -114,4 +157,47 @@ export const api = {
   enrichmentRefresh: () =>
     req<Record<string, unknown>>("/api/enrichment/refresh", { method: "POST" }),
   assumptions: () => req<Assumptions>("/api/assumptions"),
+  authMe: () => req<AccountResponse>("/api/auth/me").then(asAccount),
+  authLogin: (email: string, password: string) =>
+    req<AccountResponse>("/api/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ email, password }),
+    }).then(asAccount),
+  authSignup: (input: {
+    email: string;
+    password: string;
+    name: string;
+    role: Role;
+    facilityName: string;
+    iso3: string;
+    bedCount: number;
+  }) =>
+    req<AccountResponse>("/api/auth/signup", {
+      method: "POST",
+      body: JSON.stringify({
+        email: input.email,
+        password: input.password,
+        name: input.name,
+        role: input.role,
+        facility_name: input.facilityName,
+        iso3: input.iso3,
+        bed_count: input.bedCount,
+      }),
+    }).then(asAccount),
+  authDemo: (input: { role: Role; facilityName?: string; iso3?: string; bedCount?: number }) =>
+    req<AccountResponse>("/api/auth/demo", {
+      method: "POST",
+      body: JSON.stringify({
+        role: input.role,
+        facility_name: input.facilityName,
+        iso3: input.iso3,
+        bed_count: input.bedCount,
+      }),
+    }).then(asAccount),
+  authRole: (role: Role) =>
+    req<AccountResponse>("/api/auth/role", {
+      method: "POST",
+      body: JSON.stringify({ role }),
+    }).then(asAccount),
+  authLogout: () => req<{ ok: boolean }>("/api/auth/logout", { method: "POST" }),
 };
