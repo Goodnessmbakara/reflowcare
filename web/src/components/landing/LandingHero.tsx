@@ -141,11 +141,6 @@ export function LandingHero() {
       >
         <div className="soft-radial-glow pointer-events-none absolute inset-0 -z-10" />
 
-        <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-blue-100 bg-blue-50/90 px-3.5 py-1.5 text-sm font-semibold uppercase tracking-wider text-[#0F8A7A] shadow-xs">
-          <span className="h-2 w-2 animate-pulse rounded-full bg-[#0F8A7A]" />
-          UN SDG 12 · SMART HOSPITAL CAPACITY &amp; MEDICINE RESCUE
-        </div>
-
         <h1 className="mb-4 max-w-3xl text-4xl font-extrabold leading-[1.15] tracking-tight text-slate-900 md:text-5xl lg:text-[54px]">
           World&apos;s First AI-Powered
           <br />
