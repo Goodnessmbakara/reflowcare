@@ -1,6 +1,6 @@
 export function DataFooter() {
   return (
-    <footer className="mt-auto border-t border-slate-200/80 bg-white px-6 py-8">
+    <footer className="mt-auto bg-white px-6 py-8">
       <div className="mx-auto max-w-[1280px] space-y-2 text-xs leading-relaxed text-slate-500">
         <p>
           <span className="font-semibold text-[#004058]">L1.</span> Core regional performance and

@@ -109,7 +109,8 @@ See also `MANIFEST.json`. **Total ~184 MB** mostly under `raw/` (NHS Full CSVs).
 | `raw/nhs_rtt_incomplete_commissioner_Sep26.xlsx` | ✅ | Commissioner incomplete pathways |
 | `raw/nhs_rtt_overview_timeseries_Sep26.xlsx` | ✅ | National timeseries incl. missing-trust estimates |
 | `raw/nhs_rtt_spn_Sep26.pdf` | ✅ | Official statistical press notice |
-| NHSBSA / ERIC / CIHI / EMA live pulls | ⏳ not yet | Wire via soft-fail connectors during build |
+| `processed/nhsbsa_hospital_medicines_extract.csv` | ✅ cited snapshot | Piperacillin / vancomycin / amoxicillin SCMD extract (Oct 2025–Sep 2026); live refresh still soft-fail |
+| ERIC / CIHI / EMA live pulls | ⏳ not yet | Wire via soft-fail connectors during build |
 
 ---
 

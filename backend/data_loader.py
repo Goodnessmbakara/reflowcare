@@ -73,6 +73,7 @@ def load_processed() -> dict[str, Any]:
     uk_rows = _read_csv(PROCESSED / "uk_rtt_latest.csv")
     who_rows = _read_csv(PROCESSED / "who_workforce_density.csv")
     oecd_rows = _read_csv(PROCESSED / "oecd_waiting_times_extract.csv")
+    nhsbsa_rows = _read_csv(PROCESSED / "nhsbsa_hospital_medicines_extract.csv")
 
     uk_rtt: dict[str, Any] = {"available": bool(uk_rows), "metrics": {}}
     for row in uk_rows:
@@ -99,14 +100,39 @@ def load_processed() -> dict[str, Any]:
         if row.get("iso3")
     }
 
+    nhsbsa: dict[str, Any] = {
+        "available": bool(nhsbsa_rows),
+        "rows": len(nhsbsa_rows),
+        "period_to": None,
+        "products": [],
+    }
+    for row in nhsbsa_rows:
+        period_to = (row.get("period_to") or "").strip()
+        if period_to and (not nhsbsa["period_to"] or period_to > nhsbsa["period_to"]):
+            nhsbsa["period_to"] = period_to
+        product = (row.get("product_name") or "").strip()
+        if product:
+            nhsbsa["products"].append(
+                {
+                    "medicine_query": row.get("medicine_query"),
+                    "product_name": product,
+                    "quantity": _f(row, "quantity"),
+                    "unit": row.get("unit"),
+                    "trusts": int(_f(row, "trusts")),
+                    "indicative_cost_gbp": _f(row, "indicative_cost_gbp"),
+                }
+            )
+
     return {
         "uk_rtt": uk_rtt,
         "who_workforce_by_iso3": who_by_iso3,
         "oecd_wait_rows": len(oecd_rows),
+        "nhsbsa": nhsbsa,
         "sources": {
             "uk_rtt": "datasets/enrichment/processed/uk_rtt_latest.csv",
             "who": "datasets/enrichment/processed/who_workforce_density.csv",
             "oecd": "datasets/enrichment/processed/oecd_waiting_times_extract.csv",
+            "nhsbsa": "datasets/enrichment/processed/nhsbsa_hospital_medicines_extract.csv",
         },
     }
 

@@ -1348,29 +1348,36 @@ def enrichment_status() -> dict[str, Any]:
     processed = load_bundle().get("processed") or {}
     uk = processed.get("uk_rtt") or {}
     who_n = len(processed.get("who_workforce_by_iso3") or {})
+    oecd_n = int(processed.get("oecd_wait_rows") or 0)
+    nhsbsa = processed.get("nhsbsa") or {}
     return {
         "connectors": [
             {
                 "id": "nhs_rtt",
                 "label": "NHS England RTT",
-                "status": "processed" if uk.get("available") else "snapshot",
-                "last_fetched": uk.get("period") or "2026-09",
+                "status": "snapshot" if uk.get("available") else "offline",
+                "last_fetched": uk.get("period") or None,
             },
             {
                 "id": "who_gho",
                 "label": "WHO GHO",
-                "status": "processed" if who_n else "snapshot",
-                "last_fetched": "2026-06",
+                "status": "snapshot" if who_n else "offline",
+                "last_fetched": "2026-06" if who_n else None,
             },
             {
                 "id": "oecd",
                 "label": "OECD Health",
-                "status": "processed" if processed.get("oecd_wait_rows") else "offline",
-                "last_fetched": None,
+                "status": "snapshot" if oecd_n else "offline",
+                "last_fetched": "2024-2025" if oecd_n else None,
             },
-            {"id": "nhsbsa", "label": "NHSBSA medicines", "status": "offline", "last_fetched": None},
+            {
+                "id": "nhsbsa",
+                "label": "NHSBSA medicines",
+                "status": "snapshot" if nhsbsa.get("available") else "offline",
+                "last_fetched": nhsbsa.get("period_to") if nhsbsa.get("available") else None,
+            },
         ],
-        "message": "using cited L2 processed extracts by default",
+        "message": "using cited L2 snapshot extracts by default",
         "processed": processed.get("sources") or {},
         "trap1": load_bundle()["trap1"],
     }

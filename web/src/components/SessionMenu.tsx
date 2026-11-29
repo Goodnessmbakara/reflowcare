@@ -12,7 +12,13 @@ import { useRole } from "@/lib/role-context";
 import { ROLE_LABELS, ROLE_SHORT_LABELS } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-type Connector = { id: string; label: string; status: string };
+type Connector = { id: string; label: string; status: string; last_fetched?: string | null };
+
+function connectorStatusLabel(status: string) {
+  if (status === "offline") return "offline";
+  if (status === "processed") return "snapshot";
+  return status || "snapshot";
+}
 
 export function SessionMenu() {
   const [open, setOpen] = useState(false);
@@ -123,7 +129,7 @@ export function SessionMenu() {
                   )}
                   aria-hidden
                 />
-                {offline ? "Offline snapshot" : "Cited L2 processed"}
+                {offline ? "Offline snapshot" : "Cited L2 snapshot"}
               </p>
               <button
                 type="button"
@@ -137,12 +143,23 @@ export function SessionMenu() {
             </div>
             {connectors.length ? (
               <ul className="mt-2 space-y-2">
-                {connectors.slice(0, 4).map((item) => (
-                  <li key={item.id} className="flex justify-between text-xs text-muted">
-                    <span>{item.label}</span>
-                    <span>{item.status}</span>
-                  </li>
-                ))}
+                {connectors.slice(0, 4).map((item) => {
+                  const status = connectorStatusLabel(item.status);
+                  const offlineConnector = status === "offline";
+                  return (
+                    <li key={item.id} className="flex justify-between gap-3 text-xs">
+                      <span className="text-muted">{item.label}</span>
+                      <span
+                        className={cn(
+                          "shrink-0 tabular-nums",
+                          offlineConnector ? "text-slate-400" : "text-ink",
+                        )}
+                      >
+                        {status}
+                      </span>
+                    </li>
+                  );
+                })}
               </ul>
             ) : null}
             {note ? <p className="mt-2 text-xs text-muted">{note}</p> : null}

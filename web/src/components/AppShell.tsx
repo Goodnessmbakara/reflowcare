@@ -41,7 +41,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <div className="flex min-h-screen flex-col bg-[#F8FAFC] text-slate-800">
       <header
         className={cn(
-          "sticky top-0 z-40 border-b border-slate-100 bg-white/95 backdrop-blur-md transition-shadow",
+          "sticky top-0 z-40 bg-white/95 backdrop-blur-md transition-shadow",
           scrolled && "shadow-sm",
         )}
       >

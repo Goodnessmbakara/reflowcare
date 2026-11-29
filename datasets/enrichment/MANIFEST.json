@@ -52,6 +52,11 @@
     "processed/oecd_waiting_times_extract.csv": {
       "rows": 1795,
       "iso3_matched": 12
+    },
+    "processed/nhsbsa_hospital_medicines_extract.csv": {
+      "rows": 8,
+      "period": "2025-10 to 2026-09",
+      "source": "NHSBSA SCMD hospital medicines (Alexandria opendata-nhsbsa-net)"
     }
   }
 }
