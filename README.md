@@ -68,6 +68,24 @@ Set these on the API host (Fly `fly secrets set`, or Render). Do not commit the 
 
 The Next.js app does not need `AUTH_SECRET`. It only checks that the cookie exists, then `GET /api/auth/me` validates it. Keep `REFLOWCARE_API_URL` pointed at the API so `/api/*` rewrites stay on the same site origin and the cookie is first-party.
 
+Production today proxies `https://reflowcare.vercel.app/api/*` to `https://reflowcare-api.fly.dev`. The browser never calls Fly directly, so the session cookie stays first-party (`SameSite=Lax`, `Secure` on HTTPS). Do not switch the cookie to `SameSite=None`, and do not set a public `NEXT_PUBLIC_API_URL`.
+
+A red "Not Found" on Create account or Sign in means the Fly process is an older build: `/api/health` works, and `/openapi.json` has no `/api/auth/*` paths. From this repo, with the Fly CLI logged in:
+
+```bash
+fly deploy
+fly secrets set AUTH_SECRET="$(openssl rand -hex 32)" REFLOWCARE_COOKIE_SECURE=true
+fly secrets set DATABASE_URL="postgresql://…"
+```
+
+Use the Neon pooled connection string for `DATABASE_URL`. Omit that line if it is already set. Do not commit either value. After the deploy finishes, this should list the auth paths:
+
+```bash
+curl -s https://reflowcare-api.fly.dev/openapi.json
+```
+
+Then create the account again at `https://reflowcare.vercel.app/login`. On Vercel, `REFLOWCARE_API_URL` must stay `https://reflowcare-api.fly.dev` (no trailing slash). It is already set; the rewrite is what returned the Fly 404.
+
 ## Status
 
 Working prototype: Next.js public Rescue + `/app/*` command center, FastAPI CSV ML (ridge forecasts), eco/supply APIs, dual-mode n8n workflows (exported JSON), Facility Sandbox + Facility Tracker (poll-based), Neon dual-mode ticket/audit ledger (`DATABASE_URL`), landing explorer/supply previews.

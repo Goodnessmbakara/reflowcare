@@ -35,6 +35,23 @@ function asAccount(row: AccountResponse): Account {
   };
 }
 
+function errorMessage(path: string, status: number, text: string): string {
+  let detail = "";
+  try {
+    const body = JSON.parse(text) as { detail?: unknown };
+    if (typeof body.detail === "string") detail = body.detail.trim();
+  } catch {
+    detail = "";
+  }
+  const missing = status === 404 && (detail === "" || detail === "Not Found");
+  if (path.startsWith("/api/auth") && missing) {
+    return "Sign-in isn't available on this server yet. The account service still needs a deploy.";
+  }
+  if (detail && detail !== "Not Found") return detail;
+  if (missing) return "That action isn't on this server.";
+  return detail || "Something went wrong. Try again.";
+}
+
 async function req<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(path, {
     ...init,
@@ -46,14 +63,7 @@ async function req<T>(path: string, init?: RequestInit): Promise<T> {
   });
   if (!res.ok) {
     const text = await res.text();
-    let message = text || res.statusText;
-    try {
-      const body = JSON.parse(text) as { detail?: unknown };
-      if (typeof body.detail === "string" && body.detail) message = body.detail;
-    } catch {
-      /* keep the raw response text */
-    }
-    throw new Error(message);
+    throw new Error(errorMessage(path, res.status, text));
   }
   return res.json() as Promise<T>;
 }
