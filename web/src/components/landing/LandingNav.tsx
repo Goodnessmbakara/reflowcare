@@ -6,6 +6,8 @@ import { useEffect, useState } from "react";
 import { Logo } from "@/components/brand/Logo";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { useAuth } from "@/lib/auth-context";
+import { ROLE_SHORT_LABELS } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const LINKS = [
@@ -57,6 +59,8 @@ export function LandingNav() {
     jump(id);
   }
 
+  const { account, status, signOut } = useAuth();
+
   return (
     <header
       className={cn(
@@ -95,12 +99,11 @@ export function LandingNav() {
               </a>
             ),
           )}
-          <Link
-            href="/login"
-            className="text-sm text-muted transition-colors duration-300 ease-out hover:text-ink"
-          >
-            Sign in
-          </Link>
+          <AccountSlot
+            account={account}
+            ready={status === "authenticated"}
+            onSignOut={() => void signOut()}
+          />
           <Button asChild size="landing" className="h-10 px-4 text-sm">
             <a href="#simulator" onClick={(event) => go(event, "simulator")}>
               {"See your country's savings"}
@@ -157,13 +160,15 @@ export function LandingNav() {
                 </a>
               ),
             )}
-            <Link
-              href="/login"
-              onClick={() => setOpen(false)}
-              className="flex h-12 items-center text-sm text-muted"
-            >
-              Sign in
-            </Link>
+            <AccountSlot
+              account={account}
+              ready={status === "authenticated"}
+              stacked
+              onSignOut={() => {
+                setOpen(false);
+                void signOut();
+              }}
+            />
             <Button asChild size="landing" className="mt-4 h-10 w-full px-4 text-sm">
               <a href="#simulator" onClick={(event) => go(event, "simulator")}>
                 {"See your country's savings"}
@@ -176,5 +181,75 @@ export function LandingNav() {
         </DialogContent>
       </Dialog>
     </header>
+  );
+}
+
+function AccountSlot({
+  account,
+  ready,
+  stacked = false,
+  onSignOut,
+}: {
+  account: { name: string; email: string; role: keyof typeof ROLE_SHORT_LABELS } | null;
+  ready: boolean;
+  stacked?: boolean;
+  onSignOut: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  if (!ready || !account) {
+    return (
+      <Link
+        href="/login"
+        className={cn(
+          "text-sm text-muted transition-colors duration-300 ease-out hover:text-ink",
+          stacked && "flex h-12 items-center",
+        )}
+      >
+        Sign in
+      </Link>
+    );
+  }
+  if (stacked) {
+    return (
+      <div className="border-t border-hairline pt-4">
+        <p className="text-sm font-semibold text-ink">{account.name}</p>
+        <p className="mt-2 text-xs text-muted">
+          {account.email} · {ROLE_SHORT_LABELS[account.role]}
+        </p>
+        <button type="button" onClick={onSignOut} className="mt-4 text-sm text-muted">
+          Sign out
+        </button>
+      </div>
+    );
+  }
+  return (
+    <div className="relative">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-haspopup="menu"
+        onClick={() => setOpen((value) => !value)}
+        className="text-sm font-semibold text-ink"
+      >
+        {account.name}
+      </button>
+      {open ? (
+        <div role="menu" className="absolute right-0 top-10 z-50 w-72 rounded-lg border border-hairline bg-paper p-4">
+          <p className="text-sm font-semibold text-ink">{account.name}</p>
+          <p className="mt-2 break-all text-xs text-muted">{account.email}</p>
+          <p className="mt-1 text-xs text-muted">{ROLE_SHORT_LABELS[account.role]}</p>
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(false);
+              onSignOut();
+            }}
+            className="mt-4 text-sm text-muted"
+          >
+            Sign out
+          </button>
+        </div>
+      ) : null}
+    </div>
   );
 }

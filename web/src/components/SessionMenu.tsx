@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown, LogOut, RefreshCw, SlidersHorizontal } from "lucide-react";
 import { api } from "@/lib/api";
 import { useAssumptions } from "@/lib/assumptions-context";
+import { useAuth } from "@/lib/auth-context";
 import { useFacility } from "@/lib/facility-context";
 import { useRole } from "@/lib/role-context";
 import { ROLE_LABELS, ROLE_SHORT_LABELS, type Role } from "@/lib/types";
@@ -17,8 +19,10 @@ type Connector = { id: string; label: string; status: string };
 export function SessionMenu() {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
-  const { facility, signOut } = useFacility();
-  const { role, setRole } = useRole();
+  const router = useRouter();
+  const { facility } = useFacility();
+  const { account, switchRole, signOut } = useAuth();
+  const { role } = useRole();
   const { setOpen: setAssumptionsOpen } = useAssumptions();
   const [connectors, setConnectors] = useState<Connector[]>([]);
   const [offline, setOffline] = useState(false);
@@ -76,7 +80,7 @@ export function SessionMenu() {
             {facility ? facility.facilityName : "Session"}
           </span>
           <span className="block truncate text-xs text-muted">
-            {facility ? `${facility.iso3} · ${ROLE_SHORT_LABELS[role]}` : ROLE_SHORT_LABELS[role]}
+            {account ? account.email : ROLE_SHORT_LABELS[role]}
           </span>
         </span>
         <ChevronDown size={16} strokeWidth={1.75} className="shrink-0 text-muted" />
@@ -100,21 +104,23 @@ export function SessionMenu() {
           )}
 
           <p className="mt-4 text-xs font-semibold text-muted">Role</p>
-          <div className="mt-2 grid grid-cols-3 gap-2" role="group" aria-label="Demo role">
-            {ROLES.map((item) => (
-              <button
-                key={item}
-                type="button"
-                onClick={() => setRole(item)}
-                className={cn(
-                  "h-10 rounded-lg px-2 text-xs",
-                  role === item ? "bg-teal-wash font-semibold text-reflow-teal" : "border border-hairline text-ink",
-                )}
-              >
-                {ROLE_SHORT_LABELS[item]}
-              </button>
-            ))}
-          </div>
+          {account?.demo ? (
+            <div className="mt-2 grid grid-cols-3 gap-2" role="group" aria-label="Demo role">
+              {ROLES.map((item) => (
+                <button
+                  key={item}
+                  type="button"
+                  onClick={() => void switchRole(item)}
+                  className={cn(
+                    "h-10 rounded-lg px-2 text-xs",
+                    role === item ? "bg-teal-wash font-semibold text-reflow-teal" : "border border-hairline text-ink",
+                  )}
+                >
+                  {ROLE_SHORT_LABELS[item]}
+                </button>
+              ))}
+            </div>
+          ) : null}
           <p className="mt-2 text-xs text-muted">{ROLE_LABELS[role]}</p>
 
           <div className="mt-4 border-t border-hairline pt-4">
@@ -164,19 +170,17 @@ export function SessionMenu() {
               <SlidersHorizontal size={16} strokeWidth={1.75} />
               Unit costs
             </button>
-            {facility ? (
-              <button
-                type="button"
-                onClick={() => {
-                  signOut();
-                  setOpen(false);
-                }}
-                className="inline-flex items-center gap-2 text-left text-sm text-muted"
-              >
-                <LogOut size={16} strokeWidth={1.75} />
-                Sign out
-              </button>
-            ) : null}
+            <button
+              type="button"
+              onClick={() => {
+                void signOut().then(() => router.push("/"));
+                setOpen(false);
+              }}
+              className="inline-flex items-center gap-2 text-left text-sm text-muted"
+            >
+              <LogOut size={16} strokeWidth={1.75} />
+              Sign out
+            </button>
           </div>
         </div>
       ) : null}

@@ -109,6 +109,9 @@ class LedgerStore:
             logger.warning("Ledger store: memory fallback (%s)", exc)
             return self.mode
 
+    def connection_url(self) -> str | None:
+        return self._conninfo if self.mode == "neon" else None
+
     def status(self) -> dict[str, Any]:
         return {
             "mode": self.mode,

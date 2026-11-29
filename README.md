@@ -34,9 +34,39 @@ cd backend && . .venv/bin/activate && uvicorn main:app --reload --port 8000
 cd web && npm run dev
 ```
 
-Open http://localhost:3000 — public Rescue landing (login-free). Command center at `/app/overview` (or `/app/tracker` after Facility Sandbox at `/login`). Alias: `/command-center` → `/app`.
+Open http://localhost:3000 — public Rescue landing (login-free). Command center at `/app` requires a session. `/login` is email and password, plus a one-click judge sandbox. Alias: `/command-center` → `/app`.
 
 Screen map: `docs/SCREEN_MAP.md`.
+
+## Sign-in
+
+Accounts live in the same Neon Postgres database as the ticket ledger (`DATABASE_URL`). There is no separate auth provider. Passwords are scrypt hashes. The session is an HMAC token in the httpOnly cookie `reflow_session` (7 days, SameSite=Lax).
+
+On startup the API runs `CREATE TABLE IF NOT EXISTS users (...)`. Restart the API after deploy; existing ticket and audit rows are left in place. No manual migration command.
+
+Without `DATABASE_URL`, accounts stay in memory: the three demo users are reseeded on every start, and signups disappear when the process restarts.
+
+| Email | Role |
+|---|---|
+| `ward.ops@reflowcare.demo` | Ward Operations Lead |
+| `pharmacy@reflowcare.demo` | Regional Chief Pharmacist |
+| `cfo@reflowcare.demo` | Health Authority CFO |
+
+The demo password is `reflow-demo` unless `REFLOWCARE_DEMO_PASSWORD` is set. Judges can also use the one-click sandbox on `/login` (`POST /api/auth/demo`). Set `REFLOWCARE_DEMO_LOGIN=false` to turn that off.
+
+### Production env
+
+Set these on the API host (Fly `fly secrets set`, or Render). Do not commit the values.
+
+| Variable | Purpose |
+|---|---|
+| `DATABASE_URL` | Neon pooled connection string. Accounts, tickets, and audit. |
+| `AUTH_SECRET` | Long random string. Signs the session cookie. Required in production. |
+| `REFLOWCARE_COOKIE_SECURE` | `true` on HTTPS so the cookie is Secure. |
+| `REFLOWCARE_DEMO_LOGIN` | `true` keeps the judge one-click. `false` requires a password. |
+| `REFLOWCARE_DEMO_PASSWORD` | Optional override for the three seeded emails. |
+
+The Next.js app does not need `AUTH_SECRET`. It only checks that the cookie exists, then `GET /api/auth/me` validates it. Keep `REFLOWCARE_API_URL` pointed at the API so `/api/*` rewrites stay on the same site origin and the cookie is first-party.
 
 ## Status
 
