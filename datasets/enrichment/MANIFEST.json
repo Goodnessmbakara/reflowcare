@@ -54,9 +54,29 @@
       "iso3_matched": 12
     },
     "processed/nhsbsa_hospital_medicines_extract.csv": {
-      "rows": 8,
+      "rows": 783,
+      "medicines": 29,
       "period": "2025-10 to 2026-09",
       "source": "NHSBSA SCMD hospital medicines (Alexandria opendata-nhsbsa-net)"
+    },
+    "processed/nhsbsa_hospital_medicines_monthly.csv": {
+      "rows": 1243,
+      "medicines": 10,
+      "period": "2025-10 to 2026-09",
+      "grain": "month x VMP",
+      "source": "NHSBSA SCMD hospital medicines monthly (Alexandria opendata-nhsbsa-net)"
+    },
+    "raw/nhsbsa_scmd_products_batch1.csv": {
+      "note": "raw product pull batch 1"
+    },
+    "raw/nhsbsa_scmd_products_batch2.csv": {
+      "note": "raw product pull batch 2"
+    },
+    "raw/nhsbsa_scmd_products_batch3.csv": {
+      "note": "raw product pull batch 3"
+    },
+    "raw/nhsbsa_scmd_monthly_batch.csv": {
+      "note": "raw monthly pull for 10 key medicines"
     }
   }
 }

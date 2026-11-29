@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { EmptyBlock, ErrorBlock, LoadingBlock, PageHeader } from "@/components/brand/PageStates";
+import { WorkflowPulse } from "@/components/WorkflowPulse";
 import { api } from "@/lib/api";
 import { when } from "@/lib/format";
 import type { AuditEvent } from "@/lib/models";
@@ -128,6 +129,7 @@ export default function ActivityPage() {
         title="Robot activity"
         lede="Emails the n8n robots sent, who they reached, and the approvals that came back."
       />
+      <WorkflowPulse className="mb-6" />
       <p className="mb-6 text-sm text-muted">
         Delivery path: {mode}.
       </p>

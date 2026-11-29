@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { DecisionRow } from "@/components/brand/DecisionCard";
 import { EmptyBlock, ErrorBlock, LoadingBlock, PageHeader } from "@/components/brand/PageStates";
+import { WorkflowPulse } from "@/components/WorkflowPulse";
 import { api } from "@/lib/api";
 import { pending, ticketDecision, ticketRole } from "@/lib/decisions";
 import { useRole } from "@/lib/role-context";
@@ -99,6 +100,7 @@ export default function TodayPage() {
   return (
     <div>
       <PageHeader title="Today" lede={count} />
+      <WorkflowPulse className="mb-6" />
       {site.systemCode ? (
         <p className="mb-6 text-sm text-muted">
           Filtered to {site.name || site.systemCode}.{" "}

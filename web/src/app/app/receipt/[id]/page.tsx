@@ -45,7 +45,9 @@ export default function ReceiptDetailPage() {
 
   return (
     <div className="mx-auto max-w-[720px]">
-      <PageHeader title="Receipt" lede="One document for the money, electricity, water, and smoke." />
+      <div className="no-print">
+        <PageHeader title="Receipt" lede="One document for the money, electricity, water, and smoke." />
+      </div>
       {loading ? <LoadingBlock label="Loading the receipt…" /> : null}
       {error ? <ErrorBlock message={error} onRetry={() => window.location.reload()} /> : null}
       {receipt ? <ReceiptDocument receipt={receipt} /> : null}

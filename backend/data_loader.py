@@ -74,6 +74,7 @@ def load_processed() -> dict[str, Any]:
     who_rows = _read_csv(PROCESSED / "who_workforce_density.csv")
     oecd_rows = _read_csv(PROCESSED / "oecd_waiting_times_extract.csv")
     nhsbsa_rows = _read_csv(PROCESSED / "nhsbsa_hospital_medicines_extract.csv")
+    nhsbsa_monthly_rows = _read_csv(PROCESSED / "nhsbsa_hospital_medicines_monthly.csv")
 
     uk_rtt: dict[str, Any] = {"available": bool(uk_rows), "metrics": {}}
     for row in uk_rows:
@@ -103,11 +104,23 @@ def load_processed() -> dict[str, Any]:
     nhsbsa: dict[str, Any] = {
         "available": bool(nhsbsa_rows),
         "rows": len(nhsbsa_rows),
+        "monthly_rows": len(nhsbsa_monthly_rows),
+        "medicine_queries": sorted(
+            {
+                (row.get("medicine_query") or "").strip()
+                for row in nhsbsa_rows
+                if (row.get("medicine_query") or "").strip()
+            }
+        ),
+        "period_from": None,
         "period_to": None,
         "products": [],
     }
     for row in nhsbsa_rows:
+        period_from = (row.get("period_from") or "").strip()
         period_to = (row.get("period_to") or "").strip()
+        if period_from and (not nhsbsa["period_from"] or period_from < nhsbsa["period_from"]):
+            nhsbsa["period_from"] = period_from
         if period_to and (not nhsbsa["period_to"] or period_to > nhsbsa["period_to"]):
             nhsbsa["period_to"] = period_to
         product = (row.get("product_name") or "").strip()
@@ -133,6 +146,7 @@ def load_processed() -> dict[str, Any]:
             "who": "datasets/enrichment/processed/who_workforce_density.csv",
             "oecd": "datasets/enrichment/processed/oecd_waiting_times_extract.csv",
             "nhsbsa": "datasets/enrichment/processed/nhsbsa_hospital_medicines_extract.csv",
+            "nhsbsa_monthly": "datasets/enrichment/processed/nhsbsa_hospital_medicines_monthly.csv",
         },
     }
 

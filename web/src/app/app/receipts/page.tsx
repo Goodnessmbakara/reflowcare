@@ -84,23 +84,25 @@ export default function ReceiptsPage() {
 
   return (
     <div>
-      <PageHeader
-        title="Receipts"
-        lede="Official savings documents. Money, electricity, water, and smoke on one page."
-      />
-      <div className="mb-8 flex flex-wrap items-end gap-4">
-        <label className="block w-full max-w-xs">
-          <span className="text-xs font-semibold text-muted">Country</span>
-          <input
-            className="field mt-2"
-            value={hospital}
-            onChange={(event) => setHospital(event.target.value.toUpperCase())}
-            aria-label="Country code"
-          />
-        </label>
-        <button type="button" className="text-sm font-semibold text-action" onClick={() => setOpen(true)}>
-          Edit unit costs
-        </button>
+      <div className="no-print">
+        <PageHeader
+          title="Receipts"
+          lede="Official savings documents. Money, electricity, water, and smoke on one page."
+        />
+        <div className="mb-8 flex flex-wrap items-end gap-4">
+          <label className="block w-full max-w-xs">
+            <span className="text-xs font-semibold text-muted">Country</span>
+            <input
+              className="field mt-2"
+              value={hospital}
+              onChange={(event) => setHospital(event.target.value.toUpperCase())}
+              aria-label="Country code"
+            />
+          </label>
+          <button type="button" className="text-sm font-semibold text-action" onClick={() => setOpen(true)}>
+            Edit unit costs
+          </button>
+        </div>
       </div>
 
       {loading ? <LoadingBlock label="Loading receipts…" /> : null}
@@ -108,7 +110,7 @@ export default function ReceiptsPage() {
 
       {!loading && !error ? (
         <div className="grid gap-6 lg:grid-cols-[280px_minmax(0,1fr)]">
-          <div>
+          <div className="no-print">
             {issued.length === 0 ? (
               <EmptyBlock title="No receipts issued yet." lede="A modelled estimate is on the right. It is not a bill." />
             ) : null}

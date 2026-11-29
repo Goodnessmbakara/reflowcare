@@ -204,14 +204,41 @@
 }
 
 @media print {
+  @page {
+    margin: 12mm;
+  }
+
+  body {
+    background: white !important;
+  }
+
   header,
   footer,
+  nav,
   .no-print {
     display: none !important;
   }
 
-  body {
-    background: white;
+  /* When a receipt is on the page, print only that sheet. */
+  body:has(.print-sheet) * {
+    visibility: hidden !important;
+  }
+
+  body:has(.print-sheet) .print-sheet,
+  body:has(.print-sheet) .print-sheet * {
+    visibility: visible !important;
+  }
+
+  body:has(.print-sheet) .print-sheet {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+    max-width: none;
+    margin: 0 !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: white !important;
   }
 
   .print-sheet {
