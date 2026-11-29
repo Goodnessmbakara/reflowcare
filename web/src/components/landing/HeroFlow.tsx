@@ -1,11 +1,11 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { Button } from "@/components/ui/button";
 import { ChapterList, Stage, STEPS } from "@/components/landing/HowItWorks";
 import { scrollToY } from "@/lib/scroll";
-import { cn, prefersReducedMotion } from "@/lib/utils";
+import { prefersReducedMotion, usesPinnedStory } from "@/lib/utils";
 
 const FINAL = { beds: 14, kits: 500, co2: 98.1 };
 
@@ -23,7 +23,21 @@ type Pin = { start: number; end: number };
 export function HeroFlow() {
   const rootRef = useRef<HTMLElement>(null);
   const pinRef = useRef<Pin | null>(null);
-  const [progress, setProgress] = useState(0);
+  const shellRef = useRef<HTMLDivElement>(null);
+  const heroRef = useRef<HTMLDivElement>(null);
+  const chapterRef = useRef<HTMLDivElement>(null);
+  const pillsRef = useRef<HTMLDivElement>(null);
+  const moveRef = useRef<HTMLDivElement>(null);
+  const rescueRef = useRef<HTMLDivElement>(null);
+  const proveRef = useRef<HTMLDivElement>(null);
+  const statsRef = useRef<HTMLDivElement>(null);
+  const lineRef = useRef<HTMLParagraphElement>(null);
+  const captionRef = useRef<HTMLParagraphElement>(null);
+  const sampleRef = useRef<HTMLAnchorElement>(null);
+  const railRefs = useRef<Array<HTMLElement | null>>([]);
+  const nameRefs = useRef<Array<HTMLElement | null>>([]);
+  const descRefs = useRef<Array<HTMLElement | null>>([]);
+  const stepRef = useRef(-1);
   const [reduced, setReduced] = useState(false);
   const [counts, setCounts] = useState({ beds: 0, kits: 0, co2: 0 });
 
@@ -67,25 +81,75 @@ export function HeroFlow() {
     };
     frame = requestAnimationFrame(count);
 
+    if (!usesPinnedStory()) {
+      return () => {
+        cancelled = true;
+        cancelAnimationFrame(frame);
+        window.removeEventListener("reflow:jump", onJump);
+      };
+    }
+
+    const paint = (p: number) => {
+      const heroIn = 1 - ramp(p, 0.1, 0.16);
+      const chapterIn = ramp(p, 0.1, 0.16);
+      const diagramIn = 1 - ramp(p, 0.36, 0.46);
+      const moveIn = ramp(p, 0.38, 0.48) * (1 - ramp(p, 0.52, 0.62));
+      const rescueIn = ramp(p, 0.54, 0.64) * (1 - ramp(p, 0.68, 0.78));
+      const proveIn = ramp(p, 0.7, 0.82);
+      const handoff = easeOut(chapterIn);
+      place(heroRef.current, heroIn, (1 - heroIn) * -16);
+      place(chapterRef.current, chapterIn, (1 - handoff) * 16);
+      place(pillsRef.current, diagramIn, 0, 0.96 + diagramIn * 0.04);
+      place(moveRef.current, moveIn, (1 - Math.min(1, moveIn)) * 16);
+      place(rescueRef.current, rescueIn, (1 - Math.min(1, rescueIn)) * 16);
+      place(proveRef.current, proveIn, (1 - Math.min(1, proveIn)) * 16);
+      place(statsRef.current, heroIn, 0);
+      place(lineRef.current, chapterIn, 0);
+      if (shellRef.current) shellRef.current.style.transform = `translateY(${-ramp(p, 0.9, 1) * 32}px)`;
+      if (captionRef.current) captionRef.current.style.opacity = String(heroIn);
+      if (sampleRef.current) {
+        const on = chapterIn > 0.45;
+        sampleRef.current.style.opacity = on ? "1" : "0";
+        sampleRef.current.style.pointerEvents = on ? "auto" : "none";
+      }
+      const next = p < 0.42 ? 0 : p < 0.56 ? 1 : p < 0.72 ? 2 : 3;
+      const showStep = p > 0.12;
+      railRefs.current.forEach((el, index) => {
+        if (!el) return;
+        const active = showStep && index === next;
+        el.classList.toggle("text-reflow-teal", active);
+        el.classList.toggle("text-muted", !active);
+      });
+      if (next === stepRef.current) return;
+      stepRef.current = next;
+      if (lineRef.current) lineRef.current.textContent = STEPS[next].line;
+      nameRefs.current.forEach((el, index) => {
+        if (!el) return;
+        const active = index === next;
+        el.classList.toggle("text-reflow-teal", active);
+        el.classList.toggle("text-muted", !active);
+      });
+      descRefs.current.forEach((el, index) => {
+        if (el) el.hidden = index !== next;
+      });
+    };
+
     (async () => {
       const gsapMod = await import("gsap");
       const st = await import("gsap/ScrollTrigger");
       if (cancelled || !rootRef.current) return;
       const gsap = gsapMod.default;
       gsap.registerPlugin(st.ScrollTrigger);
+      st.ScrollTrigger.config({ ignoreMobileResize: true });
       const ctx = gsap.context(() => {
         const trigger = st.ScrollTrigger.create({
           trigger: rootRef.current,
           start: "top top",
           end: "+=300%",
           pin: true,
-          scrub: 0.4,
+          scrub: true,
           anticipatePin: 1,
-          invalidateOnRefresh: true,
-          onUpdate: (self) => {
-            setProgress(self.progress);
-            window.dispatchEvent(new CustomEvent("reflow:story", { detail: self.progress }));
-          },
+          onUpdate: (self) => paint(self.progress),
         });
         pinRef.current = { start: trigger.start, end: trigger.end };
         if (window.location.hash === "#how") {
@@ -104,34 +168,18 @@ export function HeroFlow() {
     };
   }, []);
 
-  const heroIn = reduced ? 1 : 1 - ramp(progress, 0.1, 0.16);
-  const chapterIn = reduced ? 0 : ramp(progress, 0.1, 0.16);
-  const diagramIn = reduced ? 1 : 1 - ramp(progress, 0.36, 0.46);
-  const moveIn = reduced ? 0 : ramp(progress, 0.38, 0.48) * (1 - ramp(progress, 0.52, 0.62));
-  const rescueIn = reduced ? 0 : ramp(progress, 0.54, 0.64) * (1 - ramp(progress, 0.68, 0.78));
-  const proveIn = reduced ? 0 : ramp(progress, 0.7, 0.82);
-  const step = progress < 0.42 ? 0 : progress < 0.56 ? 1 : progress < 0.72 ? 2 : 3;
-  const handoff = easeOut(chapterIn);
-
   return (
-    <>
+    <div className={reduced ? "story-reduced" : undefined}>
       <section
         ref={rootRef}
-        id={reduced ? "story" : "how"}
+        id="how"
         data-screen="hero"
-        className="relative h-svh overflow-hidden bg-canvas"
+        className="story-hero relative bg-canvas"
       >
-        <div
-          className="flex h-full flex-col px-4 pt-16 sm:px-6"
-          style={{ transform: `translateY(${-ramp(progress, 0.9, 1) * 32}px)` }}
-        >
+        <div ref={shellRef} className="flex min-h-svh flex-col px-4 pt-16 sm:px-6 lg:h-full lg:min-h-0">
           <div className="mx-auto grid w-full max-w-[1120px] flex-1 content-center items-center gap-8 lg:grid-cols-2 lg:gap-16">
             <div className="relative min-h-[148px]">
-              <div
-                style={{ opacity: heroIn, transform: `translateY(${(1 - heroIn) * -16}px)` }}
-                className={heroIn < 0.4 ? "pointer-events-none" : undefined}
-                aria-hidden={heroIn < 0.2}
-              >
+              <div ref={heroRef}>
                 <h1 className="max-w-[14ch] text-[32px] font-semibold leading-[1.05] tracking-[-0.02em] text-ink min-[735px]:text-[40px] min-[1069px]:text-[56px]">
                   Move patients. Rescue the medicine.
                 </h1>
@@ -164,53 +212,45 @@ export function HeroFlow() {
                 </div>
               </div>
 
-              <div
-                style={{ opacity: chapterIn, transform: `translateY(${(1 - handoff) * 16}px)` }}
-                className={cn("absolute inset-0", chapterIn < 0.4 && "pointer-events-none")}
-                aria-hidden={chapterIn < 0.2}
-              >
+              <div ref={chapterRef} aria-hidden className="pointer-events-none absolute inset-0 opacity-0">
                 <p className="text-xs text-muted">How it works</p>
                 <ol className="mt-6 flex gap-4 overflow-x-auto lg:flex-col lg:gap-2">
-                  {STEPS.map((item, index) => {
-                    const active = index === step;
-                    return (
-                      <li key={item.id}>
-                        <p
-                          className={cn(
-                            "text-xl font-semibold tracking-[-0.01em]",
-                            active ? "text-reflow-teal" : "text-muted",
-                          )}
-                        >
-                          {item.name}
-                        </p>
-                        {active ? (
-                          <p className="mt-2 hidden max-w-xs text-sm text-muted lg:block">{item.line}</p>
-                        ) : null}
-                      </li>
-                    );
-                  })}
+                  {STEPS.map((item, index) => (
+                    <li key={item.id}>
+                      <p
+                        ref={(node) => {
+                          nameRefs.current[index] = node;
+                        }}
+                        className="text-xl font-semibold tracking-[-0.01em] text-muted"
+                      >
+                        {item.name}
+                      </p>
+                      <p
+                        ref={(node) => {
+                          descRefs.current[index] = node;
+                        }}
+                        hidden
+                        className="mt-2 max-w-xs text-sm text-muted"
+                      >
+                        {item.line}
+                      </p>
+                    </li>
+                  ))}
                 </ol>
               </div>
             </div>
 
             <div className="relative mx-auto h-[200px] w-full max-w-[420px] sm:h-[320px] lg:h-[360px] lg:max-w-[480px]">
-              <div
-                className="absolute inset-0"
-                style={{
-                  opacity: diagramIn,
-                  transform: `scale(${0.96 + diagramIn * 0.04})`,
-                }}
-                aria-hidden={diagramIn < 0.15}
-              >
+              <div ref={pillsRef} className="absolute inset-0">
                 <HeroPills />
               </div>
-              <Scene show={moveIn}>
+              <Scene layerRef={moveRef}>
                 <Stage index={1} />
               </Scene>
-              <Scene show={rescueIn}>
+              <Scene layerRef={rescueRef}>
                 <Stage index={2} />
               </Scene>
-              <Scene show={proveIn}>
+              <Scene layerRef={proveRef}>
                 <Stage index={3} compact />
               </Scene>
             </div>
@@ -219,21 +259,13 @@ export function HeroFlow() {
           <div className="mx-auto w-full max-w-[1120px] shrink-0 pb-3 pt-2 sm:pb-6 sm:pt-4">
             <div>
               <div className="relative h-16">
-                <div
-                  className="absolute inset-0 grid grid-cols-3 gap-4"
-                  style={{ opacity: heroIn }}
-                  aria-hidden={heroIn < 0.2}
-                >
+                <div ref={statsRef} className="absolute inset-0 grid grid-cols-3 gap-4">
                   <Stat value={String(counts.beds)} label="beds freed" layer="L1" />
                   <Stat value={String(counts.kits)} label="kits rescued" layer="L1" />
                   <Stat value={`${counts.co2.toFixed(1)} t`} label="CO₂ saved" layer="L2" />
                 </div>
-                <p
-                  className="absolute inset-0 flex items-center text-sm text-muted"
-                  style={{ opacity: chapterIn }}
-                  aria-hidden={chapterIn < 0.2}
-                >
-                  {STEPS[step].line}
+                <p ref={lineRef} className="absolute inset-0 flex items-center text-sm text-muted opacity-0">
+                  {STEPS[0].line}
                 </p>
               </div>
               <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-hairline pt-4">
@@ -241,44 +273,54 @@ export function HeroFlow() {
                   {STEPS.map((item, index) => (
                     <li
                       key={item.id}
-                      className={cn(
-                        "text-xs font-semibold",
-                        !reduced && progress > 0.12 && index === step ? "text-reflow-teal" : "text-muted",
-                      )}
+                      ref={(node) => {
+                        railRefs.current[index] = node;
+                      }}
+                      className="text-xs font-semibold text-muted"
                     >
                       {item.name}
                     </li>
                   ))}
                 </ol>
-                <p className="text-xs text-muted" style={{ opacity: heroIn }}>
+                <p ref={captionRef} className="text-xs text-muted">
                   L1/L2 illustration, not a bill · 10Alytics Global Hackathon 2026 · UN SDG 12
                 </p>
-                {chapterIn > 0.45 ? (
-                  <a href="/app/moves" className="text-sm font-semibold text-action sm:ml-auto">
-                    Open a sample decision
-                  </a>
-                ) : null}
+                <a
+                  ref={sampleRef}
+                  href="/app/moves"
+                  className="pointer-events-none text-sm font-semibold text-action opacity-0 sm:ml-auto"
+                >
+                  Open a sample decision
+                </a>
               </div>
             </div>
           </div>
         </div>
       </section>
-      {reduced ? (
-        <section id="chapters" className="relative z-10 -mt-8 bg-canvas">
-          <ChapterList />
-        </section>
-      ) : null}
-    </>
+      <div id="chapters" className="story-chapters bg-canvas">
+        <ChapterList />
+      </div>
+    </div>
   );
 }
 
-function Scene({ show, children }: { show: number; children: React.ReactNode }) {
+function place(node: HTMLElement | null, opacity: number, y: number, scale = 1) {
+  if (!node) return;
+  node.style.opacity = String(opacity);
+  node.style.transform = scale === 1 ? `translate3d(0, ${y}px, 0)` : `translate3d(0, ${y}px, 0) scale(${scale})`;
+  if (opacity < 0.4) node.style.pointerEvents = "none";
+  else node.style.pointerEvents = "";
+}
+
+function Scene({
+  layerRef,
+  children,
+}: {
+  layerRef: RefObject<HTMLDivElement | null>;
+  children: React.ReactNode;
+}) {
   return (
-    <div
-      className={cn("absolute inset-0 overflow-hidden", show < 0.4 && "pointer-events-none")}
-      style={{ opacity: show, transform: `translateY(${(1 - Math.min(1, show)) * 16}px)` }}
-      aria-hidden={show < 0.4}
-    >
+    <div ref={layerRef} className="pointer-events-none absolute inset-0 overflow-hidden opacity-0">
       {children}
     </div>
   );

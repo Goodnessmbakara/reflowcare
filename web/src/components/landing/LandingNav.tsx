@@ -10,36 +10,26 @@ import { useAuth } from "@/lib/auth-context";
 import { ROLE_SHORT_LABELS } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-function jumpSimulator(event: React.MouseEvent) {
-  event.preventDefault();
-  window.dispatchEvent(new CustomEvent("reflow:jump", { detail: "simulator" }));
-}
-
 export function LandingNav() {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const { account, status, signOut } = useAuth();
 
   useEffect(() => {
-    const sync = (y: number) => setScrolled(y > 8);
-    const onScroll = () => sync(window.scrollY);
-    const onLenis = (event: Event) => sync((event as CustomEvent<number>).detail ?? window.scrollY);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("reflow:scroll", onLenis);
-    return () => {
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("reflow:scroll", onLenis);
-    };
+    const sync = () => setScrolled(window.scrollY > 8);
+    sync();
+    window.addEventListener("scroll", sync, { passive: true });
+    return () => window.removeEventListener("scroll", sync);
   }, []);
 
   return (
     <header
       className={cn(
         "fixed inset-x-0 top-0 z-40 transition-[background-color,border-color,box-shadow] duration-300 ease-out",
+        "max-lg:border-b max-lg:border-hairline max-lg:bg-paper",
         scrolled
-          ? "border-b border-hairline bg-paper/90 backdrop-blur-md"
-          : "border-b border-transparent bg-canvas/55 backdrop-blur-md",
+          ? "lg:border-b lg:border-hairline lg:bg-paper/90 lg:backdrop-blur-md"
+          : "lg:border-b lg:border-transparent lg:bg-canvas/80 lg:backdrop-blur-md",
       )}
     >
       <div className="mx-auto flex h-16 max-w-[1120px] items-center gap-6 px-4 sm:px-6">
@@ -58,11 +48,6 @@ export function LandingNav() {
             ready={status === "authenticated"}
             onSignOut={() => void signOut()}
           />
-          <Button asChild size="landing" className="h-10 px-4 text-sm">
-            <a href="#simulator" onClick={jumpSimulator}>
-              {"See your country's savings"}
-            </a>
-          </Button>
         </nav>
         <button
           type="button"
@@ -106,17 +91,6 @@ export function LandingNav() {
                 void signOut();
               }}
             />
-            <Button asChild size="landing" className="mt-4 h-10 w-full px-4 text-sm">
-              <a
-                href="#simulator"
-                onClick={(event) => {
-                  setOpen(false);
-                  jumpSimulator(event);
-                }}
-              >
-                {"See your country's savings"}
-              </a>
-            </Button>
             <p className="mt-auto pt-8 text-xs text-muted">
               10Alytics Global Hackathon 2026 · UN SDG 12
             </p>
@@ -141,15 +115,9 @@ function AccountSlot({
   const [open, setOpen] = useState(false);
   if (!ready || !account) {
     return (
-      <Link
-        href="/login"
-        className={cn(
-          "text-sm text-muted transition-colors duration-300 ease-out hover:text-ink",
-          stacked && "flex h-12 items-center",
-        )}
-      >
-        Sign in
-      </Link>
+      <Button asChild size="landing" className={cn("h-10 px-4 text-sm", stacked && "mt-4 w-full")}>
+        <Link href="/login">Sign in</Link>
+      </Button>
     );
   }
   if (stacked) {
