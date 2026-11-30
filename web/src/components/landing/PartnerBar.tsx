@@ -45,7 +45,7 @@ export function PartnerBar() {
           Benchmarked Against
           <div>Public Data From</div>
         </div>
-        <ul className="flex flex-wrap items-center justify-center gap-x-8 gap-y-5 opacity-80 grayscale transition-[filter,opacity] duration-300 hover:opacity-100 hover:grayscale-0 md:justify-end lg:gap-x-10">
+        <ul className="flex flex-wrap items-center justify-center gap-x-8 gap-y-5 opacity-90 md:justify-end lg:gap-x-10">
           {PARTNERS.map((partner) => (
             <li key={partner.name}>
               <a
