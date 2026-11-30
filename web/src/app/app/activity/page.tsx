@@ -50,7 +50,7 @@ export default function ActivityPage() {
       setMode(live ? "n8n webhooks configured" : "local copy, n8n asleep");
       setError(null);
     } catch {
-      setError("Robot activity did not load.");
+      setError("Automations did not load.");
     } finally {
       setLoading(false);
     }
@@ -126,30 +126,42 @@ export default function ActivityPage() {
   return (
     <div>
       <PageHeader
-        title="Robot activity"
+        title="Automations"
         lede="Emails the n8n robots sent, who they reached, and the approvals that came back."
       />
-      <WorkflowPulse className="mb-6" />
-      <p className="mb-6 text-sm text-muted">
+      <WorkflowPulse className="mb-8" />
+      <p className="mb-4 text-sm text-muted">
         Delivery path: {mode}.
       </p>
-      <label className="mb-8 block max-w-xs">
-        <span className="text-xs font-semibold text-muted">Event</span>
-        <select className="field mt-2" value={kind} onChange={(event) => setKind(event.target.value)}>
-          <option value="all">All events</option>
-          {Object.entries(COPY).map(([id, item]) => (
-            <option key={id} value={id}>
-              {item.label}
-            </option>
-          ))}
-        </select>
-      </label>
+      <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+        <label className="block w-full max-w-xs">
+          <span className="text-xs font-semibold text-muted">Event</span>
+          <select className="field mt-2" value={kind} onChange={(event) => setKind(event.target.value)}>
+            <option value="all">All events</option>
+            {Object.entries(COPY).map(([id, item]) => (
+              <option key={id} value={id}>
+                {item.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        {!loading && !error && rows.length > 0 && !failed ? (
+          <button
+            type="button"
+            className="pb-2.5 text-sm font-semibold text-action"
+            onClick={() => void dispatch()}
+            disabled={busy}
+          >
+            {busy ? "Dispatching…" : "Dispatch again"}
+          </button>
+        ) : null}
+      </div>
 
-      {loading ? <LoadingBlock label="Loading robot activity…" /> : null}
+      {loading ? <LoadingBlock label="Loading automations…" /> : null}
       {!loading && error ? <ErrorBlock message={error} onRetry={() => void load()} /> : null}
       {!loading && !error && rows.length === 0 ? (
         <div className="space-y-4">
-          <EmptyBlock title="No robot activity in this period." />
+          <EmptyBlock title="No automations in this period." />
           <Button onClick={() => void dispatch()} disabled={busy}>
             {busy ? "Dispatching…" : "Dispatch robots"}
           </Button>
@@ -157,55 +169,43 @@ export default function ActivityPage() {
       ) : null}
 
       {!loading && !error && rows.length > 0 ? (
-        <>
-          {!failed ? (
-            <button
-              type="button"
-              className="mb-6 text-sm font-semibold text-action"
-              onClick={() => void dispatch()}
-              disabled={busy}
-            >
-              Dispatch again
-            </button>
-          ) : null}
-          <ol className="relative border-l border-hairline pl-6">
-            {rows.map((event, index) => {
-              const meta = COPY[event.action || ""] || { label: event.action || "Event", href: "/app" };
-              const failedRow = event.allowed === false;
-              const who = recipient(event.action || "");
-              return (
-                <li key={event.id || `${event.action}-${index}`} className="mb-6">
-                  <span
-                    className={cn(
-                      "absolute -left-1 mt-2 h-2 w-2 rounded-full",
-                      failedRow ? "bg-health-red" : "bg-reflow-teal",
-                    )}
-                    aria-hidden
-                  />
-                  <p className="text-xs text-muted">{when(event.ts)}</p>
-                  <p className="mt-2 text-sm font-semibold text-ink">
-                    {failedRow ? "Failed to deliver" : meta.label}
-                    {failedRow ? <span className="ml-2 text-watch">Watch</span> : null}
-                  </p>
-                  <p className="mt-2 text-sm text-ink">{payloadLine(event, who)}</p>
-                  <p className="mt-2 text-xs text-muted">
-                    {event.role ? ROLE_LABELS[event.role as Role] || event.role : "Robot"} · {site.iso3}
-                  </p>
-                  <div className="mt-2 flex flex-wrap gap-4">
-                    <Link href={meta.href} className="text-sm font-semibold text-action">
-                      Open decision
-                    </Link>
-                    {failedRow ? (
-                      <Button onClick={() => void resend(event)} disabled={busy}>
-                        Resend
-                      </Button>
-                    ) : null}
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
-        </>
+        <ol className="relative border-l border-hairline pl-6">
+          {rows.map((event, index) => {
+            const meta = COPY[event.action || ""] || { label: event.action || "Event", href: "/app" };
+            const failedRow = event.allowed === false;
+            const who = recipient(event.action || "");
+            return (
+              <li key={event.id || `${event.action}-${index}`} className="mb-8 last:mb-0">
+                <span
+                  className={cn(
+                    "absolute -left-1 mt-2 h-2 w-2 rounded-full",
+                    failedRow ? "bg-health-red" : "bg-reflow-teal",
+                  )}
+                  aria-hidden
+                />
+                <p className="text-xs text-muted">{when(event.ts)}</p>
+                <p className="mt-1.5 text-sm font-semibold text-ink">
+                  {failedRow ? "Failed to deliver" : meta.label}
+                  {failedRow ? <span className="ml-2 text-watch">Watch</span> : null}
+                </p>
+                <p className="mt-1.5 text-sm text-ink">{payloadLine(event, who)}</p>
+                <p className="mt-1.5 text-xs text-muted">
+                  {event.role ? ROLE_LABELS[event.role as Role] || event.role : "Robot"} · {site.iso3}
+                </p>
+                <div className="mt-3 flex flex-wrap gap-4">
+                  <Link href={meta.href} className="text-sm font-semibold text-action">
+                    Open decision
+                  </Link>
+                  {failedRow ? (
+                    <Button onClick={() => void resend(event)} disabled={busy}>
+                      Resend
+                    </Button>
+                  ) : null}
+                </div>
+              </li>
+            );
+          })}
+        </ol>
       ) : null}
     </div>
   );

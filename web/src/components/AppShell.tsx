@@ -16,7 +16,7 @@ const NAV = [
   { href: "/app/moves", label: "Moves" },
   { href: "/app/rescue", label: "Rescue" },
   { href: "/app/receipts", label: "Receipts" },
-  { href: "/app/activity", label: "Activity" },
+  { href: "/app/activity", label: "Automations" },
 ];
 
 function isActive(pathname: string, href: string) {
