@@ -27,8 +27,8 @@ export function PhilosophySection() {
               <span className="text-sm font-bold text-[#004058]">212</span>
               <span className="text-sm font-medium text-slate-700">Regional Networks</span>
             </div>
-            <div className="inline-flex items-center gap-2 rounded-full border border-red-100 bg-red-50 px-5 py-2.5 text-sm font-semibold text-red-700 shadow-xs">
-              <span className="h-2 w-2 animate-pulse rounded-full bg-rose-500" />
+            <div className="inline-flex items-center gap-2 rounded-full border border-red-100 bg-red-50 px-5 py-2.5 text-sm font-semibold text-[#D02125] shadow-xs">
+              <span className="h-2 w-2 animate-pulse rounded-full bg-[#D02125]" />
               <span>6-Month Nurse Burnout Alert</span>
             </div>
           </div>

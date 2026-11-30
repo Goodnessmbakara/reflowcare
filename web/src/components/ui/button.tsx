@@ -11,8 +11,8 @@ const buttonVariants = cva(
       variant: {
         primary: "bg-[#0F8A7A] text-white shadow-sm hover:bg-[#0a6e62]",
         secondary: "border border-slate-200 bg-slate-50 text-slate-800 hover:bg-slate-100",
-        destructive: "bg-[#9E2F36] text-white hover:bg-[#004058]",
-        quiet: "bg-red-50 text-[#9E2F36]",
+        destructive: "bg-[#D02125] text-white hover:bg-[#004058]",
+        quiet: "bg-red-50 text-[#D02125]",
         ghost: "bg-transparent text-slate-800",
         link: "h-auto rounded-none bg-transparent px-0 text-[#0C6B80] underline-offset-4 hover:underline",
       },

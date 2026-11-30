@@ -3,13 +3,13 @@ import { cn } from "@/lib/utils";
 import { STRAIN_LABEL, type Strain } from "@/lib/models";
 
 const TONE: Record<Strain, string> = {
-  critical: "border border-red-100 bg-red-50 text-[#9E2F36]",
+  critical: "border border-red-100 bg-red-50 text-[#D02125]",
   watch: "border border-amber-100 bg-amber-50 text-[#B45309]",
   clear: "border border-emerald-100 bg-emerald-50 text-[#157A4B]",
 };
 
 const DOT: Record<Strain, string> = {
-  critical: "bg-[#9E2F36]",
+  critical: "bg-[#D02125]",
   watch: "bg-[#B45309]",
   clear: "bg-[#0F8A7A]",
 };

@@ -44,8 +44,8 @@ export function ErrorBlock({
   onRetry: () => void;
 }) {
   return (
-    <div role="alert" className="rounded-2xl border border-[#9E2F36]/30 bg-white p-6 shadow-xs">
-      <p className="text-sm text-[#9E2F36]">{message}</p>
+    <div role="alert" className="rounded-2xl border border-[#D02125]/30 bg-white p-6 shadow-xs">
+      <p className="text-sm text-[#D02125]">{message}</p>
       <Button className="mt-4" onClick={onRetry}>
         Retry
       </Button>

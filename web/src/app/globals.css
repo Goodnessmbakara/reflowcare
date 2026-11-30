@@ -3,7 +3,7 @@
 :root {
   --reflow-teal: #004058;
   --reflow-light-teal: #006680;
-  --health-red: #9e2f36;
+  --health-red: #d02125;
   --eco-teal: #0f8a7a;
   --electric: #0066ff;
   --ink: #12262e;
@@ -30,7 +30,7 @@
 
 @theme inline {
   --color-reflow-teal: #004058;
-  --color-health-red: #9e2f36;
+  --color-health-red: #d02125;
   --color-eco-teal: #0f8a7a;
   --color-electric: #0066ff;
   --color-ink: #12262e;

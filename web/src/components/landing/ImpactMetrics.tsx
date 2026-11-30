@@ -5,11 +5,11 @@ export function ImpactMetrics() {
       id="impact"
     >
       <div className="mx-auto flex max-w-4xl flex-col items-center text-center">
-        <span className="mb-3 rounded-full border border-red-100 bg-red-50 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-[#9E2F36]">
+        <span className="mb-3 rounded-full border border-red-100 bg-red-50 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-[#D02125]">
           VERIFIED FINANCIAL &amp; GREEN IMPACT
         </span>
         <h2 className="mb-12 text-3xl font-extrabold tracking-tight text-slate-900 md:text-4xl">
-          See What <span className="text-[#9E2F36]">Your Hospital Network Can Save</span>
+          See What <span className="text-[#D02125]">Your Hospital Network Can Save</span>
         </h2>
 
         <div className="w-full space-y-4">
@@ -20,7 +20,7 @@ export function ImpactMetrics() {
               <span className="font-mono text-xs font-bold tracking-wider text-slate-300">✕ ✕ ✕</span>
             </div>
             <div className="flex items-center justify-center gap-3 rounded-full border border-slate-200/80 bg-white px-6 py-4 shadow-md md:col-span-4">
-              <span className="text-2xl font-black tracking-tight text-[#9E2F36]">&gt;£480M</span>
+              <span className="text-2xl font-black tracking-tight text-[#D02125]">&gt;£480M</span>
               <div className="text-left text-[11px] font-medium leading-tight text-slate-600">
                 · Annual UK medicine waste we help prevent
               </div>
@@ -36,7 +36,7 @@ export function ImpactMetrics() {
 
           <div className="grid grid-cols-1 items-center gap-4 md:grid-cols-12">
             <div className="flex items-center justify-between rounded-full border border-slate-200/80 bg-white px-8 py-4 shadow-xs md:col-span-5">
-              <span className="text-2xl font-extrabold tracking-tight text-[#9E2F36] md:text-3xl">
+              <span className="text-2xl font-extrabold tracking-tight text-[#D02125] md:text-3xl">
                 £562+
               </span>
               <span className="max-w-[140px] text-right text-[11px] font-medium leading-tight text-slate-500">
@@ -50,7 +50,7 @@ export function ImpactMetrics() {
                 +
               </div>
             </div>
-            <div className="flex items-center justify-between rounded-full bg-[#9E2F36] px-8 py-4 text-white shadow-lg md:col-span-5">
+            <div className="flex items-center justify-between rounded-full bg-[#D02125] px-8 py-4 text-white shadow-lg md:col-span-5">
               <span className="text-2xl font-extrabold tracking-tight md:text-3xl">40 kWh · 400L</span>
               <span className="max-w-[150px] text-right text-[11px] font-normal leading-tight text-white">
                 Electricity and clean water saved per freed bed-days

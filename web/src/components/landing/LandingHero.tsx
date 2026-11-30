@@ -183,7 +183,7 @@ export function LandingHero() {
             type="button"
             onClick={() => void estimate()}
             disabled={phase === "running"}
-            className="group flex w-full items-center justify-center gap-2 rounded-full bg-[#9E2F36] px-6 py-3 text-sm font-bold text-white shadow-md transition-all hover:bg-[#004058] active:scale-95 disabled:opacity-70 sm:w-auto"
+            className="group flex w-full items-center justify-center gap-2 rounded-full bg-[#D02125] px-6 py-3 text-sm font-bold text-white shadow-md transition-all hover:bg-[#004058] active:scale-95 disabled:opacity-70 sm:w-auto"
           >
             <span>{phase === "running" ? "Running rescue…" : "Run 15-Second Rescue"}</span>
             <span className="flex h-5 w-5 items-center justify-center rounded-full bg-white/20 text-xs transition-transform group-hover:translate-x-0.5">
@@ -204,12 +204,12 @@ export function LandingHero() {
             </div>
           ) : null}
           {phase === "error" ? (
-            <div role="alert" className="rounded-2xl border border-[#9E2F36] bg-white p-6 text-left">
-              <p className="text-sm text-[#9E2F36]">{error}</p>
+            <div role="alert" className="rounded-2xl border border-[#D02125] bg-white p-6 text-left">
+              <p className="text-sm text-[#D02125]">{error}</p>
               <button
                 type="button"
                 onClick={() => void estimate()}
-                className="mt-4 rounded-full bg-[#9E2F36] px-5 py-2.5 text-xs font-semibold text-white"
+                className="mt-4 rounded-full bg-[#D02125] px-5 py-2.5 text-xs font-semibold text-white"
               >
                 Retry
               </button>
@@ -304,7 +304,7 @@ function OrbitalGraphic() {
         <div className="relative flex flex-col items-center">
           <div className="relative">
             <span className="text-3xl font-black tracking-tighter text-[#004058]">R</span>
-            <span className="absolute -right-2 -top-1 text-sm font-black text-[#9E2F36]">+</span>
+            <span className="absolute -right-2 -top-1 text-sm font-black text-[#D02125]">+</span>
           </div>
           <div className="mt-0.5 h-1 w-12 rounded-full bg-gradient-to-r from-[#004058] to-[#0066FF]" />
           <span className="mt-1 text-[9px] font-bold uppercase tracking-widest text-[#004058]">

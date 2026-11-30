@@ -50,7 +50,7 @@ export function CapacityIllustration() {
       />
 
       {/* Clinical pulse dot */}
-      <circle cx="53" cy="17" r="4" fill="#9E2F36" stroke="#FFFFFF" strokeWidth="1.5" />
+      <circle cx="53" cy="17" r="4" fill="#D02125" stroke="#FFFFFF" strokeWidth="1.5" />
     </svg>
   );
 }
@@ -102,7 +102,7 @@ export function SupplyIllustration() {
       />
 
       {/* Solid red medical cross badge */}
-      <circle cx="54" cy="17" r="6.5" fill="#9E2F36" stroke="#FFFFFF" strokeWidth="1.6" />
+      <circle cx="54" cy="17" r="6.5" fill="#D02125" stroke="#FFFFFF" strokeWidth="1.6" />
       <path
         d="M54 14v6M51 17h6"
         stroke="#FFFFFF"

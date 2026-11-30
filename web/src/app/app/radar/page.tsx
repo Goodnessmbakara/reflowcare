@@ -271,7 +271,7 @@ function RadarScreen() {
 
       {traps.length ? (
         <section className="mt-12 rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm md:p-8">
-          <span className="mb-3 inline-flex rounded-full border border-red-100 bg-red-50 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-[#9E2F36]">
+          <span className="mb-3 inline-flex rounded-full border border-red-100 bg-red-50 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-[#D02125]">
             Data integrity
           </span>
           <h2 className="text-lg font-extrabold tracking-tight text-slate-900">Keep the traps visible</h2>
@@ -406,9 +406,9 @@ function HospitalPanel({
             <Line
               type="monotone"
               dataKey="burnout"
-              stroke={tone === "critical" ? "#9E2F36" : tone === "watch" ? "#B45309" : "#0F8A7A"}
+              stroke={tone === "critical" ? "#D02125" : tone === "watch" ? "#B45309" : "#0F8A7A"}
               strokeWidth={2.5}
-              dot={{ r: 3, strokeWidth: 0, fill: tone === "critical" ? "#9E2F36" : "#0F8A7A" }}
+              dot={{ r: 3, strokeWidth: 0, fill: tone === "critical" ? "#D02125" : "#0F8A7A" }}
               isAnimationActive={!reduce}
             />
           </LineChart>

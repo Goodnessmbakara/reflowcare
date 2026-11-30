@@ -65,12 +65,12 @@ export function InterceptorDemo() {
                 ? "bg-emerald-600 text-white"
                 : status === "running"
                   ? "bg-slate-600 text-white"
-                  : "bg-[#F3F7F8] text-[#9E2F36] hover:bg-slate-200",
+                  : "bg-[#F3F7F8] text-[#D02125] hover:bg-slate-200",
             )}
           >
             {status === "idle" ? (
               <>
-                <span className="h-2.5 w-2.5 animate-ping rounded-full bg-[#9E2F36]" />
+                <span className="h-2.5 w-2.5 animate-ping rounded-full bg-[#D02125]" />
                 TEST ORDER: BUY 500 NEW SURGICAL KITS (£75,000)
               </>
             ) : null}

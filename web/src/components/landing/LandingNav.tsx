@@ -8,14 +8,6 @@ import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { useAuth } from "@/lib/auth-context";
 import { cn } from "@/lib/utils";
 
-const NAV = [
-  { href: "#hero", label: "Home", active: true },
-  { href: "#philosophy", label: "How it works" },
-  { href: "#philosophy", label: "Bed capacity" },
-  { href: "#impact", label: "Supply Rescue" },
-  { href: "#interceptor", label: "Live Alerts" },
-];
-
 export function LandingNav() {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -39,32 +31,6 @@ export function LandingNav() {
         <Link href="/" className="shrink-0" aria-label="ReflowCare Home">
           <Logo priority className="h-10 w-auto" />
         </Link>
-
-        <nav
-          aria-label="Main Navigation"
-          className="hidden items-center gap-1 rounded-full border border-slate-200/80 bg-[#F1F5F9]/80 px-2 py-1.5 text-xs font-medium text-slate-600 shadow-sm md:flex"
-        >
-          {NAV.map((item) =>
-            item.active ? (
-              <a
-                key={item.label}
-                href={item.href}
-                className="flex items-center gap-1.5 rounded-full bg-blue-50 px-4 py-1.5 font-semibold text-[#0F8A7A] shadow-xs transition-all"
-              >
-                <span className="h-1.5 w-1.5 rounded-full bg-[#0F8A7A]" />
-                {item.label}
-              </a>
-            ) : (
-              <a
-                key={item.label}
-                href={item.href}
-                className="flex items-center gap-1 rounded-full px-3.5 py-1.5 font-medium text-[#0F8A7A] transition-colors hover:text-slate-900"
-              >
-                <span className="text-[#0F8A7A]">•</span> {item.label}
-              </a>
-            ),
-          )}
-        </nav>
 
         <div className="hidden shrink-0 items-center gap-4 md:flex">
           <AccountActions
@@ -99,30 +65,18 @@ export function LandingNav() {
               <X size={20} strokeWidth={1.75} />
             </button>
           </div>
-          <nav aria-label="Mobile" className="mt-8 flex flex-1 flex-col gap-2">
-            {NAV.map((item) => (
-              <a
-                key={item.label}
-                href={item.href}
-                onClick={() => setOpen(false)}
-                className="flex h-12 items-center text-sm text-slate-800"
-              >
-                {item.label}
-              </a>
-            ))}
-            <div className="mt-4 border-t border-slate-100 pt-4">
-              <AccountActions
-                account={account}
-                ready={status === "authenticated"}
-                stacked
-                onSignOut={() => {
-                  setOpen(false);
-                  void signOut();
-                }}
-                onNavigate={() => setOpen(false)}
-              />
-            </div>
-          </nav>
+          <div className="mt-8 flex flex-1 flex-col">
+            <AccountActions
+              account={account}
+              ready={status === "authenticated"}
+              stacked
+              onSignOut={() => {
+                setOpen(false);
+                void signOut();
+              }}
+              onNavigate={() => setOpen(false)}
+            />
+          </div>
         </DialogContent>
       </Dialog>
     </header>
