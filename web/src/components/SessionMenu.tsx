@@ -14,6 +14,8 @@ import {
   SNAPSHOT_COUNTRIES,
   snapshotCountryName,
   snapshotSystemByCode,
+  snapshotSystemListLabel,
+  snapshotSystemPlaceName,
 } from "@/lib/snapshot-data";
 import { ROLE_LABELS } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -45,11 +47,14 @@ export function SessionMenu() {
   const countryName = site.iso3 ? snapshotCountryName(site.iso3) : null;
   const locationName =
     site.name ||
-    activeSystem?.label ||
+    (activeSystem ? snapshotSystemListLabel(activeSystem) : null) ||
     countryName ||
     facility?.facilityName ||
     null;
-  const locationCode = site.systemCode || activeSystem?.system_code || site.iso3 || facility?.systemCode || null;
+  const locationPlace =
+    (activeSystem ? snapshotSystemListLabel(activeSystem) : null) ||
+    (site.systemCode ? snapshotSystemPlaceName(site.systemCode) : null) ||
+    null;
   const locationIso3 = site.iso3 || facility?.iso3 || "";
   const locationBeds = activeSystem?.bed_count || (facility?.iso3 === locationIso3 ? facility.bedCount : null);
 
@@ -121,7 +126,7 @@ export function SessionMenu() {
             {countryName || "Pick a country"}
           </span>
           <span className="block truncate text-xs font-semibold text-[#0F8A7A]">
-            {locationCode || "Change country"}
+            {locationPlace || "Change country"}
           </span>
         </span>
         <select
@@ -176,9 +181,9 @@ export function SessionMenu() {
             </Link>
           </div>
 
-          {locationCode ? (
+          {locationPlace ? (
             <p className="mt-4 text-base text-muted">
-              Network {locationCode} · full dashboard access
+              {locationPlace} network · full dashboard access
             </p>
           ) : (
             <p className="mt-4 text-base text-muted">{ROLE_LABELS[role]}</p>

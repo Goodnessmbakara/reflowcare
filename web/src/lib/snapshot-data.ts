@@ -291,6 +291,29 @@ export function snapshotSystemPlaceName(systemCode: string | null | undefined): 
   return systemCode.trim().toUpperCase();
 }
 
+/** Dropdown / list label without internal R-codes, e.g. "Southern" or "India · Southern". */
+export function snapshotSystemListLabel(
+  row: {
+    zone_name?: string | null;
+    label?: string | null;
+    country_name?: string | null;
+    area_type?: string | null;
+    system_name?: string | null;
+  },
+  opts?: { includeCountry?: boolean },
+): string {
+  const place =
+    row.zone_name ||
+    row.label?.replace(/\s·\sR\d+$/i, "").trim() ||
+    row.area_type ||
+    row.system_name ||
+    "Hospital network";
+  if (opts?.includeCountry && row.country_name && place && !place.startsWith(row.country_name)) {
+    return `${row.country_name} · ${place}`;
+  }
+  return place;
+}
+
 /** e.g. IND-R03 → IND-R04 becomes "Southern → Eastern / Central / NE". */
 export function formatSwapRoute(
   donor: string | null | undefined,

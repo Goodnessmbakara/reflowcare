@@ -299,7 +299,7 @@ export function HeroFlow() {
                   ))}
                 </ol>
                 <p ref={captionRef} className="text-xs text-muted">
-                  L1/L2 illustration, not a bill · 10Alytics Global Hackathon 2026 · UN SDG 12
+                  Sample story, not a bill · 10Alytics Global Hackathon 2026 · UN SDG 12
                 </p>
                 <a
                   ref={sampleRef}

@@ -248,20 +248,17 @@ function RadarScreen() {
                           className="text-left text-slate-900"
                           onClick={() => setSelected(region.system_code)}
                         >
-                          <span className="block font-semibold tracking-tight">{region.name}</span>
+                          <span className="block font-semibold tracking-tight">
+                            {region.zone_name || region.name}
+                          </span>
                           <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px]">
-                            <span className="font-mono text-slate-400">{region.system_code}</span>
-                            {region.zone_name ? (
-                              <span className="rounded-full bg-[#E7F4F2] px-2 py-0.5 font-semibold text-[#0F8A7A]">
-                                {region.zone_name}
-                              </span>
-                            ) : region.area_type ? (
+                            {region.zone_name && region.name !== region.zone_name ? (
+                              <span className="font-medium text-slate-500">{region.name}</span>
+                            ) : null}
+                            {region.area_type ? (
                               <span className="rounded-full bg-slate-100 px-2 py-0.5 font-semibold text-slate-600">
                                 {region.area_type}
                               </span>
-                            ) : null}
-                            {(region.label_layer || "L2") === "L2" && region.zone_name ? (
-                              <span className="font-medium text-slate-400">L2</span>
                             ) : null}
                           </span>
                         </button>
@@ -412,7 +409,7 @@ function HospitalPanel({
         {cliffStatus}.
       </p>
       <p className="mt-2 text-base text-slate-500">
-        These waits are a modelled 2024 picture for comparison across countries.
+        These waits are a 2024 estimate used to compare countries — not a live waiting list.
       </p>
       <p className="mt-6 text-sm font-semibold text-slate-500">
         Staff strain over the next 6 months
@@ -466,8 +463,8 @@ function HospitalPanel({
       {iso3 === "GBR" && uk ? (
         <p className="mt-3 text-base leading-relaxed text-slate-500">
           Latest England waiting-list note ({uk.label}): {uk.pathways_m} million pathways, median{" "}
-          {uk.median_weeks} weeks, {uk.pct_within_18w}% within 18 weeks. That figure sits beside the
-          modelled wait above, not inside it.
+          {uk.median_weeks} weeks, {uk.pct_within_18w}% within 18 weeks. That official figure sits
+          beside the estimate above, not inside it.
         </p>
       ) : null}
       <Button className="mt-6 w-full" variant={filtering ? "secondary" : "primary"} onClick={onFilter}>

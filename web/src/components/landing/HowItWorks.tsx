@@ -9,7 +9,7 @@ export const STEPS = [
   {
     id: "spot",
     name: "Spot",
-    line: "See the wait cliff and the burnout that shows up two quarters later.",
+    line: "Spot when waits and staff strain are about to get worse.",
   },
   {
     id: "move",
@@ -24,7 +24,7 @@ export const STEPS = [
   {
     id: "prove",
     name: "Prove",
-    line: "Count the money, electricity, water, and smoke, then issue the receipt.",
+    line: "Count the money, electricity, water, and carbon, then issue the receipt.",
   },
 ] as const;
 
@@ -33,7 +33,7 @@ const SAMPLE_RECEIPT = {
   documentId: "RC-SAMPLE",
   issuedAt: "2026-11-29T12:00:00.000Z",
   approver: "Director of Nursing",
-  alertRef: "n8n · paired move",
+  alertRef: "Approved patient move",
   fromTo: "City General → St. Mary's",
   money: 2235938,
   kwh: 68680,
@@ -52,15 +52,14 @@ export function Stage({ index, compact = false }: { index: number; compact?: boo
       <div className="rounded-2xl border border-hairline bg-paper p-6">
         <p className="text-xs font-semibold text-watch">Watch</p>
         <h3 className="mt-4 text-xl font-semibold tracking-[-0.01em] text-ink">
-          City General hits a wait cliff
+          City General’s waiting list is about to tip
         </h3>
         <p className="mt-4 text-base text-ink">
-          Elective wait is 19.3 weeks. Nurse burnout is 71 and still climbing. The watchdog calls
-          this two quarters before the emergency department drops.
+          Planned-care wait is 19.3 weeks. Staff strain is 71 and still climbing. The system flags
+          this months before the emergency department gets worse.
         </p>
         <p className="mt-6 text-xs text-muted">
-          L1 synthetic 2024 sample. Vacancy and burnout move together (r = +0.58). Not a live ward
-          feed.
+          Sample 2024 hospital data for the story — not a live ward feed.
         </p>
       </div>
     );
@@ -77,7 +76,7 @@ export function Stage({ index, compact = false }: { index: number; compact?: boo
           to: "St. Mary's",
           fromCaption: "19.3 week wait",
           toCaption: "18 open beds",
-          why: "Wait cliff on the busy site. Burnout is 71. The sister site can take 14 patients without a new wing.",
+          why: "The busy site’s waits are about to tip. Staff strain is 71. The sister hospital can take 14 patients without a new wing.",
           savings: { money: 1612378, kwh: 68680, liters: 686800, co2: 98.1 },
         }}
       />
@@ -134,7 +133,7 @@ function CompactReceipt() {
         ))}
       </dl>
       <p className="mt-4 text-xs text-muted">
-        L1 synthetic move. L2 unit costs. Sample certificate, not a bill.
+        Sample savings certificate — not a hospital bill.
       </p>
     </article>
   );

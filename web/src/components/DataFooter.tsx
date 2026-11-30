@@ -3,13 +3,13 @@ export function DataFooter() {
     <footer className="mt-auto bg-white px-4 py-8 sm:px-8">
       <div className="mx-auto max-w-[1440px] space-y-2 text-xs leading-relaxed text-slate-500">
         <p>
-          <span className="font-semibold text-[#004058]">L1.</span> Core regional performance and
-          workforce figures are the official 10Alytics 2026 synthetic Track 1 dataset (2018–2024).
+          <span className="font-semibold text-[#004058]">Hospital data.</span> Regional performance
+          and workforce figures come from the 10Alytics 2026 health dataset covering 2018–2024.
         </p>
         <p>
-          <span className="font-semibold text-[#0F8A7A]">L2.</span> Unit costs, 2025–2026 backlog
-          context, and eco factors come from cited public sources (NHS England RTT, The King’s Fund,
-          NPA, OECD, WHO GHO). They are never added into an unlabeled L1 total.
+          <span className="font-semibold text-[#0F8A7A]">Cost rates.</span> Money, power, water, and
+          carbon use published public rates (NHS England, The King’s Fund, NPA, OECD, WHO). They are
+          shown separately from the hospital performance figures.
         </p>
       </div>
     </footer>

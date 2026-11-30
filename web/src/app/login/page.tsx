@@ -8,7 +8,11 @@ import { DataFooter } from "@/components/DataFooter";
 import { Button } from "@/components/ui/button";
 import { api, type HospitalSystem } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
-import { SNAPSHOT_COUNTRIES, snapshotSystemsForCountry } from "@/lib/snapshot-data";
+import {
+  SNAPSHOT_COUNTRIES,
+  snapshotSystemListLabel,
+  snapshotSystemsForCountry,
+} from "@/lib/snapshot-data";
 
 function safeNext(raw: string | null) {
   if (!raw || !raw.startsWith("/") || raw.startsWith("//") || raw.startsWith("/login")) return "/app";
@@ -107,8 +111,8 @@ export default function LoginPage() {
           Open a hospital dashboard
         </h1>
         <p className="mt-4 max-w-xl text-base text-muted">
-          Choose any regional hospital network from the health data set. No role gate — you land
-          straight in that site&apos;s command center.
+          Choose any regional hospital network. You go straight into that site&apos;s dashboard —
+          no account needed.
         </p>
 
         <form className="mt-8 max-w-xl space-y-6" onSubmit={(event) => void onEnterHospital(event)}>
@@ -137,22 +141,18 @@ export default function LoginPage() {
               {systems.length === 0 ? <option value="">Loading networks…</option> : null}
               {systems.map((row) => (
                 <option key={row.system_code} value={row.system_code}>
-                  {row.label ||
-                    `${row.country_name} ${row.area_type || "Network"} · ${row.system_code.split("-").pop()}`}
+                  {snapshotSystemListLabel(row)}
                 </option>
               ))}
             </select>
           </Field>
           {selected ? (
             <p className="text-xs text-muted">
-              {selected.zone_name ? (
+              {selected.zone_name || selected.area_type ? (
                 <>
-                  <span className="font-semibold text-ink">{selected.zone_name}</span>
-                  {" · L2 zone · "}
-                </>
-              ) : selected.area_type ? (
-                <>
-                  <span className="font-semibold text-ink">{selected.area_type}</span>
+                  <span className="font-semibold text-ink">
+                    {selected.zone_name || selected.area_type}
+                  </span>
                   {" · "}
                 </>
               ) : null}
@@ -167,7 +167,7 @@ export default function LoginPage() {
             </div>
           ) : null}
           <Button type="submit" size="landing" disabled={busy || !systemCode}>
-            {busy ? "Opening dashboard…" : "Enter command center"}
+            {busy ? "Opening dashboard…" : "Enter dashboard"}
           </Button>
         </form>
 

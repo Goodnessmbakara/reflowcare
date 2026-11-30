@@ -15,8 +15,9 @@ export function Footnote({ children, className = "" }: Props) {
 export function DataLegend({ className = "" }: { className?: string }) {
   return (
     <Footnote className={className}>
-      <span className="font-medium text-slate-600">Data layers.</span> L1 figures are synthetic
-      Track 1 (2018–2024). L2 unit costs and 2025–2026 context are cited public sources.
+      <span className="font-medium text-slate-600">Where the numbers come from.</span> Hospital
+      performance figures cover 2018–2024. Money and environmental rates come from published public
+      sources and are listed separately.
     </Footnote>
   );
 }

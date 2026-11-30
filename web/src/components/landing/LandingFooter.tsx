@@ -17,9 +17,8 @@ export function LandingFooter() {
               Smart capacity balancing, expiring medicine rescue, and verified UN SDG 12 utility
               reporting for multi-hospital networks.
             </p>
-            <div className="font-mono text-[11px] font-bold text-white">
-              Built with HMAC-Signed n8n Webhooks · Role-Based Access Control · FHIR R5 Transfer
-              Preview · Reproducible ML Audit
+            <div className="text-[11px] font-bold text-white">
+              Secure hospital handoffs · Role-based approvals · Shareable savings receipts
             </div>
           </div>
 
@@ -80,16 +79,14 @@ export function LandingFooter() {
           </div>
         </div>
 
-        <div className="space-y-3 pt-8 font-mono text-[11px] font-bold leading-relaxed text-white">
+        <div className="space-y-3 pt-8 text-[11px] font-bold leading-relaxed text-white">
           <div>
-            Multi-country and regional hospital performance and workforce figures (2018-2024) come
-            from the official 10Alytics 2026 synthetic Track 1 dataset (32 countries, 212 systems,
-            5,936 rows).
+            Hospital performance and workforce figures (2018–2024) cover 32 countries and 212
+            regional networks from the 10Alytics 2026 health dataset.
           </div>
           <div>
-            Current waiting-list pressure, acute bed-day unit costs (£562/bed-day), medicine wastage
-            (&gt;£480M/yr), and utility factors come from cited public sources (NHS England RTT, The
-            King&apos;s Fund, NPA, OECD, WHO GHO).
+            Waiting-list pressure, bed-day costs, medicine waste, and utility rates come from
+            published public sources (NHS England, The King&apos;s Fund, NPA, OECD, WHO).
           </div>
           <div className="flex items-center justify-between pt-2 font-sans text-[10px] font-bold text-white">
             <span>© 2026 ReflowCare Systems Ltd. All rights reserved.</span>

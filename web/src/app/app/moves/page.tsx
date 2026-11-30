@@ -191,7 +191,7 @@ export default function MovesPage() {
           <span className="flex items-center justify-between gap-3">
             Adjust the plan
             <span className="text-sm font-medium text-muted">
-              {rebalance}% of backlog · {los} day stay · {vacancy} pts vacancy
+              Move {rebalance}% · {los}-day stays · cut empty posts {vacancy} pts
             </span>
           </span>
         </summary>
@@ -319,8 +319,8 @@ function HeroMove({
         {plan.waitLayer === "L2" ? (
           <span className="mt-1 block text-sm">
             {plan.mixedClocks
-              ? "Cited L2 waits use different official clocks or OECD peer proxies — not identical standards."
-              : "Cited L2 waits (official / OECD-calibrated / peer proxy). Footprints are unique per region."}
+              ? "These waits come from different official clocks or peer-country estimates — not identical standards."
+              : "These waits come from official or peer-country published figures for each region."}
           </span>
         ) : null}
       </p>

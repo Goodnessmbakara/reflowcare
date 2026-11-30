@@ -48,7 +48,7 @@ export default function ImpactPage() {
         co2: data.co2e_tonnes,
         stamp: "Estimate",
         method:
-          "This is a savings estimate, not a hospital bill. Hospital leads approve the real move in the command center.",
+          "This is a savings estimate, not a hospital bill. Hospital leads approve the real move in the dashboard.",
         layerNote:
           "Based on public hospital performance data and published rates for bed days, power, water, and carbon.",
       }

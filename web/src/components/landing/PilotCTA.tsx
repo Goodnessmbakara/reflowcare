@@ -8,8 +8,8 @@ export function PilotCTA() {
           Ready to test a hospital network live?
         </h3>
         <p className="text-xs text-slate-600 md:text-sm">
-          Explore all 32 countries with zero login, or open any regional hospital network from the
-          dataset and see its command center — no role gate.
+          Explore all 32 countries with no account, or open any regional hospital network and go
+          straight into its dashboard.
         </p>
         <div className="flex flex-col items-center justify-center gap-3 pt-4 sm:flex-row">
           <Link

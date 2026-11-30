@@ -24,7 +24,7 @@ const BENCHMARKS = [
   {
     value: "2",
     unit: "quarters",
-    caption: "Lead time before rising nurse burnout hits ED 4-hour waits",
+    caption: "How far ahead staff strain often rises before emergency waits get worse",
   },
 ];
 
