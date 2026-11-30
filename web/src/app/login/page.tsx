@@ -17,7 +17,7 @@ function safeNext(raw: string | null) {
 
 export default function LoginPage() {
   const router = useRouter();
-  const { status, enterHospital, signIn } = useAuth();
+  const { status, enterHospital } = useAuth();
   const [iso3, setIso3] = useState("GBR");
   const [systemCode, setSystemCode] = useState(() => snapshotSystemsForCountry("GBR")[0]?.system_code || "");
   const [countries, setCountries] = useState<{ iso3: string; name: string }[]>(SNAPSHOT_COUNTRIES);
@@ -25,9 +25,6 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [nextHref, setNextHref] = useState("/app");
-  const [emailMode, setEmailMode] = useState(false);
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
 
   useEffect(() => {
     setNextHref(safeNext(new URLSearchParams(window.location.search).get("next")));
@@ -90,20 +87,6 @@ export default function LoginPage() {
       router.push(nextHref);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not open that hospital dashboard.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function onEmailSignIn(event: React.FormEvent) {
-    event.preventDefault();
-    setError(null);
-    setBusy(true);
-    try {
-      await signIn(email, password);
-      router.push(nextHref);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Sign-in failed. Try again.");
     } finally {
       setBusy(false);
     }
@@ -187,48 +170,6 @@ export default function LoginPage() {
             {busy ? "Opening dashboard…" : "Enter command center"}
           </Button>
         </form>
-
-        <div className="mt-12 max-w-xl border-t border-hairline pt-8">
-          <button
-            type="button"
-            className="text-sm font-semibold text-action"
-            onClick={() => {
-              setEmailMode((value) => !value);
-              setError(null);
-            }}
-          >
-            {emailMode ? "Hide email sign-in" : "Have an email account? Sign in"}
-          </button>
-          {emailMode ? (
-            <form className="mt-6 space-y-6" onSubmit={(event) => void onEmailSignIn(event)}>
-              <Field label="Email" id="account-email">
-                <input
-                  id="account-email"
-                  className="field"
-                  type="email"
-                  value={email}
-                  required
-                  autoComplete="email"
-                  onChange={(event) => setEmail(event.target.value)}
-                />
-              </Field>
-              <Field label="Password" id="account-password">
-                <input
-                  id="account-password"
-                  className="field"
-                  type="password"
-                  value={password}
-                  required
-                  autoComplete="current-password"
-                  onChange={(event) => setPassword(event.target.value)}
-                />
-              </Field>
-              <Button type="submit" size="landing" disabled={busy}>
-                {busy ? "Signing in…" : "Sign in with email"}
-              </Button>
-            </form>
-          ) : null}
-        </div>
 
         <p className="mt-8 text-sm text-muted">
           <Link href="/" className="font-semibold text-action">
