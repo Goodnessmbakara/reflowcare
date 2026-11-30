@@ -26,16 +26,25 @@ export default function TodayPage() {
   const [snoozed, setSnoozed] = useState<string[]>([]);
 
   const refresh = useCallback(async () => {
+    const iso3 = site.iso3 || undefined;
     try {
-      const rows = await api.tickets(site.systemCode ? { iso3: site.iso3 } : undefined);
+      const rows = await api.tickets(iso3 ? { iso3 } : undefined);
       setTickets(rows);
       setError(null);
     } catch (err) {
-      setError(err instanceof Error ? "Approvals did not load." : "Approvals did not load.");
+      // One quiet retry — Neon / Fly cold starts can fail the first hit.
+      try {
+        await new Promise((resolve) => window.setTimeout(resolve, 600));
+        const rows = await api.tickets(iso3 ? { iso3 } : undefined);
+        setTickets(rows);
+        setError(null);
+      } catch (retryErr) {
+        setError(retryErr instanceof Error ? retryErr.message : "Approvals did not load.");
+      }
     } finally {
       setLoading(false);
     }
-  }, [site.iso3, site.systemCode]);
+  }, [site.iso3]);
 
   useEffect(() => {
     void refresh();
@@ -102,8 +111,9 @@ export default function TodayPage() {
       ? `Looking at ${countryName} (${regionCount} hospital regions)`
       : `Looking at ${countryName}`;
 
-  const count =
-    rows.length === 0
+  const count = error
+    ? "We could not refresh the decision list just now."
+    : rows.length === 0
       ? "Your desk is clear for now."
       : rows.length === 1
         ? "One decision is waiting for your yes or no."
@@ -126,7 +136,15 @@ export default function TodayPage() {
       ) : null}
 
       {loading ? <LoadingBlock label="Loading today’s decisions…" /> : null}
-      {!loading && error ? <ErrorBlock message={error} onRetry={() => void refresh()} /> : null}
+      {!loading && error ? (
+        <ErrorBlock
+          message={`Approvals did not load${error && error !== "Approvals did not load." ? ` — ${error}` : "."}`}
+          onRetry={() => {
+            setLoading(true);
+            void refresh();
+          }}
+        />
+      ) : null}
       {!loading && !error && rows.length === 0 ? (
         <EmptyBlock
           title="Nothing needs you yet"

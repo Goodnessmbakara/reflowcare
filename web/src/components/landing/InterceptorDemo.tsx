@@ -1,8 +1,9 @@
 "use client";
 
-import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/api";
+import { useAuth } from "@/lib/auth-context";
 import { gbp } from "@/lib/format";
 import { SNAPSHOT_COUNTRIES } from "@/lib/snapshot-data";
 import { cn } from "@/lib/utils";
@@ -33,12 +34,15 @@ type BoardMatch = {
 const QTY = 500;
 
 export function InterceptorDemo() {
+  const router = useRouter();
+  const { enterDemo } = useAuth();
   const [countries, setCountries] = useState<CountryOpt[]>(SNAPSHOT_COUNTRIES);
   const [iso3, setIso3] = useState("GBR");
   const [status, setStatus] = useState<"idle" | "running" | "done" | "error">("idle");
   const [activeStep, setActiveStep] = useState(-1);
   const [result, setResult] = useState<PoResult | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [opening, setOpening] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -144,6 +148,33 @@ export function InterceptorDemo() {
     setActiveStep(-1);
     setResult(null);
     setError(null);
+    setOpening(false);
+  }
+
+  async function openCommandCenter() {
+    if (!result) return;
+    setOpening(true);
+    setError(null);
+    try {
+      const systemCode =
+        (result.blocked && result.receiver) ||
+        result.receiver ||
+        result.donor ||
+        `${iso3}-R02`;
+      await enterDemo({
+        systemCode,
+        role: "pharmacist",
+        iso3,
+      });
+      router.push("/app");
+    } catch (err) {
+      setOpening(false);
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Could not open the Command Center. Try Choose a hospital network below.",
+      );
+    }
   }
 
   return (
@@ -250,12 +281,18 @@ export function InterceptorDemo() {
                 : `✓ Live check finished for ${countryName}. ${result.reason || "No sister surplus covered this order."}`}
             </div>
             <div className="flex flex-wrap items-center justify-center gap-3">
-              <Link
-                href={result.ticket_id ? "/app" : "/login"}
-                className="rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-[#0F8A7A] shadow-sm transition hover:bg-slate-100"
+              <button
+                type="button"
+                disabled={opening}
+                onClick={() => void openCommandCenter()}
+                className="rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-[#0F8A7A] shadow-sm transition hover:bg-slate-100 disabled:opacity-60"
               >
-                {result.ticket_id ? "Approve it in Command Center" : "Open Command Center"}
-              </Link>
+                {opening
+                  ? "Opening Command Center…"
+                  : result.ticket_id
+                    ? "Approve it in Command Center"
+                    : "Open Command Center"}
+              </button>
               <button
                 type="button"
                 onClick={reset}

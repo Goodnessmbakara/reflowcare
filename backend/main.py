@@ -1297,6 +1297,7 @@ def _apply_ticket_decision(
             role,
             {
                 "ticket_id": ticket_id,
+                "iso3": (ticket or {}).get("iso3"),
                 "approved": approved,
                 "actor": actor,
                 "channel": channel,
@@ -1326,6 +1327,7 @@ def _apply_ticket_decision(
         role,
         {
             "ticket_id": ticket_id,
+            "iso3": (ticket or {}).get("iso3"),
             "approved": approved,
             "decision": decision_label,
             "actor": actor,

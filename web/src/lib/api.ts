@@ -59,13 +59,16 @@ function asAccount(row: AccountResponse): Account {
 }
 
 async function req<T>(path: string, init?: RequestInit): Promise<T> {
+  const method = (init?.method || "GET").toUpperCase();
+  const headers = new Headers(init?.headers || {});
+  if (method !== "GET" && method !== "HEAD" && !headers.has("Content-Type")) {
+    headers.set("Content-Type", "application/json");
+  }
   const res = await fetch(path, {
     ...init,
+    method,
     credentials: "include",
-    headers: {
-      "Content-Type": "application/json",
-      ...(init?.headers || {}),
-    },
+    headers,
   });
   if (!res.ok) {
     const text = await res.text();
@@ -78,7 +81,10 @@ async function req<T>(path: string, init?: RequestInit): Promise<T> {
     }
     throw new Error(message);
   }
-  return res.json() as Promise<T>;
+  if (res.status === 204) return undefined as T;
+  const text = await res.text();
+  if (!text) return undefined as T;
+  return JSON.parse(text) as T;
 }
 
 export const api = {
@@ -163,13 +169,14 @@ export const api = {
     }),
   ledgerStatus: () => req<Record<string, unknown>>("/api/ledger/status"),
   audit: (limit = 50) => req<Record<string, unknown>[]>(`/api/audit?limit=${limit}`),
-  tickets: (params?: { status?: string; ui_stage?: string; iso3?: string }) => {
+  tickets: async (params?: { status?: string; ui_stage?: string; iso3?: string }) => {
     const qs = new URLSearchParams();
     if (params?.status) qs.set("status", params.status);
     if (params?.ui_stage) qs.set("ui_stage", params.ui_stage);
     if (params?.iso3) qs.set("iso3", params.iso3);
     const query = qs.toString();
-    return req<FacilityTicket[]>(query ? `/api/tickets?${query}` : "/api/tickets");
+    const rows = await req<FacilityTicket[]>(query ? `/api/tickets?${query}` : "/api/tickets");
+    return Array.isArray(rows) ? rows : [];
   },
   completeTicket: (ticketId: string, role: Role) =>
     req<Record<string, unknown>>(`/api/tickets/${ticketId}/complete?role=${encodeURIComponent(role)}`, {

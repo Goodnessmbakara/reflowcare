@@ -321,11 +321,13 @@ function derivePulse(events: AuditEvent[], tickets: FacilityTicket[], iso3: stri
     (event) => event.action === "receipt.issue" && event.allowed !== false,
   );
 
+  // Pending tickets win over stale audit (many approval events omit iso3).
+  const approvalDone = !awaiting && (hasApproval || hasReceipt);
   const states: Record<StageId, StageState> = {
-    detect: hasDetect || hasDispatch || awaiting || hasApproval || hasReceipt ? "done" : "active",
-    dispatch: hasDispatch || awaiting || hasApproval || hasReceipt ? "done" : hasDetect ? "active" : "idle",
-    approval: hasApproval || hasReceipt ? "done" : awaiting ? "active" : hasDispatch ? "active" : "idle",
-    receipt: hasReceipt ? "done" : hasApproval ? "active" : "idle",
+    detect: hasDetect || hasDispatch || awaiting || approvalDone || hasReceipt ? "done" : "active",
+    dispatch: hasDispatch || awaiting || approvalDone || hasReceipt ? "done" : hasDetect ? "active" : "idle",
+    approval: approvalDone ? "done" : awaiting ? "active" : hasDispatch ? "active" : "idle",
+    receipt: hasReceipt ? "done" : approvalDone ? "active" : "idle",
   };
 
   // Prefer the furthest incomplete stage as the live beat.

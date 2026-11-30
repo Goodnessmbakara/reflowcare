@@ -19,7 +19,7 @@ export function PilotCTA() {
             Choose a hospital network
           </Link>
           <Link
-            href="/app"
+            href="/login?next=%2Fapp"
             className="w-full rounded-full border border-slate-200 bg-slate-100 px-6 py-3 text-xs font-semibold text-slate-800 transition-all hover:bg-slate-200 sm:w-auto"
           >
             Open Live Command Center
