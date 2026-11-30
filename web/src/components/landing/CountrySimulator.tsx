@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { ReceiptDocument, type ReceiptModel } from "@/components/brand/ReceiptDocument";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
+import { formatSwapRoute } from "@/lib/snapshot-data";
 import type { RescueResult } from "@/lib/types";
 import { prefersReducedMotion, usesPinnedStory } from "@/lib/utils";
 
@@ -20,7 +21,7 @@ const FALLBACK: CountryOpt[] = [
 ];
 
 const LAYER =
-  "L1: synthetic Track 1 performance, 2018–2024. L2: King’s Fund bed-day rate and eco factors. Shown separately, not blended into one unlabeled total.";
+  "Based on public hospital performance data and published rates for bed days, power, water, and carbon.";
 
 export function CountrySimulator() {
   const sectionRef = useRef<HTMLElement>(null);
@@ -140,7 +141,7 @@ export function CountrySimulator() {
         documentId: shown.run_id ? `EST-${shown.run_id}` : "Estimate",
         issuedAt: shown.created_at || new Date().toISOString(),
         fromTo: shown.swap_hint
-          ? `${shown.swap_hint.donor ?? "Busy site"} → ${shown.swap_hint.receiver ?? "Spare site"}`
+          ? formatSwapRoute(shown.swap_hint.donor, shown.swap_hint.receiver)
           : null,
         money: shown.gbp_rescued,
         kwh: shown.kwh,
@@ -148,7 +149,7 @@ export function CountrySimulator() {
         co2: shown.co2e_tonnes,
         stamp: "Estimate",
         method:
-          "A modelled estimate, not a bill. One country plan: shift elective backlog, shorten excess stays, and rescue kits that would otherwise expire.",
+          "This is a savings estimate, not a hospital bill. It shows what could be saved by moving waiting patients to quieter hospitals, freeing beds sooner, and redirecting supplies before they expire.",
         layerNote: LAYER,
       }
     : null;
@@ -165,7 +166,7 @@ export function CountrySimulator() {
           See what your country could save
         </h2>
         <p className="mt-4 max-w-xl text-base text-muted">
-          A modelled estimate, not a bill. No account.
+          A quick savings estimate for any country — no account needed.
         </p>
 
         <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-end">

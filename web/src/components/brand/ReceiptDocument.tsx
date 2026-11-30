@@ -66,7 +66,7 @@ export function ReceiptDocument({
         <Row label="Issued" value={when(receipt.issuedAt)} />
         {receipt.approver ? <Row label="Approver" value={receipt.approver} /> : null}
         {receipt.alertRef ? <Row label="Alert" value={receipt.alertRef} /> : null}
-        {receipt.fromTo ? <Row label="Decision" value={receipt.fromTo} /> : null}
+        {receipt.fromTo ? <Row label="Move patients" value={receipt.fromTo} /> : null}
       </dl>
 
       <dl className="mt-3 border-t border-hairline">

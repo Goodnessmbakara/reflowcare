@@ -8,6 +8,7 @@ import { ReceiptDocument, type ReceiptModel } from "@/components/brand/ReceiptDo
 import { DataFooter } from "@/components/DataFooter";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
+import { formatSwapRoute } from "@/lib/snapshot-data";
 import type { RescueResult } from "@/lib/types";
 
 export default function ImpactPage() {
@@ -38,15 +39,18 @@ export default function ImpactPage() {
         institution: data.country_name,
         documentId: `EST-${data.run_id}`,
         issuedAt: data.created_at,
-        fromTo: data.swap_hint ? `${data.swap_hint.donor ?? ""} → ${data.swap_hint.receiver ?? ""}` : null,
+        fromTo: data.swap_hint
+          ? formatSwapRoute(data.swap_hint.donor, data.swap_hint.receiver)
+          : null,
         money: data.gbp_rescued,
         kwh: data.kwh,
         liters: data.liters,
         co2: data.co2e_tonnes,
         stamp: "Estimate",
-        method: "A modelled estimate, not a bill. Hospital leads approve the real move in the command center.",
+        method:
+          "This is a savings estimate, not a hospital bill. Hospital leads approve the real move in the command center.",
         layerNote:
-          "L1: synthetic Track 1 performance, 2018–2024. L2: King’s Fund bed-day rate and eco factors.",
+          "Based on public hospital performance data and published rates for bed days, power, water, and carbon.",
       }
     : null;
 

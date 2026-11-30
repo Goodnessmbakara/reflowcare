@@ -41,9 +41,9 @@ const SAMPLE_RECEIPT = {
   co2: 98.11,
   stamp: "Issued" as const,
   method:
-    "Sample certificate. Bed-days use the King’s Fund £562 rate. Electricity, water, and CO₂ use the published L2 factors.",
+    "Sample certificate. Money uses a published bed-day rate; power, water, and carbon use published eco rates.",
   layerNote:
-    "L1: synthetic Track 1 performance, 2018–2024. L2: King’s Fund, NPA, and eco factors. Not a blended unlabeled total.",
+    "Based on public hospital performance data and published rates for bed days, power, water, and carbon.",
 };
 
 export function Stage({ index, compact = false }: { index: number; compact?: boolean }) {

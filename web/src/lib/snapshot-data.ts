@@ -282,3 +282,22 @@ export function snapshotCountryName(iso3: string): string {
   return SNAPSHOT_COUNTRIES.find((row) => row.iso3 === code)?.name || code;
 }
 
+/** Human label for a hospital-network code like IND-R03 → "Southern". */
+export function snapshotSystemPlaceName(systemCode: string | null | undefined): string {
+  if (!systemCode?.trim()) return "Unknown region";
+  const row = snapshotSystemByCode(systemCode);
+  if (row?.zone_name) return row.zone_name;
+  if (row?.label) return row.label.replace(/\s·\sR\d+$/i, "").trim();
+  return systemCode.trim().toUpperCase();
+}
+
+/** e.g. IND-R03 → IND-R04 becomes "Southern → Eastern / Central / NE". */
+export function formatSwapRoute(
+  donor: string | null | undefined,
+  receiver: string | null | undefined,
+): string {
+  const from = donor?.trim() ? snapshotSystemPlaceName(donor) : "Busy hospital";
+  const to = receiver?.trim() ? snapshotSystemPlaceName(receiver) : "Hospital with spare beds";
+  return `${from} → ${to}`;
+}
+

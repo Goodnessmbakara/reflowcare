@@ -9,6 +9,7 @@ import type { AuditEvent } from "@/lib/models";
 import { useAssumptions } from "@/lib/assumptions-context";
 import { useSite } from "@/lib/site-context";
 import { co2FromEco } from "@/lib/format";
+import { formatSwapRoute } from "@/lib/snapshot-data";
 import { ROLE_LABELS, type Role } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -175,7 +176,10 @@ function toReceipt(data: Record<string, unknown>): ReceiptModel {
     alertRef: data.mode ? `Run · ${String(data.mode)}` : "Automation run",
     fromTo:
       data.swap_hint && typeof data.swap_hint === "object"
-        ? `${String((data.swap_hint as { donor?: string }).donor || "")} → ${String((data.swap_hint as { receiver?: string }).receiver || "")}`
+        ? formatSwapRoute(
+            (data.swap_hint as { donor?: string }).donor,
+            (data.swap_hint as { receiver?: string }).receiver,
+          )
         : null,
     money: Number(data.gbp_rescued ?? 0),
     kwh: Number(data.kwh ?? 0),
