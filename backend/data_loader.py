@@ -71,6 +71,9 @@ def load_assumptions() -> dict[str, Any]:
 def load_processed() -> dict[str, Any]:
     """Load cited L2 extracts from datasets/enrichment/processed/ (default offline layer)."""
     uk_rows = _read_csv(PROCESSED / "uk_rtt_latest.csv")
+    uk_regional_rows = _read_csv(PROCESSED / "uk_rtt_regional.csv")
+    regional_wait_rows = _read_csv(PROCESSED / "regional_waits_l2.csv")
+    footprint_rows = _read_csv(PROCESSED / "regional_footprint_l2.csv")
     who_rows = _read_csv(PROCESSED / "who_workforce_density.csv")
     oecd_rows = _read_csv(PROCESSED / "oecd_waiting_times_extract.csv")
     nhsbsa_rows = _read_csv(PROCESSED / "nhsbsa_hospital_medicines_extract.csv")
@@ -87,6 +90,58 @@ def load_processed() -> dict[str, Any]:
         uk_rtt.setdefault("source", row.get("source"))
         uk_rtt.setdefault("url", row.get("url"))
         uk_rtt["iso3"] = (row.get("iso3") or "GBR").upper()
+
+    def _wait_row(row: dict[str, str]) -> dict[str, Any] | None:
+        code = (row.get("system_code") or "").strip().upper()
+        raw_median = (row.get("median_wait_weeks") or "").strip()
+        if not code or not raw_median:
+            return None
+        return {
+            "system_code": code,
+            "iso3": (row.get("iso3") or "").strip().upper(),
+            "zone_name": (row.get("zone_name") or "").strip(),
+            "median_wait_weeks": _f(row, "median_wait_weeks"),
+            "pathways": int(_f(row, "pathways") or 0),
+            "period": (row.get("period") or "").strip(),
+            "layer": (row.get("layer") or "L2").strip().upper() or "L2",
+            "metric": (row.get("metric") or "").strip(),
+            "source": (row.get("source") or "").strip(),
+            "url": (row.get("url") or "").strip(),
+            "notes": (row.get("notes") or "").strip(),
+        }
+
+    uk_rtt_regional: dict[str, dict[str, Any]] = {}
+    for row in uk_regional_rows:
+        parsed = _wait_row(row)
+        if parsed:
+            uk_rtt_regional[parsed["system_code"]] = parsed
+
+    # Global waits: prefer file rows; GBR official uk_rtt_regional still wins in engine merge.
+    regional_waits_l2: dict[str, dict[str, Any]] = {}
+    for row in regional_wait_rows:
+        parsed = _wait_row(row)
+        if parsed:
+            regional_waits_l2[parsed["system_code"]] = parsed
+
+    regional_footprint_l2: dict[str, dict[str, Any]] = {}
+    for row in footprint_rows:
+        code = (row.get("system_code") or "").strip().upper()
+        if not code:
+            continue
+        regional_footprint_l2[code] = {
+            "system_code": code,
+            "iso3": (row.get("iso3") or "").strip().upper(),
+            "zone_name": (row.get("zone_name") or "").strip(),
+            "population_thousands": _f(row, "population_thousands"),
+            "hospitals_count": int(_f(row, "hospitals_count") or 0),
+            "bed_count": int(_f(row, "bed_count") or 0),
+            "share": _f(row, "share"),
+            "layer": (row.get("layer") or "L2").strip().upper() or "L2",
+            "metric": (row.get("metric") or "").strip(),
+            "source": (row.get("source") or "").strip(),
+            "url": (row.get("url") or "").strip(),
+            "notes": (row.get("notes") or "").strip(),
+        }
 
     who_by_iso3 = {
         (row.get("iso3") or "").upper(): {
@@ -157,6 +212,9 @@ def load_processed() -> dict[str, Any]:
 
     return {
         "uk_rtt": uk_rtt,
+        "uk_rtt_regional": uk_rtt_regional,
+        "regional_waits_l2": regional_waits_l2,
+        "regional_footprint_l2": regional_footprint_l2,
         "who_workforce_by_iso3": who_by_iso3,
         "oecd_wait_rows": len(oecd_rows),
         "nhsbsa": nhsbsa,
@@ -164,6 +222,9 @@ def load_processed() -> dict[str, Any]:
         "geography_rows": len(geography_by_code),
         "sources": {
             "uk_rtt": "datasets/enrichment/processed/uk_rtt_latest.csv",
+            "uk_rtt_regional": "datasets/enrichment/processed/uk_rtt_regional.csv",
+            "regional_waits_l2": "datasets/enrichment/processed/regional_waits_l2.csv",
+            "regional_footprint_l2": "datasets/enrichment/processed/regional_footprint_l2.csv",
             "who": "datasets/enrichment/processed/who_workforce_density.csv",
             "oecd": "datasets/enrichment/processed/oecd_waiting_times_extract.csv",
             "nhsbsa": "datasets/enrichment/processed/nhsbsa_hospital_medicines_extract.csv",

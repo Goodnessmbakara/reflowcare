@@ -49,6 +49,35 @@
       "rows": 12,
       "period": "2026-09"
     },
+    "processed/uk_rtt_regional.csv": {
+      "rows": 12,
+      "period": "2026-09 (England/Scotland/Wales); 2026-06 (NI)",
+      "coverage": "GBR-R01..R12 all UK slots",
+      "layer": "L2",
+      "source": "England: NHS RTT Sep 2026 Full CSV; Scotland/Highlands: PHS Stage of Treatment; Wales: WG RTT median; NI: DoH first OP median",
+      "script": "scripts/build_uk_rtt_regional.py",
+      "note": "metric column flags different wait clocks — do not treat nation medians as identical to England RTT"
+    },
+    "processed/regional_waits_l2.csv": {
+      "rows": 212,
+      "coverage": "all 32 ISO3 / 212 system_codes",
+      "layer": "mixed L1/L2",
+      "script": "scripts/build_global_regional_l2.py",
+      "note": "GBR official + OECD national×L1 shape + HI/UMI peer proxies; 8 LMIC stay L1 waits (no elective series)"
+    },
+    "processed/regional_footprint_l2.csv": {
+      "rows": 212,
+      "coverage": "all 32 ISO3 / 212 system_codes",
+      "layer": "L2",
+      "script": "scripts/build_global_regional_l2.py",
+      "note": "Breaks Track-1 identical 4-slot hospital/pop templates via geography-weighted shares"
+    },
+    "processed/national_wait_anchors_l2.csv": {
+      "rows": 14,
+      "coverage": "AUS ESP + USA DEU FRA JPN KOR CHE AUT BRA MEX TUR CHN ZAF",
+      "layer": "L2 anchors / proxies",
+      "note": "AIHW + Spain SISLE national stats where available; OECD peer proxies elsewhere lacking DF_WAITING"
+    },
     "processed/oecd_waiting_times_extract.csv": {
       "rows": 1795,
       "iso3_matched": 12

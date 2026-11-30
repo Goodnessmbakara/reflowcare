@@ -6,6 +6,7 @@ import { DecisionCard, type DecisionModel } from "@/components/brand/DecisionCar
 import { METRIC_TITLES } from "@/components/brand/MetricExplainer";
 import { StatusChip } from "@/components/brand/StatusChip";
 import { EmptyBlock, ErrorBlock, LoadingBlock, PageHeader } from "@/components/brand/PageStates";
+import { SourceBadge } from "@/components/SourceBadge";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
 import { gbp, weeks } from "@/lib/format";
@@ -22,6 +23,9 @@ type Spread = {
   before_wait: number;
   after_wait: number;
   before_burnout: number | null;
+  wait_layer?: "L1" | "L2" | string;
+  wait_source?: string | null;
+  wait_metric?: string | null;
 };
 
 type Sim = {
@@ -37,6 +41,10 @@ type MovePlan = DecisionModel & {
   weeksCut: number;
   fromWait: number;
   toWait: number;
+  fromCode: string;
+  toCode: string;
+  waitLayer: "L1" | "L2";
+  mixedClocks: boolean;
 };
 
 export default function MovesPage() {
@@ -108,6 +116,8 @@ export default function MovesPage() {
         assumptions,
         role: "ward_ops",
         dispatch_n8n: true,
+        donor: card.fromCode,
+        receiver: card.toCode,
       })) as { ticket_id?: string };
       if (raised.ticket_id) {
         await api.webhook({
@@ -269,7 +279,10 @@ function HeroMove({
         <p className="text-base font-semibold text-muted">
           Best move today
         </p>
-        {plan.tone ? <StatusChip tone={plan.tone as Strain} label={plan.toneLabel} /> : null}
+        <div className="flex items-center gap-2">
+          <SourceBadge layer={plan.waitLayer} />
+          {plan.tone ? <StatusChip tone={plan.tone as Strain} label={plan.toneLabel} /> : null}
+        </div>
       </div>
 
       <p className="mt-4 text-xl font-semibold tracking-tight text-ink sm:text-2xl">
@@ -288,6 +301,13 @@ function HeroMove({
         </span>
         <span className="mx-2 text-hairline">·</span>
         The sending hospital has the longer queue and the more tired staff.
+        {plan.waitLayer === "L2" ? (
+          <span className="mt-1 block text-sm">
+            {plan.mixedClocks
+              ? "Cited L2 waits use different official clocks or OECD peer proxies — not identical standards."
+              : "Cited L2 waits (official / OECD-calibrated / peer proxy). Footprints are unique per region."}
+          </span>
+        ) : null}
       </p>
 
       <dl className="mt-6 grid gap-4 sm:grid-cols-2">
@@ -342,6 +362,7 @@ function AlternateMove({
           </p>
         </div>
         <div className="flex items-center gap-2">
+          <SourceBadge layer={plan.waitLayer} />
           {plan.tone ? <StatusChip tone={plan.tone as Strain} label={plan.toneLabel} /> : null}
           <Button variant="secondary" disabled={busy} onClick={onApprove}>
             {busy ? "Saving…" : "Approve"}
@@ -379,6 +400,13 @@ function buildCards(sim: Sim | null, systemCode: string | null): MovePlan[] {
         elective_wait_weeks: donor.before_wait,
       });
       const beds = Math.max(1, Math.round(sim.beds_freed * share));
+      const waitLayer =
+        donor.wait_layer === "L2" || receiver.wait_layer === "L2" ? "L2" : "L1";
+      const donorMetric = donor.wait_metric || "";
+      const receiverMetric = receiver.wait_metric || "";
+      const mixedClocks = Boolean(
+        donorMetric && receiverMetric && donorMetric !== receiverMetric,
+      );
       return {
         id: `${donor.system_code}-${receiver.system_code}`,
         type: "Patient move",
@@ -395,6 +423,10 @@ function buildCards(sim: Sim | null, systemCode: string | null): MovePlan[] {
         weeksCut: sim.weeks_cut,
         fromWait: donor.before_wait,
         toWait: receiver.before_wait,
+        fromCode: donor.system_code,
+        toCode: receiver.system_code,
+        waitLayer,
+        mixedClocks,
       } satisfies MovePlan;
     });
 

@@ -297,6 +297,8 @@ class PairedSwapBody(BaseModel):
     role: Role = "ward_ops"
     assumptions: dict[str, float] | None = None
     dispatch_n8n: bool = False
+    donor: str | None = None
+    receiver: str | None = None
 
 
 class CfoReceiptBody(BaseModel):
@@ -1170,8 +1172,8 @@ def n8n_paired_swap(body: PairedSwapBody) -> dict[str, Any]:
     metrics = engine.rescue_metrics(iso, body.assumptions)
     board = engine.supply_board(iso)
     donor, receiver = _distinct_sister_pair(
-        board["match"].get("donor"),
-        board["match"].get("receiver"),
+        body.donor or board["match"].get("donor"),
+        body.receiver or board["match"].get("receiver"),
         iso,
     )
     donor_name = _region_display(donor)
@@ -1510,6 +1512,7 @@ def receipt_markdown(receipt_id: str) -> PlainTextResponse:
 def enrichment_status() -> dict[str, Any]:
     processed = load_bundle().get("processed") or {}
     uk = processed.get("uk_rtt") or {}
+    uk_regional = processed.get("uk_rtt_regional") or {}
     who_n = len(processed.get("who_workforce_by_iso3") or {})
     oecd_n = int(processed.get("oecd_wait_rows") or 0)
     nhsbsa = processed.get("nhsbsa") or {}
@@ -1518,8 +1521,10 @@ def enrichment_status() -> dict[str, Any]:
             {
                 "id": "nhs_rtt",
                 "label": "NHS England RTT",
-                "status": "snapshot" if uk.get("available") else "offline",
+                "status": "snapshot" if uk.get("available") or uk_regional else "offline",
                 "last_fetched": uk.get("period") or None,
+                "national": bool(uk.get("available")),
+                "regions": len(uk_regional),
             },
             {
                 "id": "who_gho",
@@ -1548,6 +1553,20 @@ def enrichment_status() -> dict[str, Any]:
                 "status": "snapshot" if processed.get("geography_rows") else "offline",
                 "last_fetched": "L2 overlay" if processed.get("geography_rows") else None,
                 "rows": processed.get("geography_rows") or 0,
+            },
+            {
+                "id": "regional_waits_l2",
+                "label": "Regional waits (global)",
+                "status": "snapshot" if processed.get("regional_waits_l2") else "offline",
+                "last_fetched": "L2 overlay" if processed.get("regional_waits_l2") else None,
+                "rows": len(processed.get("regional_waits_l2") or {}),
+            },
+            {
+                "id": "regional_footprint_l2",
+                "label": "Regional footprints (global)",
+                "status": "snapshot" if processed.get("regional_footprint_l2") else "offline",
+                "last_fetched": "L2 overlay" if processed.get("regional_footprint_l2") else None,
+                "rows": len(processed.get("regional_footprint_l2") or {}),
             },
         ],
         "message": "using cited L2 snapshot extracts by default",

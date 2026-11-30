@@ -114,12 +114,15 @@ export default function TodayPage() {
       <PageHeader title="Today" lede={count} />
       <WorkflowPulse className="mb-6" />
       {site.systemCode || site.iso3 ? (
-        <p className="mb-6 text-base text-muted">
-          {networkLabel}.{" "}
-          <Link href="/app/radar" className="font-semibold text-action">
-            Change hospital
+        <div className="mb-6 flex flex-wrap items-center gap-3 rounded-2xl border border-[#0F8A7A]/20 bg-[#E7F4F2]/60 px-4 py-3">
+          <p className="min-w-0 flex-1 text-base text-slate-700">{networkLabel}.</p>
+          <Link
+            href="/app/radar"
+            className="inline-flex shrink-0 items-center rounded-full bg-[#0F8A7A] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#0c7366]"
+          >
+            Change country
           </Link>
-        </p>
+        </div>
       ) : null}
 
       {loading ? <LoadingBlock label="Loading today’s decisions…" /> : null}

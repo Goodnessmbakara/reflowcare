@@ -534,6 +534,10 @@ def build_country(iso3: str) -> dict[str, Any]:
     systems = [s for s in b["systems"] if s["country_id"] == cid]
     # Latest year regional means
     year = 2024
+    processed = b.get("processed") or {}
+    uk_rtt_regional = processed.get("uk_rtt_regional") or {}
+    regional_waits = processed.get("regional_waits_l2") or {}
+    regional_footprints = processed.get("regional_footprint_l2") or {}
     regions = []
     for s in systems:
         rows = [r for r in b["facts"] if r["system_id"] == s["system_id"] and r["year"] == year]
@@ -543,22 +547,53 @@ def build_country(iso3: str) -> dict[str, Any]:
         vacs = [r["vacancy_rate_pct"] for r in rows if r["vacancy_rate_pct"] is not None]
         area_type = s.get("area_type")
         system_code = s["system_code"]
+        code_key = system_code.strip().upper()
         geo_fields = _region_geography_fields(system_code)
-        regions.append(
-            {
-                "system_code": system_code,
-                "name": _region_label(country_name, area_type, system_code),
-                "system_name": s["system_name"],
-                "area_type": area_type,
-                "elective_wait_weeks": round(_mean([r["elective_wait_weeks"] for r in rows]), 2),
-                "burnout_index": round(_mean(burns), 2) if burns else None,
-                "vacancy_rate_pct": round(_mean(vacs), 2) if vacs else None,
-                "los_days": round(_mean([r["avg_length_of_stay_days"] for r in rows]), 2),
-                "hospitals_count": int(float(s.get("hospitals_count") or 0)),
-                "population_thousands": float(s.get("population_thousands") or 0),
-                **geo_fields,
-            }
-        )
+        wait_l1 = round(_mean([r["elective_wait_weeks"] for r in rows]), 2)
+        hosp_l1 = int(float(s.get("hospitals_count") or 0))
+        pop_l1 = float(s.get("population_thousands") or 0)
+        region: dict[str, Any] = {
+            "system_code": system_code,
+            "name": _region_label(country_name, area_type, system_code),
+            "system_name": s["system_name"],
+            "area_type": area_type,
+            "elective_wait_weeks": wait_l1,
+            "elective_wait_weeks_l1": wait_l1,
+            "wait_layer": "L1",
+            "wait_source": None,
+            "wait_period": None,
+            "burnout_index": round(_mean(burns), 2) if burns else None,
+            "vacancy_rate_pct": round(_mean(vacs), 2) if vacs else None,
+            "los_days": round(_mean([r["avg_length_of_stay_days"] for r in rows]), 2),
+            "hospitals_count": hosp_l1,
+            "hospitals_count_l1": hosp_l1,
+            "population_thousands": pop_l1,
+            "population_thousands_l1": pop_l1,
+            "footprint_layer": "L1",
+            **geo_fields,
+        }
+        # Prefer official UK RTT/nation rows, else global calibrated waits file.
+        l2_wait = uk_rtt_regional.get(code_key) or regional_waits.get(code_key)
+        if l2_wait and l2_wait.get("median_wait_weeks") is not None:
+            region["elective_wait_weeks"] = round(float(l2_wait["median_wait_weeks"]), 2)
+            region["wait_layer"] = l2_wait.get("layer") or "L2"
+            region["wait_source"] = l2_wait.get("source")
+            region["wait_period"] = l2_wait.get("period")
+            region["wait_metric"] = l2_wait.get("metric")
+            region["rtt_pathways"] = l2_wait.get("pathways")
+        # Unique L2 footprints break Track-1 4-slot hospital/pop templates.
+        l2_fp = regional_footprints.get(code_key)
+        if l2_fp:
+            if l2_fp.get("hospitals_count"):
+                region["hospitals_count"] = int(l2_fp["hospitals_count"])
+            if l2_fp.get("population_thousands"):
+                region["population_thousands"] = float(l2_fp["population_thousands"])
+            if l2_fp.get("bed_count"):
+                region["bed_count"] = int(l2_fp["bed_count"])
+            region["footprint_layer"] = l2_fp.get("layer") or "L2"
+            region["footprint_metric"] = l2_fp.get("metric")
+            region["footprint_source"] = l2_fp.get("source")
+        regions.append(region)
     regions.sort(key=lambda x: x["elective_wait_weeks"], reverse=True)
 
     # Quarterly national mean trend
@@ -664,6 +699,10 @@ def simulate(
                 "after_wait": after_w,
                 "before_burnout": b_burn,
                 "after_burnout": round(max(35.0, b_burn + burnout_delta), 2) if b_burn is not None else None,
+                "wait_layer": r.get("wait_layer") or "L1",
+                "wait_source": r.get("wait_source"),
+                "wait_metric": r.get("wait_metric"),
+                "elective_wait_weeks_l1": r.get("elective_wait_weeks_l1"),
             }
         )
     return {

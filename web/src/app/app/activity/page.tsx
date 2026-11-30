@@ -26,7 +26,21 @@ const COPY: Record<string, { label: string; href: string }> = {
   "receipt.issue": { label: "Receipt issued", href: "/app/receipts" },
   "rescue.run": { label: "Savings estimate prepared", href: "/app/receipts" },
   "ticket.complete": { label: "Move completed", href: "/app/moves" },
+  "auth.demo": { label: "Hospital dashboard opened", href: "/app" },
+  "auth.login": { label: "Signed in", href: "/app" },
+  "auth.logout": { label: "Signed out", href: "/" },
 };
+
+function labelFor(action?: string) {
+  if (!action) return { label: "Event", href: "/app" };
+  if (COPY[action]) return COPY[action];
+  const plain = action
+    .split(/[._-]+/)
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(" ");
+  return { label: plain || "Event", href: "/app" };
+}
 
 export default function ActivityPage() {
   const { site } = useSite();
@@ -172,31 +186,39 @@ export default function ActivityPage() {
       ) : null}
 
       {!loading && !error && rows.length > 0 ? (
-        <ol className="relative border-l border-hairline pl-6">
+        <ol className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {rows.map((event, index) => {
-            const meta = COPY[event.action || ""] || { label: event.action || "Event", href: "/app" };
+            const meta = labelFor(event.action);
             const failedRow = event.allowed === false;
             const who = recipient(event.action || "");
             return (
-              <li key={event.id || `${event.action}-${index}`} className="mb-8 last:mb-0">
-                <span
-                  className={cn(
-                    "absolute -left-1 mt-2 h-2 w-2 rounded-full",
-                    failedRow ? "bg-health-red" : "bg-reflow-teal",
-                  )}
-                  aria-hidden
-                />
-                <p className="text-sm text-muted">{when(event.ts)}</p>
-                <p className="mt-1.5 text-base font-semibold text-ink">
+              <li
+                key={event.id || `${event.action}-${index}`}
+                className={cn(
+                  "flex h-full flex-col rounded-2xl border bg-white p-5 shadow-sm",
+                  failedRow ? "border-health-red/30" : "border-hairline",
+                )}
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <p className="text-sm text-muted">{when(event.ts)}</p>
+                  <span
+                    className={cn(
+                      "mt-1.5 h-2 w-2 shrink-0 rounded-full",
+                      failedRow ? "bg-health-red" : "bg-reflow-teal",
+                    )}
+                    aria-hidden
+                  />
+                </div>
+                <p className="mt-3 text-base font-semibold text-ink">
                   {failedRow ? "Could not deliver" : meta.label}
                   {failedRow ? <span className="ml-2 text-watch">Needs attention</span> : null}
                 </p>
-                <p className="mt-1.5 text-base text-ink">{payloadLine(event, who)}</p>
-                <p className="mt-1.5 text-sm text-muted">
+                <p className="mt-2 text-base leading-relaxed text-ink">{payloadLine(event, who)}</p>
+                <p className="mt-2 text-sm text-muted">
                   {event.role ? ROLE_LABELS[event.role as Role] || event.role : "Automation"} · {site.iso3}
                 </p>
-                <div className="mt-3 flex flex-wrap gap-4">
-                  <Link href={meta.href} className="text-sm font-semibold text-action">
+                <div className="mt-auto flex flex-wrap items-center gap-4 pt-4">
+                  <Link href={meta.href} className="text-base font-semibold text-action">
                     Open decision
                   </Link>
                   {failedRow ? (
@@ -227,6 +249,9 @@ function payloadLine(event: AuditEvent, who: string) {
   const reason = typeof detail.reason === "string" ? detail.reason : "";
   if (event.allowed === false) {
     return `Could not reach ${who}${reason ? ` · ${reason.replaceAll("_", " ")}` : ""}.`;
+  }
+  if (event.action?.startsWith("auth.")) {
+    return summary || "Someone opened this hospital dashboard.";
   }
   if (event.action === "receipt.issue") return `Receipt issued for ${who}.`;
   if (event.action === "n8n.approval") return `Approval received from ${who}${ticket ? ` · ${ticket}` : ""}.`;

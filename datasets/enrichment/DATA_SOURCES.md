@@ -102,6 +102,10 @@ See also `MANIFEST.json`. **Total ~184 MB** mostly under `raw/` (NHS Full CSVs).
 | `MANIFEST.json` | ✅ | Byte sizes / row counts |
 | `processed/who_workforce_density.csv` | ✅ downloaded+derived | **32/32** ISO3 from WHO GHO (`HWF_0001`, `HWF_0006`) |
 | `processed/uk_rtt_latest.csv` | ✅ derived | Sep 2026 SPN headlines (7.4M pathways, 12.2w median, 65.8% ≤18w) |
+| `processed/uk_rtt_regional.csv` | ✅ derived | **All 12** `GBR-R0x` L2 waits for Moves. `R01`–`R08`: England RTT Incomplete Pathways medians (Sep 2026). `R09` Scotland 90w + `R12` Highlands ~86.4w: PHS new outpatient medians. `R10` Wales 17.3w: WG RTT median. `R11` NI 59.1w: DoH first OP median (Jun 2026). `metric` column labels clocks — **do not treat as identical standards**. Rebuild: `scripts/build_uk_rtt_regional.py` |
+| `processed/regional_waits_l2.csv` | ✅ derived | **212/212** systems. GBR official rows; 11 OECD countries = national median×L1 regional shape; USA/DEU/FRA/JPN/KOR/CHE/AUT + 5 UMI = OECD peer proxies; 8 LMIC remain L1 waits (no elective series). Rebuild: `scripts/build_global_regional_l2.py` |
+| `processed/regional_footprint_l2.csv` | ✅ derived | **212/212** unique hospital/pop footprints — breaks Track-1 Metropolitan/Urban/Mixed/Rural template cycling. Illustrative geography-weighted shares until census overlays replace them. |
+| `processed/national_wait_anchors_l2.csv` | ✅ cited proxies | National wait anchors for countries missing OECD DF_WAITING elective medians |
 | `processed/oecd_waiting_times_extract.csv` | ✅ downloaded+filtered | **1,795** rows; **12/32** Track-1 countries have OECD wait series (expected gap) |
 | `raw/oecd_waiting_times.csv` | ✅ | Full OECD SDMX DF_WAITING pull (~1.6 MB) |
 | `raw/who_*.json` | ✅ | Full GHO indicator dumps (~2.3 MB each) |
