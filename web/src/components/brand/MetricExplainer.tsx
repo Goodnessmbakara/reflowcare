@@ -192,7 +192,7 @@ export function MetricExplainer({ cliffWeeksValue }: { cliffWeeksValue?: number 
         ) : null}
       </div>
 
-      <dl className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <dl className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-4">
         {TERMS.map((item) => (
           <div
             key={item.term}

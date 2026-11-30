@@ -41,7 +41,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <div className="flex min-h-screen flex-col bg-[#F8FAFC] text-slate-800">
       <header
         className={cn(
-          "sticky top-0 z-40 w-full bg-white/95 px-4 py-4 backdrop-blur-md transition-shadow sm:px-8 sm:py-5",
+          "sticky top-0 z-40 w-full bg-white/95 px-4 py-4 backdrop-blur-md transition-shadow sm:px-6 sm:py-5 xl:px-8",
           scrolled && "shadow-sm",
         )}
       >
@@ -116,7 +116,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </nav>
         ) : null}
       </header>
-      <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-8 sm:px-8 sm:py-10">{children}</main>
+      <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-8 sm:px-6 sm:py-9 xl:px-8 xl:py-10">
+        {children}
+      </main>
       <DataFooter />
       <AssumptionsDrawer />
     </div>

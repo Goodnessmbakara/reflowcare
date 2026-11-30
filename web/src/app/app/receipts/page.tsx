@@ -109,7 +109,7 @@ export default function ReceiptsPage() {
       {!loading && error ? <ErrorBlock message={error} onRetry={() => void load()} /> : null}
 
       {!loading && !error ? (
-        <div className="grid gap-6 lg:grid-cols-[280px_minmax(0,1fr)]">
+        <div className="grid gap-6 xl:grid-cols-[minmax(220px,28%)_minmax(0,1fr)]">
           <div className="no-print">
             {issued.length === 0 ? (
               <EmptyBlock title="No receipts issued yet." lede="A modelled estimate is on the right. It is not a bill." />

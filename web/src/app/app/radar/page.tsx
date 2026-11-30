@@ -204,7 +204,7 @@ function RadarScreen() {
       ) : null}
 
       {!loading && !error && hospital ? (
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+        <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(280px,32%)]">
           <div className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-sm">
             <table className="w-full text-left text-sm">
               <thead className="sticky top-0 bg-slate-50/90 text-[11px] font-semibold uppercase tracking-wider text-slate-500 backdrop-blur">
