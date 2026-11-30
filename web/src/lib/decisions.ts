@@ -275,7 +275,7 @@ export function ticketDecision(ticket: FacilityTicket): DecisionModel {
     "";
   const code = asString(payload.system_code) || pair.donor || undefined;
 
-  let fromSource = donorRaw || code || "";
+  const fromSource = donorRaw || code || "";
   let toSource =
     receiverRaw ||
     (ticket.workflow_id === "watchdog" ? "Nursing lead" : "Sister hospital");
