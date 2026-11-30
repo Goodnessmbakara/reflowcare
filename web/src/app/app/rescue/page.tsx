@@ -1,12 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { DecisionCard, type DecisionModel } from "@/components/brand/DecisionCard";
 import { EmptyBlock, ErrorBlock, LoadingBlock, PageHeader } from "@/components/brand/PageStates";
 import { api } from "@/lib/api";
 import { useAssumptions } from "@/lib/assumptions-context";
-import { pending, ticketDecision } from "@/lib/decisions";
+import { decisionDedupeKey, dedupePendingTickets, pending, ticketDecision } from "@/lib/decisions";
 import { useRole } from "@/lib/role-context";
 import { useSite } from "@/lib/site-context";
 import type { FacilityTicket } from "@/lib/types";
@@ -77,15 +77,32 @@ export default function RescuePage() {
     void load();
   }, [load]);
 
-  const live = tickets.filter(
-    (ticket) =>
-      pending(ticket) &&
-      (ticket.workflow_id === "supply_swap" || ticket.workflow_id === "po_blocker") &&
-      !hidden.includes(ticket.ticket_id),
+  const live = useMemo(
+    () =>
+      dedupePendingTickets(
+        tickets.filter(
+          (ticket) =>
+            pending(ticket) &&
+            (ticket.workflow_id === "supply_swap" || ticket.workflow_id === "po_blocker") &&
+            !hidden.includes(ticket.ticket_id),
+        ),
+      ),
+    [hidden, tickets],
+  );
+  const liveKeys = useMemo(
+    () => new Set(live.map((ticket) => decisionDedupeKey(ticket))),
+    [live],
   );
 
   const cards = board ? buildCards(board, site.systemCode, assumptions.kit_value) : [];
-  const visible = cards.filter((card) => !hidden.includes(card.id));
+  const visible = cards.filter((card) => {
+    if (hidden.includes(card.id)) return false;
+    const donor = board?.match.donor || "";
+    const receiver = board?.match.receiver || "";
+    if (!donor || !receiver) return true;
+    const workflow = card.id === "po" ? "po_blocker" : "supply_swap";
+    return !liveKeys.has(`${workflow}|${donor}|${receiver}|${site.iso3 || ""}`);
+  });
 
   async function approveRescue() {
     if (!board) return;

@@ -241,15 +241,19 @@ export function decisionDedupeKey(ticket: FacilityTicket): string {
 
 /** Keep the newest card per type + donor + receiver. */
 export function dedupePendingTickets(tickets: FacilityTicket[]): FacilityTicket[] {
-  const seen = new Set<string>();
-  const out: FacilityTicket[] = [];
+  const byKey = new Map<string, FacilityTicket>();
   for (const ticket of tickets) {
     const key = decisionDedupeKey(ticket);
-    if (seen.has(key)) continue;
-    seen.add(key);
-    out.push(ticket);
+    const prior = byKey.get(key);
+    if (!prior) {
+      byKey.set(key, ticket);
+      continue;
+    }
+    const priorTs = Date.parse(String(prior.created_at || 0)) || 0;
+    const nextTs = Date.parse(String(ticket.created_at || 0)) || 0;
+    if (nextTs >= priorTs) byKey.set(key, ticket);
   }
-  return out;
+  return [...byKey.values()];
 }
 
 export function ticketDecision(ticket: FacilityTicket): DecisionModel {

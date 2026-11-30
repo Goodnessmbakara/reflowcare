@@ -10,7 +10,7 @@ import { SourceBadge } from "@/components/SourceBadge";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
 import { gbp, weeks } from "@/lib/format";
-import { pending, ticketDecision } from "@/lib/decisions";
+import { decisionDedupeKey, dedupePendingTickets, pending, ticketDecision } from "@/lib/decisions";
 import { strainOf, type Strain } from "@/lib/models";
 import { useAssumptions } from "@/lib/assumptions-context";
 import { useRole } from "@/lib/role-context";
@@ -91,18 +91,33 @@ export default function MovesPage() {
     return () => window.clearTimeout(timer);
   }, [load]);
 
+  const live = useMemo(
+    () =>
+      dedupePendingTickets(
+        tickets.filter(
+          (ticket) =>
+            pending(ticket) &&
+            ticket.workflow_id === "paired_swap" &&
+            !done.includes(ticket.ticket_id),
+        ),
+      ),
+    [done, tickets],
+  );
+  const liveKeys = useMemo(
+    () => new Set(live.map((ticket) => decisionDedupeKey(ticket))),
+    [live],
+  );
   const cards = useMemo(
     () => buildCards(sim, site.systemCode),
     [sim, site.systemCode],
   );
-  const openCards = cards.filter((card) => !done.includes(card.id));
+  const openCards = cards.filter((card) => {
+    if (done.includes(card.id)) return false;
+    // Don't stack a sim plan on top of an identical pending ticket.
+    const key = `paired_swap|${card.fromCode}|${card.toCode}|${site.iso3 || ""}`;
+    return !liveKeys.has(key);
+  });
   const [hero, ...alternates] = openCards;
-  const live = tickets.filter(
-    (ticket) =>
-      pending(ticket) &&
-      ticket.workflow_id === "paired_swap" &&
-      !done.includes(ticket.ticket_id),
-  );
 
   async function approvePlan(card: MovePlan) {
     if (!requireRole("ward_ops", "Approve move")) return;

@@ -25,6 +25,7 @@ import {
   type Strain,
   type Trap,
 } from "@/lib/models";
+import { dedupePendingTickets } from "@/lib/decisions";
 import { useSite } from "@/lib/site-context";
 import { cn, prefersReducedMotion } from "@/lib/utils";
 
@@ -76,7 +77,9 @@ function RadarScreen() {
         setDetail(next);
         const trapRows = (overview as { traps?: Trap[] } | null)?.traps;
         setTraps(Array.isArray(trapRows) ? trapRows : []);
-        const pending = tickets.filter((ticket) => ticket.status === "pending_approval");
+        const pending = dedupePendingTickets(
+          tickets.filter((ticket) => ticket.status === "pending_approval"),
+        );
         setMoves(pending.filter((ticket) => ticket.workflow_id === "paired_swap" || ticket.workflow_id === "watchdog").length);
         setKits(pending.filter((ticket) => ticket.workflow_id === "supply_swap" || ticket.workflow_id === "po_blocker").length);
         setSelected((current) => {
