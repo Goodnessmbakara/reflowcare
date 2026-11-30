@@ -249,24 +249,29 @@ function buildCards(board: Board, systemCode: string | null, kitValue: number): 
   const shortfall = board.match.receiver_shortfall_units;
   const move = board.match.move_units;
   const l2 = board.match.stock_layer === "L2";
+  const rescueAsk =
+    l2 && move && shortfall
+      ? `Move ${move.toLocaleString("en-GB")} ${unit} from the surplus shelf to cover ${shortfall.toLocaleString("en-GB")} short at the busy site before stock is incinerated.`
+      : "Kits are sitting unused while another ward is short. Move them across before they expire.";
   const rescue: DecisionModel = {
     id: "rescue",
     type: "Medicine rescue",
+    headline: "Rescue expiring medicine",
+    ask: rescueAsk,
+    needsRole: "Needs Pharmacist",
     tone: "watch",
     from,
     to,
+    route: `${from} → ${to}`,
     fromCaption:
       l2 && surplus
-        ? `L2 surplus · ${surplus.toLocaleString("en-GB")} ${unit} near expiry`
+        ? `${surplus.toLocaleString("en-GB")} ${unit} near expiry`
         : "expiry under 60 days",
     toCaption:
       l2 && shortfall
-        ? `L2 short · ${shortfall.toLocaleString("en-GB")} ${unit} below buffer`
+        ? `${shortfall.toLocaleString("en-GB")} ${unit} below buffer`
         : "busy ward",
-    why:
-      l2 && move && shortfall
-        ? `Moving ${move.toLocaleString("en-GB")} ${unit} covers ${shortfall.toLocaleString("en-GB")} short at the busy site and avoids incineration. ${board.match.stock_medicine_class || "IV medicines"} from NHSBSA SCMD.`
-        : "Throughput slowed, so kits sit unused. Moving them covers the busy site and avoids incineration.",
+    why: rescueAsk,
     savings: {
       money: board.est_gbp_recovery,
       kwh: 0,
@@ -274,14 +279,20 @@ function buildCards(board: Board, systemCode: string | null, kitValue: number): 
       co2: board.est_co2e_saved_t,
     },
   };
+  const poAsk =
+    "Another hospital already holds these kits. Approve to stop the duplicate purchase and use that shelf instead.";
   const po: DecisionModel = {
     id: "po",
     type: "Block PO",
+    headline: "Stop a duplicate order",
+    ask: poAsk,
+    needsRole: "Needs Pharmacist",
     tone: "watch",
-    from: "Would-be order · 500 surgical kits",
+    from: "New order · 500 surgical kits",
     to: from,
+    route: `New order → ${from}`,
     toCaption: "neighbour surplus",
-    why: "The order repeats stock a sister hospital already holds. Block it and use that shelf instead.",
+    why: poAsk,
     savings: {
       money: Math.round(500 * kitValue * 0.9),
       kwh: 0,

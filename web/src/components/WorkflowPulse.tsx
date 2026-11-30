@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import type { ReactNode, SVGProps } from "react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Logo } from "@/components/brand/Logo";
 import { api } from "@/lib/api";
@@ -13,11 +14,41 @@ import { cn } from "@/lib/utils";
 type StageId = "detect" | "dispatch" | "approval" | "receipt";
 type StageState = "idle" | "active" | "done";
 
-const STAGES: { id: StageId; label: string; href: string }[] = [
-  { id: "detect", label: "Detect", href: "/app/radar" },
-  { id: "dispatch", label: "Dispatch", href: "/app/activity" },
-  { id: "approval", label: "Approval", href: "/app" },
-  { id: "receipt", label: "Receipt", href: "/app/receipts" },
+const STAGES: {
+  id: StageId;
+  label: string;
+  hint: string;
+  href: string;
+  icon: (props: SVGProps<SVGSVGElement>) => ReactNode;
+}[] = [
+  {
+    id: "detect",
+    label: "Detect",
+    hint: "Watchdog",
+    href: "/app/radar",
+    icon: IconDetect,
+  },
+  {
+    id: "dispatch",
+    label: "Dispatch",
+    hint: "Webhook",
+    href: "/app/activity",
+    icon: IconDispatch,
+  },
+  {
+    id: "approval",
+    label: "Approval",
+    hint: "Gmail",
+    href: "/app",
+    icon: IconApproval,
+  },
+  {
+    id: "receipt",
+    label: "Receipt",
+    hint: "Ledger",
+    href: "/app/receipts",
+    icon: IconReceipt,
+  },
 ];
 
 const DISPATCH_ACTIONS = new Set([
@@ -92,49 +123,66 @@ export function WorkflowPulse({ className }: { className?: string }) {
         </p>
       </div>
 
-      <ol className="mt-3 grid grid-cols-4 gap-1 sm:gap-2">
-        {STAGES.map((stage, index) => {
+      <ol className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {STAGES.map((stage) => {
           const state = pulse.states[stage.id];
           const isCurrent = pulse.current === stage.id;
+          const Icon = stage.icon;
           return (
             <li key={stage.id} className="min-w-0">
               <Link
                 href={stage.href}
+                aria-current={isCurrent ? "step" : undefined}
                 className={cn(
-                  "block rounded-xl px-1.5 py-2 text-center transition-colors sm:px-2",
-                  isCurrent ? "bg-[#E7F4F2]" : "hover:bg-slate-50",
+                  "group flex h-full flex-col items-center gap-2 rounded-2xl border px-2 py-3 text-center transition-all",
+                  isCurrent &&
+                    "border-[#0F8A7A]/35 bg-[#E7F4F2] shadow-[0_0_0_3px_rgba(15,138,122,0.12)]",
+                  !isCurrent && state === "done" && "border-[#0F8A7A]/20 bg-[#F4FAF9]",
+                  !isCurrent && state === "idle" && "border-slate-200/80 bg-slate-50/60 hover:bg-white",
+                  !isCurrent && state !== "idle" && "hover:border-[#0F8A7A]/30",
                 )}
               >
-                <span className="relative mx-auto flex h-2.5 w-full max-w-[4.5rem] items-center justify-center">
-                  {index > 0 ? (
-                    <span
-                      className={cn(
-                        "absolute right-1/2 left-[-50%] top-1/2 h-px -translate-y-1/2",
-                        state !== "idle" || pulse.states[STAGES[index - 1].id] === "done"
-                          ? "bg-[#0F8A7A]/50"
-                          : "bg-slate-200",
-                      )}
-                      aria-hidden
-                    />
-                  ) : null}
-                  <span
-                    className={cn(
-                      "relative z-[1] h-2.5 w-2.5 rounded-full border-2",
-                      state === "done" && "border-[#0F8A7A] bg-[#0F8A7A]",
-                      state === "active" && "border-[#0F8A7A] bg-white",
-                      state === "idle" && "border-slate-300 bg-white",
-                      isCurrent && "animate-pulse shadow-[0_0_0_3px_rgba(15,138,122,0.18)]",
-                    )}
-                    aria-hidden
-                  />
-                </span>
                 <span
                   className={cn(
-                    "mt-1.5 block truncate text-[11px] font-semibold sm:text-xs",
-                    isCurrent ? "text-[#0F8A7A]" : state === "done" ? "text-slate-800" : "text-slate-400",
+                    "relative flex h-11 w-11 items-center justify-center rounded-[0.9rem] border shadow-sm transition-transform group-hover:-translate-y-0.5",
+                    state === "done" && "border-[#0F8A7A]/25 bg-[#0F8A7A] text-white",
+                    state === "active" && "border-[#0F8A7A]/40 bg-white text-[#0F8A7A]",
+                    state === "idle" && "border-slate-200 bg-white text-slate-400",
+                    isCurrent && "ring-2 ring-[#0F8A7A]/20",
                   )}
+                  aria-hidden
                 >
-                  {stage.label}
+                  <Icon className="h-5 w-5" />
+                  {state === "done" ? (
+                    <span className="absolute -right-1 -top-1 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-white text-[#0F8A7A] shadow-sm ring-1 ring-[#0F8A7A]/20">
+                      <svg viewBox="0 0 12 12" className="h-2.5 w-2.5" fill="none" aria-hidden>
+                        <path
+                          d="M2.5 6.2 4.8 8.5 9.5 3.5"
+                          stroke="currentColor"
+                          strokeWidth="1.8"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
+                    </span>
+                  ) : null}
+                </span>
+                <span className="min-w-0">
+                  <span
+                    className={cn(
+                      "block truncate text-xs font-semibold sm:text-[13px]",
+                      isCurrent
+                        ? "text-[#0F8A7A]"
+                        : state === "done"
+                          ? "text-slate-800"
+                          : "text-slate-500",
+                    )}
+                  >
+                    {stage.label}
+                  </span>
+                  <span className="mt-0.5 block truncate text-[10px] uppercase tracking-[0.12em] text-slate-400">
+                    {stage.hint}
+                  </span>
                 </span>
               </Link>
             </li>
@@ -144,6 +192,104 @@ export function WorkflowPulse({ className }: { className?: string }) {
 
       <p className="mt-2 text-xs leading-relaxed text-slate-500">{pulse.caption}</p>
     </section>
+  );
+}
+
+/** n8n-like “Schedule / Watchdog” pulse — listening for strain. */
+function IconDetect(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden {...props}>
+      <circle cx="12" cy="12" r="2.2" fill="currentColor" />
+      <path
+        d="M12 5.2a6.8 6.8 0 0 1 6.8 6.8M12 2.5A9.5 9.5 0 0 1 21.5 12"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+      />
+      <path
+        d="M12 5.2a6.8 6.8 0 0 0-6.8 6.8M12 2.5A9.5 9.5 0 0 0 2.5 12"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+        opacity="0.55"
+      />
+    </svg>
+  );
+}
+
+/** n8n-like Webhook node — outbound dispatch handoff. */
+function IconDispatch(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden {...props}>
+      <path
+        d="M7.5 8.2 4.2 12l3.3 3.8"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M16.5 8.2 19.8 12l-3.3 3.8"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M10.2 5.5 13.8 18.5"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+      />
+      <circle cx="12" cy="12" r="1.35" fill="currentColor" />
+    </svg>
+  );
+}
+
+/** Gmail / human sign-off — envelope with approval check. */
+function IconApproval(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden {...props}>
+      <rect
+        x="3.5"
+        y="5.5"
+        width="17"
+        height="13"
+        rx="2.2"
+        stroke="currentColor"
+        strokeWidth="1.7"
+      />
+      <path
+        d="m4.4 7.2 7.6 5.4 7.6-5.4"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="m14.2 14.6 1.7 1.7 3.2-3.4"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+/** Receipt / ledger document node. */
+function IconReceipt(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden {...props}>
+      <path
+        d="M7.2 3.8h7.1L18.8 8.3v11.3a1.6 1.6 0 0 1-1.6 1.6H7.2a1.6 1.6 0 0 1-1.6-1.6V5.4a1.6 1.6 0 0 1 1.6-1.6Z"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinejoin="round"
+      />
+      <path d="M14.2 3.9V8.4h4.5" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" />
+      <path d="M8.6 12h6.8M8.6 15.2h4.6" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+    </svg>
   );
 }
 
@@ -201,22 +347,22 @@ function captionFor(
   waitingTicket?: FacilityTicket,
 ) {
   if (current === "detect") {
-    return "Listening for strain. When Radar fires, Reflowcare opens a ticket and hands it to n8n.";
+    return "Watching this hospital for strain. When something risky shows up, we open an action here.";
   }
   if (current === "dispatch") {
-    return "Alert packaged. n8n (or local dual-mode) is carrying it to the hospital lead.";
+    return "The alert is on its way to the hospital lead by email.";
   }
   if (current === "approval") {
     if (awaiting && waitingTicket?.summary) {
-      return `Waiting on approval — ${waitingTicket.summary}`;
+      return "Waiting for someone to approve this — here or in the email link.";
     }
-    return "Human decision next. Approve in Today, or via the signed n8n link.";
+    return "Waiting for someone to approve this in email or here.";
   }
   if (current === "receipt" && hasReceipt) {
-    return "Loop closed. Money, electricity, water, and CO₂ are on the savings receipt.";
+    return "Done. The savings receipt shows the money, power, water, and carbon kept.";
   }
   if (current === "receipt") {
-    return "Approval landed. Issuing the savings receipt closes the loop.";
+    return "Approved. Next we publish the savings receipt.";
   }
-  return "Robots are quiet for this hospital. Dispatch from Activity to start a loop.";
+  return "Quiet for now. When an action appears above, approve or decline it.";
 }
