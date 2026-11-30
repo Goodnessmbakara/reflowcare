@@ -178,18 +178,15 @@ export function InterceptorDemo() {
   }
 
   return (
-    <section className="px-8 py-20 md:px-16 lg:px-24" id="interceptor">
-      <div
-        className="relative mx-auto max-w-4xl overflow-hidden rounded-3xl border border-slate-700/60 p-8 text-white shadow-2xl md:p-12"
-        style={{ backgroundColor: "#0F8A7A" }}
-      >
-        <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-blue-600/20 blur-3xl" />
+    <section className="bg-canvas px-8 py-20 md:px-16 lg:px-24" id="interceptor">
+      <div className="relative mx-auto max-w-4xl overflow-hidden rounded-3xl border border-hairline bg-paper p-8 shadow-[var(--shadow-lift)] md:p-12">
+        <div className="pointer-events-none absolute -right-20 -top-24 h-56 w-56 rounded-full bg-[#0F8A7A]/10 blur-3xl" />
 
         <div className="mx-auto mb-8 max-w-xl text-center">
-          <h3 className="mt-3 text-2xl font-extrabold text-white md:text-3xl">
+          <h3 className="mt-3 text-2xl font-extrabold tracking-tight text-ink md:text-3xl">
             Try to waste a purchase order
           </h3>
-          <p className="mt-3 text-base leading-relaxed text-slate-100">
+          <p className="mt-3 text-base leading-relaxed text-muted">
             Place a live test order for {QTY.toLocaleString("en-GB")} new surgical kits. ReflowCare
             checks the real hospital network, pauses the buy if a sister site already has spare stock,
             and opens an approval in the Command Center.
@@ -197,9 +194,9 @@ export function InterceptorDemo() {
         </div>
 
         <label className="mx-auto mb-8 flex max-w-sm flex-col gap-2 text-left">
-          <span className="text-sm font-semibold text-white/90">Country for the test</span>
+          <span className="text-sm font-semibold text-ink">Country for the test</span>
           <select
-            className="rounded-full border-0 bg-white px-4 py-2.5 text-sm font-semibold text-slate-900 shadow-sm focus:outline-none focus:ring-2 focus:ring-white/60"
+            className="rounded-full border border-hairline bg-white px-4 py-2.5 text-sm font-semibold text-ink shadow-sm focus:outline-none focus:ring-2 focus:ring-[#0F8A7A]/30"
             value={iso3}
             disabled={status === "running"}
             onChange={(event) => {
@@ -221,19 +218,19 @@ export function InterceptorDemo() {
             onClick={() => void (status === "done" || status === "error" ? reset() : run())}
             disabled={status === "running"}
             className={cn(
-              "group relative flex items-center gap-2 rounded-full px-6 py-3.5 text-xs font-bold uppercase tracking-wider shadow-lg transition-all active:scale-95 disabled:cursor-wait",
+              "group relative flex items-center gap-2 rounded-full px-6 py-3.5 text-xs font-bold uppercase tracking-wider shadow-sm transition-all active:scale-95 disabled:cursor-wait",
               status === "done"
-                ? "bg-emerald-600 text-white"
+                ? "bg-[#0F8A7A] text-white hover:bg-[#0c7366]"
                 : status === "error"
-                  ? "bg-[#D02125] text-white"
+                  ? "bg-health-red text-white"
                   : status === "running"
-                    ? "bg-slate-600 text-white"
-                    : "bg-[#F3F7F8] text-[#D02125] hover:bg-slate-200",
+                    ? "bg-[#004058] text-white"
+                    : "border border-red-100 bg-red-wash text-health-red hover:bg-[#f8e0e0]",
             )}
           >
             {status === "idle" ? (
               <>
-                <span className="h-2.5 w-2.5 animate-ping rounded-full bg-[#D02125]" />
+                <span className="h-2.5 w-2.5 animate-ping rounded-full bg-health-red" />
                 Test order: buy {QTY.toLocaleString("en-GB")} new surgical kits
               </>
             ) : null}
@@ -257,17 +254,17 @@ export function InterceptorDemo() {
                 key={step.id}
                 id={step.id}
                 className={cn(
-                  "rounded-2xl border border-white/20 bg-white/10 p-3.5 transition-all",
-                  lit && "bg-white/15",
-                  current && "ring-2 ring-white/70",
-                  highlight && "bg-slate-700/60 ring-2 ring-amber-400",
+                  "rounded-2xl border border-hairline bg-canvas p-3.5 transition-all",
+                  lit && "border-[#0F8A7A]/25 bg-saved-wash",
+                  current && "border-[#0F8A7A]/40 ring-2 ring-[#0F8A7A]/20",
+                  highlight && "border-[#0F8A7A]/50 bg-saved-wash ring-2 ring-[#0F8A7A]/25",
                 )}
               >
-                <div className="font-mono text-[10px] font-bold text-white">
+                <div className="font-mono text-[10px] font-bold text-[#0F8A7A]">
                   NODE {String(index + 1).padStart(2, "0")}
                 </div>
-                <div className="mt-1 text-xs font-bold text-white">{step.title}</div>
-                <div className="mt-1 text-[11px] leading-relaxed text-white">{step.body}</div>
+                <div className="mt-1 text-xs font-bold text-ink">{step.title}</div>
+                <div className="mt-1 text-[11px] leading-relaxed text-muted">{step.body}</div>
               </div>
             );
           })}
@@ -275,17 +272,17 @@ export function InterceptorDemo() {
 
         {status === "done" && result ? (
           <div className="mt-6 space-y-4">
-            <div className="rounded-xl border border-emerald-500/40 bg-emerald-950/40 px-4 py-3 text-center font-mono text-xs leading-relaxed text-emerald-200">
+            <div className="rounded-xl border border-[#0F8A7A]/25 bg-saved-wash px-4 py-3 text-center text-xs leading-relaxed text-ink">
               {result.blocked
-                ? `✓ Live interception: ${gbp(saved)} kept. ${QTY.toLocaleString("en-GB")} ${skuLabel} would move from ${donorLabel} to ${receiverLabel}${result.ticket_id ? ` · ticket ${result.ticket_id}` : ""}.`
-                : `✓ Live check finished for ${countryName}. ${result.reason || "No sister surplus covered this order."}`}
+                ? `Live interception: ${gbp(saved)} kept. ${QTY.toLocaleString("en-GB")} ${skuLabel} would move from ${donorLabel} to ${receiverLabel}${result.ticket_id ? ` · ticket ${result.ticket_id}` : ""}.`
+                : `Live check finished for ${countryName}. ${result.reason || "No sister surplus covered this order."}`}
             </div>
             <div className="flex flex-wrap items-center justify-center gap-3">
               <button
                 type="button"
                 disabled={opening}
                 onClick={() => void openCommandCenter()}
-                className="rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-[#0F8A7A] shadow-sm transition hover:bg-slate-100 disabled:opacity-60"
+                className="rounded-full bg-[#0F8A7A] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#0c7366] disabled:opacity-60"
               >
                 {opening
                   ? "Opening Command Center…"
@@ -296,7 +293,7 @@ export function InterceptorDemo() {
               <button
                 type="button"
                 onClick={reset}
-                className="rounded-full border border-white/40 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-white/10"
+                className="rounded-full border border-hairline bg-white px-5 py-2.5 text-sm font-semibold text-ink transition hover:bg-canvas"
               >
                 Run another test
               </button>
@@ -305,7 +302,7 @@ export function InterceptorDemo() {
         ) : null}
 
         {status === "error" && error ? (
-          <div className="mt-6 rounded-xl border border-red-300/50 bg-red-950/40 px-4 py-3 text-center text-sm text-red-100">
+          <div className="mt-6 rounded-xl border border-health-red/30 bg-red-wash px-4 py-3 text-center text-sm text-health-red">
             {error}
           </div>
         ) : null}
