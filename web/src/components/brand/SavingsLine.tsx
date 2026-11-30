@@ -43,7 +43,7 @@ export function SavingsLine({
     chips.push({
       key: "money",
       label: `${gbp(savings.money)} saved`,
-      title: "Money kept by stopping waste or freeing capacity",
+      title: "Money kept by stopping waste or freeing beds",
       emphasis: true,
     });
   }
@@ -51,28 +51,28 @@ export function SavingsLine({
     chips.push({
       key: "kwh",
       label: `${kwh(savings.kwh)} electricity`,
-      title: "Power not wasted on unused bed-days and incineration",
+      title: "Power not spent on unused beds or burned kits",
     });
   }
   if (positive(savings.liters)) {
     chips.push({
       key: "water",
       label: `${liters(savings.liters)} water`,
-      title: "Water not used for wasted hospital activity",
+      title: "Water not used on wasted hospital work",
     });
   }
   if (positive(savings.co2)) {
     chips.push({
       key: "co2",
       label: `${co2(savings.co2)} carbon avoided`,
-      title: "Greenhouse gas avoided from incineration and unused kits",
+      title: "Carbon not released from incineration and unused kits",
     });
   }
 
   if (chips.length === 0) {
     return (
-      <p className={cn("text-sm text-muted", className)}>
-        Savings appear after this action lands.
+      <p className={cn("text-base text-muted", className)}>
+        The savings will show once this action is finished.
       </p>
     );
   }
@@ -84,7 +84,7 @@ export function SavingsLine({
           <span
             title={chip.title}
             className={cn(
-              "inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold",
+              "inline-flex items-center rounded-full px-2.5 py-1 text-sm font-semibold",
               chip.emphasis
                 ? "bg-[#E7F4F2] text-[#0F8A7A]"
                 : "bg-slate-100 text-slate-700",

@@ -49,7 +49,7 @@ export function ReceiptDocument({
         <Logo variant="mark" className="h-7 w-7" />
         <p
           className={cn(
-            "rounded-md border px-1.5 py-0.5 text-[11px] font-semibold",
+            "rounded-md border px-1.5 py-0.5 text-sm font-semibold",
             STAMP[receipt.stamp],
           )}
         >
@@ -59,9 +59,9 @@ export function ReceiptDocument({
       <h2 className="mt-3 text-xl font-semibold tracking-[-0.015em] text-ink sm:text-2xl sm:leading-[1.2]">
         Savings receipt
       </h2>
-      <p className="mt-1 text-sm text-muted">{receipt.institution}</p>
+      <p className="mt-1 text-base text-muted">{receipt.institution}</p>
 
-      <dl className="mt-3 space-y-1 border-t border-hairline pt-3 text-sm">
+      <dl className="mt-3 space-y-1 border-t border-hairline pt-3 text-base">
         <Row label="Document" value={receipt.documentId} />
         <Row label="Issued" value={when(receipt.issuedAt)} />
         {receipt.approver ? <Row label="Approver" value={receipt.approver} /> : null}
@@ -75,14 +75,14 @@ export function ReceiptDocument({
             key={label}
             className="flex items-baseline justify-between gap-4 border-b border-hairline py-2"
           >
-            <dt className="text-sm text-muted">{label}</dt>
-            <dd className="num text-sm font-semibold text-saved">{value}</dd>
+            <dt className="text-base text-muted">{label}</dt>
+            <dd className="num text-base font-semibold text-saved">{value}</dd>
           </div>
         ))}
       </dl>
 
-      <p className="mt-3 text-xs leading-[1.33] text-muted">{receipt.method}</p>
-      <p className="mt-1 text-xs leading-[1.33] text-muted">{receipt.layerNote}</p>
+      <p className="mt-3 text-base leading-relaxed text-muted">{receipt.method}</p>
+      <p className="mt-1 text-base leading-relaxed text-muted">{receipt.layerNote}</p>
     </article>
   );
 }

@@ -10,10 +10,10 @@ export function RoleDeniedModal() {
     <Dialog open={Boolean(denied)} onOpenChange={(open) => !open && clearDenied()}>
       <DialogContent>
         <DialogTitle className="text-xl font-semibold tracking-[-0.01em] text-ink">
-          This action needs a different role
+          Someone else needs to approve this
         </DialogTitle>
-        <DialogDescription className="mt-4 text-sm text-ink">{denied}</DialogDescription>
-        <p className="mt-2 text-xs text-muted">The refusal is on the activity ledger.</p>
+        <DialogDescription className="mt-4 text-base text-ink">{denied}</DialogDescription>
+        <p className="mt-2 text-base text-muted">That try was noted on Automations.</p>
         <Button className="mt-6" onClick={clearDenied}>
           Close
         </Button>

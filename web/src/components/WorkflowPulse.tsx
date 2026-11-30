@@ -23,29 +23,29 @@ const STAGES: {
 }[] = [
   {
     id: "detect",
-    label: "Detect",
-    hint: "Watchdog",
+    label: "Spot",
+    hint: "Pressure",
     href: "/app/radar",
     icon: IconDetect,
   },
   {
     id: "dispatch",
-    label: "Dispatch",
-    hint: "Webhook",
+    label: "Send",
+    hint: "Alert",
     href: "/app/activity",
     icon: IconDispatch,
   },
   {
     id: "approval",
-    label: "Approval",
-    hint: "Gmail",
+    label: "Decide",
+    hint: "Yes / no",
     href: "/app",
     icon: IconApproval,
   },
   {
     id: "receipt",
-    label: "Receipt",
-    hint: "Ledger",
+    label: "Record",
+    hint: "Savings",
     href: "/app/receipts",
     icon: IconReceipt,
   },
@@ -104,13 +104,13 @@ export function WorkflowPulse({ className }: { className?: string }) {
         <div className="flex items-center gap-2.5">
           <Logo variant="mark" className="h-6 w-6" />
           <div>
-            <p className="text-sm font-semibold text-slate-900">Workflow pulse</p>
-            <p className="text-xs text-slate-500">
-              Reflowcare → n8n → hospital lead → receipt
+            <p className="text-base font-semibold text-slate-900">How work moves</p>
+            <p className="text-sm text-slate-500">
+              Spot pressure → send an alert → decide → keep a receipt
             </p>
           </div>
         </div>
-        <p className="inline-flex items-center gap-1.5 text-xs text-slate-500">
+        <p className="inline-flex items-center gap-1.5 text-sm text-slate-500">
           <span
             className={cn(
               "h-1.5 w-1.5 rounded-full",
@@ -119,7 +119,7 @@ export function WorkflowPulse({ className }: { className?: string }) {
             )}
             aria-hidden
           />
-          {ready ? (live ? "n8n webhooks live" : "local dual-mode") : "Checking path…"}
+          {ready ? (live ? "Emails go out live" : "Running locally for this demo") : "Checking…"}
         </p>
       </div>
 
@@ -170,7 +170,7 @@ export function WorkflowPulse({ className }: { className?: string }) {
                 <span className="min-w-0">
                   <span
                     className={cn(
-                      "block truncate text-xs font-semibold sm:text-[13px]",
+                      "block truncate text-sm font-semibold",
                       isCurrent
                         ? "text-[#0F8A7A]"
                         : state === "done"
@@ -180,7 +180,7 @@ export function WorkflowPulse({ className }: { className?: string }) {
                   >
                     {stage.label}
                   </span>
-                  <span className="mt-0.5 block truncate text-[10px] uppercase tracking-[0.12em] text-slate-400">
+                  <span className="mt-0.5 block truncate text-sm text-slate-400">
                     {stage.hint}
                   </span>
                 </span>
@@ -190,7 +190,7 @@ export function WorkflowPulse({ className }: { className?: string }) {
         })}
       </ol>
 
-      <p className="mt-2 text-xs leading-relaxed text-slate-500">{pulse.caption}</p>
+      <p className="mt-2 text-base leading-relaxed text-slate-500">{pulse.caption}</p>
     </section>
   );
 }
@@ -347,22 +347,22 @@ function captionFor(
   waitingTicket?: FacilityTicket,
 ) {
   if (current === "detect") {
-    return "Watching this hospital for strain. When something risky shows up, we open an action here.";
+    return "Watching this hospital for pressure. When something needs a decision, it appears here.";
   }
   if (current === "dispatch") {
-    return "The alert is on its way to the hospital lead by email.";
+    return "An alert is on its way to the hospital lead by email.";
   }
   if (current === "approval") {
     if (awaiting && waitingTicket?.summary) {
-      return "Waiting for someone to approve this — here or in the email link.";
+      return "Waiting for someone to say yes or no — here, or in the email.";
     }
-    return "Waiting for someone to approve this in email or here.";
+    return "Waiting for someone to say yes or no — here, or in the email.";
   }
   if (current === "receipt" && hasReceipt) {
     return "Done. The savings receipt shows the money, power, water, and carbon kept.";
   }
   if (current === "receipt") {
-    return "Approved. Next we publish the savings receipt.";
+    return "Approved. Next we write the savings receipt.";
   }
-  return "Quiet for now. When an action appears above, approve or decline it.";
+  return "Quiet for now. When a decision appears above, say yes or no.";
 }

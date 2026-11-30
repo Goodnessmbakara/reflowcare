@@ -16,15 +16,15 @@ import { ROLE_LABELS, type Role } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const COPY: Record<string, { label: string; href: string }> = {
-  "automations.run": { label: "Robots dispatched", href: "/app" },
+  "automations.run": { label: "Automations started", href: "/app" },
   "n8n.approval": { label: "Approval received", href: "/app" },
   "watchdog.scan": { label: "Alert sent", href: "/app/radar" },
-  "swap.dispatch": { label: "Move alert sent", href: "/app/moves" },
+  "swap.dispatch": { label: "Patient-move alert sent", href: "/app/moves" },
   "po.test": { label: "Purchase order checked", href: "/app/rescue" },
-  "supply.swap_approve": { label: "Rescue approved", href: "/app/rescue" },
+  "supply.swap_approve": { label: "Medicine rescue approved", href: "/app/rescue" },
   "simulate.commit": { label: "Patient move approved", href: "/app/moves" },
   "receipt.issue": { label: "Receipt issued", href: "/app/receipts" },
-  "rescue.run": { label: "Public estimate run", href: "/app/receipts" },
+  "rescue.run": { label: "Savings estimate prepared", href: "/app/receipts" },
   "ticket.complete": { label: "Move completed", href: "/app/moves" },
 };
 
@@ -47,7 +47,7 @@ export default function ActivityPage() {
       ]);
       setEvents(audit as AuditEvent[]);
       const live = Boolean((status as { live_configured?: boolean }).live_configured);
-      setMode(live ? "n8n webhooks configured" : "local copy, n8n asleep");
+      setMode(live ? "emails go out live" : "running locally for this demo");
       setError(null);
     } catch {
       setError("Automations did not load.");
@@ -78,14 +78,14 @@ export default function ActivityPage() {
         receipt_id?: string;
         mode?: string;
       };
-      toast("Robots dispatched", {
+      toast("Automations started", {
         description: result.receipt_id
-          ? `Receipt ${result.receipt_id} is ready. Alerts are in Today.`
-          : "Alerts are in Today.",
+          ? `Receipt ${result.receipt_id} is ready. Check Today for new decisions.`
+          : "Check Today for new decisions.",
       });
       await load();
     } catch {
-      setError("Dispatch failed. The local robots did not run.");
+      setError("That run did not finish. Try again.");
     } finally {
       setBusy(false);
     }
@@ -127,15 +127,15 @@ export default function ActivityPage() {
     <div>
       <PageHeader
         title="Automations"
-        lede="Emails the n8n robots sent, who they reached, and the approvals that came back."
+        lede="A quiet log of what was sent, who received it, and which approvals came back. Think of it as the paper trail for the day."
       />
       <WorkflowPulse className="mb-8" />
-      <p className="mb-4 text-sm text-muted">
-        Delivery path: {mode}.
+      <p className="mb-4 text-base text-muted">
+        How messages leave the system: {mode}.
       </p>
       <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <label className="block w-full max-w-xs">
-          <span className="text-xs font-semibold text-muted">Event</span>
+          <span className="text-sm font-semibold text-muted">What happened</span>
           <select className="field mt-2" value={kind} onChange={(event) => setKind(event.target.value)}>
             <option value="all">All events</option>
             {Object.entries(COPY).map(([id, item]) => (
@@ -152,7 +152,7 @@ export default function ActivityPage() {
             onClick={() => void dispatch()}
             disabled={busy}
           >
-            {busy ? "Dispatching…" : "Dispatch again"}
+            {busy ? "Starting…" : "Run again"}
           </button>
         ) : null}
       </div>
@@ -161,9 +161,12 @@ export default function ActivityPage() {
       {!loading && error ? <ErrorBlock message={error} onRetry={() => void load()} /> : null}
       {!loading && !error && rows.length === 0 ? (
         <div className="space-y-4">
-          <EmptyBlock title="No automations in this period." />
+          <EmptyBlock
+            title="Nothing has run yet"
+            lede="Start a run to send the usual hospital alerts for this country."
+          />
           <Button onClick={() => void dispatch()} disabled={busy}>
-            {busy ? "Dispatching…" : "Dispatch robots"}
+            {busy ? "Starting…" : "Start automations"}
           </Button>
         </div>
       ) : null}
@@ -183,14 +186,14 @@ export default function ActivityPage() {
                   )}
                   aria-hidden
                 />
-                <p className="text-xs text-muted">{when(event.ts)}</p>
-                <p className="mt-1.5 text-sm font-semibold text-ink">
-                  {failedRow ? "Failed to deliver" : meta.label}
-                  {failedRow ? <span className="ml-2 text-watch">Watch</span> : null}
+                <p className="text-sm text-muted">{when(event.ts)}</p>
+                <p className="mt-1.5 text-base font-semibold text-ink">
+                  {failedRow ? "Could not deliver" : meta.label}
+                  {failedRow ? <span className="ml-2 text-watch">Needs attention</span> : null}
                 </p>
-                <p className="mt-1.5 text-sm text-ink">{payloadLine(event, who)}</p>
-                <p className="mt-1.5 text-xs text-muted">
-                  {event.role ? ROLE_LABELS[event.role as Role] || event.role : "Robot"} · {site.iso3}
+                <p className="mt-1.5 text-base text-ink">{payloadLine(event, who)}</p>
+                <p className="mt-1.5 text-sm text-muted">
+                  {event.role ? ROLE_LABELS[event.role as Role] || event.role : "Automation"} · {site.iso3}
                 </p>
                 <div className="mt-3 flex flex-wrap gap-4">
                   <Link href={meta.href} className="text-sm font-semibold text-action">

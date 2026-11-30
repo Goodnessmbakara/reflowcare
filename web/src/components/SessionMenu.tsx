@@ -9,6 +9,11 @@ import { useAssumptions } from "@/lib/assumptions-context";
 import { useAuth } from "@/lib/auth-context";
 import { useFacility } from "@/lib/facility-context";
 import { useRole } from "@/lib/role-context";
+import { useSite } from "@/lib/site-context";
+import {
+  snapshotCountryName,
+  snapshotSystemByCode,
+} from "@/lib/snapshot-data";
 import { ROLE_LABELS, ROLE_SHORT_LABELS } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -25,6 +30,7 @@ export function SessionMenu() {
   const rootRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
   const { facility } = useFacility();
+  const { site } = useSite();
   const { account, signOut } = useAuth();
   const { role } = useRole();
   const { setOpen: setAssumptionsOpen } = useAssumptions();
@@ -32,6 +38,17 @@ export function SessionMenu() {
   const [offline, setOffline] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [note, setNote] = useState<string | null>(null);
+
+  const activeSystem = site.systemCode ? snapshotSystemByCode(site.systemCode) : undefined;
+  const locationName =
+    site.name ||
+    activeSystem?.label ||
+    (site.iso3 ? snapshotCountryName(site.iso3) : null) ||
+    facility?.facilityName ||
+    null;
+  const locationCode = site.systemCode || activeSystem?.system_code || site.iso3 || facility?.systemCode || null;
+  const locationIso3 = site.iso3 || facility?.iso3 || null;
+  const locationBeds = activeSystem?.bed_count || (facility?.iso3 === locationIso3 ? facility.bedCount : null);
 
   useEffect(() => {
     api
@@ -81,11 +98,11 @@ export function SessionMenu() {
       >
         <span className="min-w-0">
           <span className="block truncate font-semibold">
-            {facility ? facility.facilityName : "Session"}
+            {locationName || "Session"}
           </span>
           <span className="block truncate text-xs text-muted">
-            {facility?.systemCode
-              ? facility.systemCode
+            {locationCode
+              ? locationCode
               : account
                 ? account.email
                 : ROLE_SHORT_LABELS[role]}
@@ -98,11 +115,12 @@ export function SessionMenu() {
           role="menu"
           className="absolute right-0 top-14 z-50 w-[min(calc(100vw-32px),22rem)] rounded-2xl border border-slate-200/80 bg-white p-4 shadow-lg"
         >
-          {facility ? (
+          {locationName ? (
             <div className="border-b border-hairline pb-4">
-              <p className="text-sm font-semibold text-ink">{facility.facilityName}</p>
+              <p className="text-sm font-semibold text-ink">{locationName}</p>
               <p className="mt-2 text-xs text-muted">
-                {facility.iso3} · {facility.bedCount.toLocaleString("en-GB")} beds
+                {locationIso3 || "—"}
+                {locationBeds != null ? ` · ${locationBeds.toLocaleString("en-GB")} beds` : ""}
               </p>
             </div>
           ) : (
@@ -111,9 +129,9 @@ export function SessionMenu() {
             </Link>
           )}
 
-          {facility?.systemCode ? (
+          {locationCode ? (
             <p className="mt-4 text-xs text-muted">
-              Network {facility.systemCode} · full dashboard access (not role-gated)
+              Network {locationCode} · full dashboard access (not role-gated)
             </p>
           ) : (
             <p className="mt-4 text-xs text-muted">{ROLE_LABELS[role]}</p>

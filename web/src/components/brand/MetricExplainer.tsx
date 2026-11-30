@@ -2,9 +2,9 @@ import { weeks } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 export const METRIC_TITLES = {
-  status: "Critical, Watch, or Clear from burnout now, burnout in ~6 months, and wait vs the country cliff.",
-  wait: "Elective wait — how many weeks planned (non-emergency) patients are waiting at this hospital.",
-  burnout: "Staff strain score today. Forecast rises when vacancy stays above 7%.",
+  status: "Critical needs action now. Watch means keep close. Clear is holding steady.",
+  wait: "How many weeks planned (non-emergency) patients are waiting at this hospital.",
+  burnout: "How hard staff are being pushed today, from 0 to 100. It rises when too many posts stay empty.",
 } as const;
 
 function WaitIcon({ className }: { className?: string }) {
@@ -69,28 +69,28 @@ function StatusIcon({ className }: { className?: string }) {
 const TERMS = [
   {
     term: "Wait",
-    plain: "How long patients wait for planned care — surgery, clinics, and other non-emergencies — measured in weeks.",
+    plain: "How long patients wait for planned care — surgery, clinics, and other non-emergencies — counted in weeks.",
     Icon: WaitIcon,
     tone: "teal" as const,
     graphic: "wait" as const,
   },
   {
-    term: "Wait cliff",
-    plain: "The danger line for this country. Hospitals at or past it are overloaded — status can flip to Critical even if burnout is not extreme yet.",
+    term: "Danger line",
+    plain: "The wait length where this country starts to tip. Hospitals at or past it are overloaded, even if staff strain is not extreme yet.",
     Icon: CliffIcon,
     tone: "amber" as const,
     graphic: "cliff" as const,
   },
   {
-    term: "Burnout",
-    plain: "Staff strain from 0 to 100. Higher means tired teams, more gaps, and worse pressure about six months out.",
+    term: "Staff strain",
+    plain: "A score from 0 to 100. Higher means tired teams, more gaps, and harder months ahead.",
     Icon: BurnoutIcon,
     tone: "rose" as const,
     graphic: "burnout" as const,
   },
   {
     term: "Status",
-    plain: "One label for the whole picture: Critical needs action now, Watch means keep close, Clear is holding steady.",
+    plain: "One plain label for the whole picture: Critical needs action now, Watch means keep close, Clear is holding steady.",
     Icon: StatusIcon,
     tone: "slate" as const,
     graphic: "status" as const,
@@ -134,7 +134,7 @@ function TermGraphic({
         <div className="flex justify-between text-[10px] font-medium text-slate-400">
           <span>Safer waits</span>
           <span className="text-[#B45309]">
-            Cliff{cliffWeeksValue != null ? ` · ${weeks(cliffWeeksValue)}` : ""}
+            Line{cliffWeeksValue != null ? ` · ${weeks(cliffWeeksValue)}` : ""}
           </span>
         </div>
       </div>
@@ -178,15 +178,15 @@ export function MetricExplainer({ cliffWeeksValue }: { cliffWeeksValue?: number 
     <section aria-label="How to read this" className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="text-sm font-semibold tracking-tight text-slate-900">How to read this</h2>
-          <p className="mt-1 text-xs text-slate-500 sm:text-sm">
-            Four signals. Same story: where pressure is building across the network.
+          <h2 className="text-base font-semibold tracking-tight text-slate-900">How to read this</h2>
+          <p className="mt-1 text-base text-slate-500">
+            Four simple signals. Together they show where pressure is building.
           </p>
         </div>
         {cliffWeeksValue != null ? (
-          <p className="inline-flex items-center gap-2 rounded-full border border-amber-100 bg-amber-50 px-3 py-1.5 text-xs font-medium text-[#92400E]">
+          <p className="inline-flex items-center gap-2 rounded-full border border-amber-100 bg-amber-50 px-3 py-1.5 text-sm font-medium text-[#92400E]">
             <span className="h-1.5 w-1.5 rounded-full bg-[#B45309]" aria-hidden />
-            Country cliff{" "}
+            Danger line{" "}
             <span className="font-bold text-slate-900">{weeks(cliffWeeksValue)}</span>
           </p>
         ) : null}
@@ -207,9 +207,9 @@ export function MetricExplainer({ cliffWeeksValue }: { cliffWeeksValue?: number 
               >
                 <item.Icon className="h-5 w-5" />
               </span>
-              <span className="text-sm font-semibold tracking-tight text-slate-900">{item.term}</span>
+              <span className="text-base font-semibold tracking-tight text-slate-900">{item.term}</span>
             </dt>
-            <dd className="mt-3 text-sm leading-relaxed text-slate-600">{item.plain}</dd>
+            <dd className="mt-3 text-base leading-relaxed text-slate-600">{item.plain}</dd>
             <TermGraphic kind={item.graphic} cliffWeeksValue={cliffWeeksValue} />
           </div>
         ))}

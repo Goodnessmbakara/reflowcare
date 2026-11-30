@@ -28,6 +28,12 @@ type FacilityContextValue = {
   signIn: (session: Omit<FacilitySession, "signedInAt"> & { signedInAt?: string }) => void;
   signOut: () => void;
   updateRole: (role: Role) => void;
+  updateLocation: (location: {
+    iso3: string;
+    facilityName: string;
+    bedCount?: number;
+    systemCode?: string | null;
+  }) => void;
 };
 
 const FacilityContext = createContext<FacilityContextValue | null>(null);
@@ -95,9 +101,45 @@ export function FacilityProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
+  const updateLocation = useCallback(
+    (location: {
+      iso3: string;
+      facilityName: string;
+      bedCount?: number;
+      systemCode?: string | null;
+    }) => {
+      setFacility((prev) => {
+        if (!prev) return prev;
+        const next: FacilitySession = {
+          ...prev,
+          iso3: location.iso3.trim().toUpperCase(),
+          facilityName: location.facilityName.trim(),
+          bedCount: Math.max(1, Number(location.bedCount) || prev.bedCount),
+          systemCode:
+            location.systemCode === undefined
+              ? prev.systemCode
+              : location.systemCode
+                ? location.systemCode.trim().toUpperCase()
+                : null,
+        };
+        if (
+          next.iso3 === prev.iso3 &&
+          next.facilityName === prev.facilityName &&
+          next.bedCount === prev.bedCount &&
+          next.systemCode === prev.systemCode
+        ) {
+          return prev;
+        }
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+        return next;
+      });
+    },
+    [],
+  );
+
   const value = useMemo(
-    () => ({ facility, hydrated, signIn, signOut, updateRole }),
-    [facility, hydrated, signIn, signOut, updateRole],
+    () => ({ facility, hydrated, signIn, signOut, updateRole, updateLocation }),
+    [facility, hydrated, signIn, signOut, updateLocation, updateRole],
   );
 
   return <FacilityContext.Provider value={value}>{children}</FacilityContext.Provider>;

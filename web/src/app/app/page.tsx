@@ -99,22 +99,22 @@ export default function TodayPage() {
   const countryName = snapshotCountryName(site.iso3);
   const networkLabel =
     regionCount > 0
-      ? `Showing ${countryName} Network (${regionCount} Regions)`
-      : `Showing ${countryName} Network`;
+      ? `Looking at ${countryName} (${regionCount} hospital regions)`
+      : `Looking at ${countryName}`;
 
   const count =
     rows.length === 0
-      ? "Nothing waiting — you are clear for now."
+      ? "Your desk is clear for now."
       : rows.length === 1
-        ? "1 hospital action waiting for your yes or no."
-        : `${rows.length} hospital actions waiting for your yes or no.`;
+        ? "One decision is waiting for your yes or no."
+        : `${rows.length} decisions are waiting for your yes or no.`;
 
   return (
     <div>
       <PageHeader title="Today" lede={count} />
       <WorkflowPulse className="mb-6" />
       {site.systemCode || site.iso3 ? (
-        <p className="mb-6 text-sm text-muted">
+        <p className="mb-6 text-base text-muted">
           {networkLabel}.{" "}
           <Link href="/app/radar" className="font-semibold text-action">
             Change hospital
@@ -122,12 +122,12 @@ export default function TodayPage() {
         </p>
       ) : null}
 
-      {loading ? <LoadingBlock label="Loading approvals…" /> : null}
+      {loading ? <LoadingBlock label="Loading today’s decisions…" /> : null}
       {!loading && error ? <ErrorBlock message={error} onRetry={() => void refresh()} /> : null}
       {!loading && !error && rows.length === 0 ? (
         <EmptyBlock
-          title="No approvals waiting"
-          lede="When Reflowcare spots a wasteful order or a needed patient move, it lands here for one click."
+          title="Nothing needs you yet"
+          lede="When a hospital is short of medicine, or patients are waiting too long, the ask appears here. One click to approve or decline."
         />
       ) : null}
 
@@ -150,12 +150,14 @@ export default function TodayPage() {
                       busy={busyId === ticket.ticket_id}
                       approveLabel={
                         ticket.workflow_id === "po_blocker"
-                          ? "Yes, stop the order"
+                          ? "Yes, cancel the order"
                           : ticket.workflow_id === "paired_swap"
-                            ? "Yes, move patients"
+                            ? "Yes, move the patients"
                             : ticket.workflow_id === "watchdog"
                               ? "Yes, send the alert"
-                              : "Approve"
+                              : ticket.workflow_id === "supply_swap"
+                                ? "Yes, move the medicine"
+                                : "Approve"
                       }
                       onFocus={() => setFocus(index)}
                       onApprove={() => void decide(ticket, true)}

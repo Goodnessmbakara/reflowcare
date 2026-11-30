@@ -158,21 +158,21 @@ export default function MovesPage() {
     <div>
       <PageHeader
         title="Patient moves"
-        lede="Shift elective wait from the longest queue to a sister hospital with capacity — usually where burnout is also higher."
+        lede="Some hospitals have long queues for planned care. Others have room. This page shows how to send patients to the quieter place, so people wait less."
       />
 
       <details className="mb-8 rounded-lg border border-hairline bg-paper">
-        <summary className="cursor-pointer list-none px-4 py-3 text-sm font-semibold text-ink marker:content-none [&::-webkit-details-marker]:hidden">
+        <summary className="cursor-pointer list-none px-4 py-3 text-base font-semibold text-ink marker:content-none [&::-webkit-details-marker]:hidden">
           <span className="flex items-center justify-between gap-3">
-            Adjust plan
-            <span className="text-xs font-medium text-muted">
-              {rebalance}% backlog · {los} days LOS · {vacancy} pts vacancy
+            Adjust the plan
+            <span className="text-sm font-medium text-muted">
+              {rebalance}% of backlog · {los} day stay · {vacancy} pts vacancy
             </span>
           </span>
         </summary>
         <div className="grid gap-6 border-t border-hairline px-4 py-5 md:grid-cols-3">
           <Slider
-            label="Backlog to move"
+            label="Share of the waiting list to move"
             value={rebalance}
             min={0}
             max={40}
@@ -181,7 +181,7 @@ export default function MovesPage() {
             onChange={setRebalance}
           />
           <Slider
-            label="Length of stay target"
+            label="Target days in a bed"
             value={los}
             min={4}
             max={12}
@@ -190,7 +190,7 @@ export default function MovesPage() {
             onChange={setLos}
           />
           <Slider
-            label="Vacancy reduction"
+            label="Empty-bed improvement"
             value={vacancy}
             min={0}
             max={5}
@@ -205,8 +205,8 @@ export default function MovesPage() {
       {!loading && error ? <ErrorBlock message={error} onRetry={() => void load()} /> : null}
       {!loading && !error && !hero && live.length === 0 ? (
         <EmptyBlock
-          title="No patient moves for this hospital."
-          lede="Pick another country on the strain radar."
+          title="No patient moves for this hospital"
+          lede="Open Radar and pick another country or hospital network."
         />
       ) : null}
 
@@ -233,7 +233,7 @@ export default function MovesPage() {
 
           {alternates.length > 0 ? (
             <section>
-              <h2 className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted">
+              <h2 className="mb-3 text-base font-semibold text-muted">
                 Other options
               </h2>
               <div className="space-y-3">
@@ -266,8 +266,8 @@ function HeroMove({
   return (
     <article className="rounded-lg border border-action/30 bg-paper p-6 sm:p-8">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <p className="text-xs font-semibold uppercase tracking-wide text-muted">
-          Recommended move
+        <p className="text-base font-semibold text-muted">
+          Best move today
         </p>
         {plan.tone ? <StatusChip tone={plan.tone as Strain} label={plan.toneLabel} /> : null}
       </div>
@@ -278,7 +278,7 @@ function HeroMove({
         {plan.to}
       </p>
 
-      <p className="mt-3 text-sm text-muted">
+      <p className="mt-3 text-base leading-relaxed text-muted">
         <span className="font-semibold text-ink" title={METRIC_TITLES.wait}>
           {plan.fromWait.toFixed(1)} week wait
         </span>
@@ -287,24 +287,25 @@ function HeroMove({
           {plan.toWait.toFixed(1)} week wait
         </span>
         <span className="mx-2 text-hairline">·</span>
-        Sending site has the longer elective wait and higher staff burnout.
+        The sending hospital has the longer queue and the more tired staff.
       </p>
 
       <dl className="mt-6 grid gap-4 sm:grid-cols-2">
         <div>
-          <dt className="text-xs font-semibold text-muted">Beds freed</dt>
+          <dt className="text-sm font-semibold text-muted">Beds freed</dt>
           <dd className="num mt-1 text-2xl font-semibold text-ink">
             {plan.beds.toLocaleString("en-GB")}
           </dd>
         </div>
         <div>
-          <dt className="text-xs font-semibold text-muted">National wait cut</dt>
+          <dt className="text-sm font-semibold text-muted">Wait time cut</dt>
           <dd className="num mt-1 text-2xl font-semibold text-ink">{weeks(plan.weeksCut)}</dd>
         </div>
       </dl>
 
-      <p className="mt-4 text-sm text-muted">
-        Est. savings <span className="num font-semibold text-saved">{gbp(plan.savings.money)}</span>
+      <p className="mt-4 text-base text-muted">
+        Estimated savings{" "}
+        <span className="num font-semibold text-saved">{gbp(plan.savings.money)}</span>
       </p>
 
       <div className="mt-6">
@@ -330,13 +331,13 @@ function AlternateMove({
     <article className="rounded-lg border border-hairline bg-paper p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <p className="text-sm text-ink">
+          <p className="text-base text-ink">
             <span className="font-semibold">{plan.from}</span>
             <span className="text-muted"> → </span>
             <span className="font-semibold">{plan.to}</span>
           </p>
-          <p className="mt-1 text-sm text-muted">
-            {waitDelta.toFixed(1)} week wait gap · {plan.beds.toLocaleString("en-GB")} beds ·{" "}
+          <p className="mt-1 text-base text-muted">
+            {waitDelta.toFixed(1)} week shorter wait · {plan.beds.toLocaleString("en-GB")} beds ·{" "}
             {gbp(plan.savings.money)}
           </p>
         </div>
@@ -386,7 +387,7 @@ function buildCards(sim: Sim | null, systemCode: string | null): MovePlan[] {
         to: receiver.name,
         fromCaption: `${donor.before_wait} week wait`,
         toCaption: `${receiver.before_wait} week wait`,
-        why: "Longer wait and higher burnout at the sending site.",
+        why: "Patients wait longer here, and the staff are under more strain.",
         savings: {
           money: Math.round(sim.gbp_saved * share),
         },
@@ -424,9 +425,9 @@ function Slider({
 }) {
   return (
     <label className="block">
-      <span className="flex items-baseline justify-between text-xs font-semibold text-muted">
+      <span className="flex items-baseline justify-between text-sm font-semibold text-muted">
         {label}
-        <span className="num text-sm text-ink">
+        <span className="num text-base text-ink">
           {value}
           {suffix}
         </span>

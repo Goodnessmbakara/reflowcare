@@ -13,7 +13,7 @@ import { ROLE_LABELS, type Role } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const LAYER =
-  "L1: synthetic Track 1 performance, 2018–2024. L2: King’s Fund, NPA, and eco factors. Not one unlabeled blend.";
+  "Money uses published hospital unit costs. Power, water, and carbon use the editable factors in Unit costs. Estimates and issued receipts stay labelled separately.";
 
 export default function ReceiptsPage() {
   const { site } = useSite();
@@ -87,11 +87,11 @@ export default function ReceiptsPage() {
       <div className="no-print">
         <PageHeader
           title="Receipts"
-          lede="Official savings documents. Money, electricity, water, and smoke on one page."
+          lede="A simple record of what was saved — money, electricity, water, and carbon — written so a finance lead can read it in one sitting."
         />
         <div className="mb-8 flex flex-wrap items-end gap-4">
           <label className="block w-full max-w-xs">
-            <span className="text-xs font-semibold text-muted">Country</span>
+            <span className="text-sm font-semibold text-muted">Country</span>
             <input
               className="field mt-2"
               value={hospital}
@@ -112,7 +112,10 @@ export default function ReceiptsPage() {
         <div className="grid gap-6 xl:grid-cols-[minmax(220px,28%)_minmax(0,1fr)]">
           <div className="no-print">
             {issued.length === 0 ? (
-              <EmptyBlock title="No receipts issued yet." lede="A modelled estimate is on the right. It is not a bill." />
+              <EmptyBlock
+                title="No receipts issued yet"
+                lede="A draft estimate sits on the right. It is a picture of the savings, not a bill."
+              />
             ) : null}
             <ul className={issued.length === 0 ? "mt-4" : ""}>
               {list.map((item) => (
@@ -121,12 +124,12 @@ export default function ReceiptsPage() {
                     type="button"
                     onClick={() => setSelected(item.id)}
                     className={cn(
-                      "flex h-12 w-full items-center justify-between gap-2 border-b border-hairline px-2 text-left text-sm",
+                      "flex h-12 w-full items-center justify-between gap-2 border-b border-hairline px-2 text-left text-base",
                       selected === item.id ? "bg-teal-wash text-reflow-teal" : "text-ink",
                     )}
                   >
-                    <span className="truncate">{item.stamp === "Estimate" ? "Modelled estimate" : item.id}</span>
-                    <span className="text-xs text-muted">{item.stamp}</span>
+                    <span className="truncate">{item.stamp === "Estimate" ? "Draft estimate" : item.id}</span>
+                    <span className="text-sm text-muted">{item.stamp}</span>
                   </button>
                 </li>
               ))}
@@ -169,7 +172,7 @@ function toReceipt(data: Record<string, unknown>): ReceiptModel {
     documentId: id.startsWith("RC-") ? id : `RC-${id}`,
     issuedAt: String(data.created_at || ""),
     approver: role ? ROLE_LABELS[role] : "Recorded approver",
-    alertRef: data.mode ? `n8n ${String(data.mode)}` : "n8n",
+    alertRef: data.mode ? `Run · ${String(data.mode)}` : "Automation run",
     fromTo:
       data.swap_hint && typeof data.swap_hint === "object"
         ? `${String((data.swap_hint as { donor?: string }).donor || "")} → ${String((data.swap_hint as { receiver?: string }).receiver || "")}`
@@ -179,7 +182,7 @@ function toReceipt(data: Record<string, unknown>): ReceiptModel {
     liters: Number(data.liters ?? 0),
     co2: Number(data.co2e_tonnes ?? 0),
     stamp: data.mode === "synthetic" ? "Estimate" : "Issued",
-    method: "Bed-days priced at the cited L2 rate. Electricity, water, waste, and CO₂ use the editable factors.",
+    method: "Blocked bed-days are priced with the published unit cost. Electricity, water, waste, and carbon use the factors you can edit.",
     layerNote: LAYER,
   };
 }
@@ -202,7 +205,7 @@ function estimateFrom(sim: Record<string, unknown>, iso3: string): ReceiptModel 
     liters: Number(eco.liters || 0),
     co2: co2FromEco(electricity, Number(eco.waste_kg || 0)),
     stamp: "Estimate",
-    method: "A modelled estimate, not a bill. Issued receipts appear here after the robots run.",
+    method: "A draft estimate, not a bill. Issued receipts appear here after a move or rescue is approved.",
     layerNote: LAYER,
   };
 }

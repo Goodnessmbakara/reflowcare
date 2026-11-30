@@ -119,10 +119,10 @@ function plainCopy(input: {
   switch (input.workflow) {
     case "po_blocker":
       return {
-        headline: "Stop a duplicate order",
+        headline: "Stop buying what you already have",
         ask: qtyLabel
-          ? `Cancel this ${qtyLabel} purchase for ${input.to || "the busy site"} — ${input.from || "a sister hospital"} already has surplus${moneyLabel ? `, saving ${moneyLabel}` : ""}.`
-          : `Another hospital already has these kits. Approve to cancel the purchase${moneyLabel ? ` and save ${moneyLabel}` : ""}.`,
+          ? `Cancel this order for ${qtyLabel} at ${input.to || "the busy hospital"}. ${input.from || "Another hospital nearby"} already has spare stock${moneyLabel ? `, which keeps about ${moneyLabel}` : ""}.`
+          : `Another hospital already has these kits. Say yes to cancel the purchase${moneyLabel ? ` and keep about ${moneyLabel}` : ""}.`,
         showRoute: true,
       };
     case "paired_swap": {
@@ -132,39 +132,39 @@ function plainCopy(input: {
           : "";
       const waitBit =
         input.weeks != null && input.weeks > 0
-          ? `cut waits by about ${input.weeks.toFixed(1)} weeks`
-          : "cut waits";
+          ? `shorten waits by about ${input.weeks.toFixed(1)} weeks`
+          : "shorten the waiting list";
       return {
-        headline: "Move patients",
-        ask: `Shift load from ${input.from || "the busy site"} to ${input.to || "a quieter sister site"} to ${waitBit}${bedsBit}${moneyLabel ? `. Saves about ${moneyLabel}` : ""}.`,
+        headline: "Move patients to a quieter hospital",
+        ask: `Send planned patients from ${input.from || "the busy hospital"} to ${input.to || "a quieter sister hospital"} to ${waitBit}${bedsBit}${moneyLabel ? `. That keeps about ${moneyLabel}` : ""}.`,
         showRoute: true,
       };
     }
     case "supply_swap":
       return {
-        headline: "Rescue expiring medicine",
-        ask: `Move near-expiry stock from ${input.from || "a surplus shelf"} to ${input.to || "a busy ward"} before it is wasted${moneyLabel ? `. Saves about ${moneyLabel}` : ""}.`,
+        headline: "Move medicine before it expires",
+        ask: `Send stock that is close to expiry from ${input.from || "a hospital with spare shelves"} to ${input.to || "a busy ward"} before it is thrown away${moneyLabel ? `. That keeps about ${moneyLabel}` : ""}.`,
         showRoute: true,
       };
     case "watchdog":
       return {
-        headline: "Staff strain warning",
+        headline: "Staff are under strain",
         ask:
           input.burnout != null
-            ? `${input.from || "This site"} is at burnout ${input.burnout}/100 — alert the nursing lead before a 6-month ER crash.`
-            : "Approve so the nursing lead gets the 6-month burnout alert and can act before the ER crash.",
+            ? `${input.from || "This hospital"} scores ${input.burnout}/100 on staff strain. Alert the nursing lead so help can arrive before the next six months get worse.`
+            : "Alert the nursing lead about rising staff strain, so they can act before the next six months get harder.",
         showRoute: false,
       };
     case "cfo_receipt":
       return {
-        headline: "Issue savings receipt",
-        ask: `Approve to publish the money and carbon receipt${moneyLabel ? ` for about ${moneyLabel}` : ""}.`,
+        headline: "Issue a savings receipt",
+        ask: `Publish a simple receipt for the money and carbon saved${moneyLabel ? ` — about ${moneyLabel}` : ""}.`,
         showRoute: false,
       };
     default:
       return {
         headline: ticketType(input.workflow),
-        ask: "Approve this hospital action, or decline it.",
+        ask: "Say yes to this hospital ask, or decline it.",
         showRoute: Boolean(input.from || input.to),
       };
   }

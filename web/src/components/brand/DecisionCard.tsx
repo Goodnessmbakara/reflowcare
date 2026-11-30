@@ -67,15 +67,15 @@ export function DecisionCard({
         <div className="min-w-0">
           <p className="text-base font-semibold tracking-tight text-ink">{titleOf(decision)}</p>
           {decision.needsRole ? (
-            <p className="mt-1 text-xs font-medium text-muted">{decision.needsRole}</p>
+            <p className="mt-1 text-sm font-medium text-muted">{decision.needsRole}</p>
           ) : null}
         </div>
       </div>
 
-      <p className="mt-3 text-sm leading-relaxed text-ink">{askOf(decision)}</p>
+      <p className="mt-3 text-base leading-relaxed text-ink">{askOf(decision)}</p>
 
       {route ? (
-        <p className="mt-3 text-sm text-muted">
+        <p className="mt-3 text-base text-muted">
           <span className="font-semibold text-ink">{decision.from}</span>
           {decision.fromCaption ? (
             <span className="text-muted"> · {decision.fromCaption}</span>
@@ -89,12 +89,12 @@ export function DecisionCard({
       ) : null}
 
       {decision.detail ? (
-        <p className="mt-1 text-[11px] text-slate-400">{decision.detail}</p>
+        <p className="mt-1 text-sm text-slate-500">{decision.detail}</p>
       ) : null}
 
       <div className="mt-4">
-        <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">
-          If you approve
+        <p className="mb-2 text-sm font-semibold text-muted">
+          What this gives you
         </p>
         <SavingsLine savings={decision.savings} />
       </div>
@@ -161,15 +161,15 @@ export function DecisionRow({
             {titleOf(decision)}
           </p>
           {decision.needsRole ? (
-            <p className="mt-1 text-xs font-medium text-muted">{decision.needsRole}</p>
+            <p className="mt-1 text-sm font-medium text-muted">{decision.needsRole}</p>
           ) : null}
         </div>
       </div>
 
-      <p className="mt-3 text-sm leading-relaxed text-ink">{askOf(decision)}</p>
+      <p className="mt-3 text-base leading-relaxed text-ink">{askOf(decision)}</p>
 
       {route ? (
-        <p className="mt-3 text-sm text-muted">
+        <p className="mt-3 text-base text-muted">
           <span className="font-semibold text-ink">{decision.from}</span>
           <span className="mx-1.5">→</span>
           <span className="font-semibold text-ink">{decision.to}</span>
@@ -177,12 +177,12 @@ export function DecisionRow({
       ) : null}
 
       {decision.detail ? (
-        <p className="mt-1 text-[11px] text-slate-400">{decision.detail}</p>
+        <p className="mt-1 text-sm text-slate-500">{decision.detail}</p>
       ) : null}
 
       <div className="mt-4">
-        <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">
-          If you approve
+        <p className="mb-2 text-sm font-semibold text-muted">
+          What this gives you
         </p>
         <SavingsLine savings={decision.savings} />
       </div>

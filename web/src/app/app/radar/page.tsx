@@ -14,7 +14,6 @@ import { MetricExplainer, METRIC_TITLES } from "@/components/brand/MetricExplain
 import { StatusChip } from "@/components/brand/StatusChip";
 import { EmptyBlock, ErrorBlock, LoadingBlock } from "@/components/brand/PageStates";
 import { Button } from "@/components/ui/button";
-import { SourceBadge } from "@/components/SourceBadge";
 import { api } from "@/lib/api";
 import { weeks } from "@/lib/format";
 import {
@@ -154,24 +153,24 @@ function RadarScreen() {
             />
             <span className="relative inline-flex h-3 w-3 rounded-full bg-[#0F8A7A]" />
           </span>
-          <p className="text-xs font-bold uppercase tracking-[0.22em] text-[#0F8A7A] sm:text-sm">
-            Live network scan
+          <p className="text-sm font-bold uppercase tracking-[0.18em] text-[#0F8A7A]">
+            Watching the network
           </p>
-          <span className="rounded-full border border-teal-200/80 bg-white/80 px-2.5 py-0.5 text-[11px] font-semibold text-teal-800">
-            Updating as hospitals report
+          <span className="rounded-full border border-teal-200/80 bg-white/80 px-2.5 py-0.5 text-sm font-semibold text-teal-800">
+            Updates as hospitals report in
           </span>
         </div>
         <h1 className="relative mt-4 max-w-2xl text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
           Strain radar
         </h1>
-        <p className="relative mt-3 max-w-2xl text-sm leading-relaxed text-slate-600 sm:text-base">
-          Live ranking of sister hospitals by staff burnout and elective wait pressure — so you
-          spot the next cliff before it hits.
+        <p className="relative mt-3 max-w-2xl text-base leading-relaxed text-slate-600">
+          See which hospitals are under the most pressure — long waits for planned care, and staff
+          running too hard — so you can help before things tip over.
         </p>
       </section>
 
       <label className="mb-6 block max-w-sm">
-        <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">Country</span>
+        <span className="text-sm font-semibold text-slate-500">Country</span>
         <div className="mt-2 flex items-center rounded-full border border-slate-200/90 bg-white px-4 py-2.5 shadow-sm">
           <select
             className="w-full cursor-pointer appearance-none bg-transparent text-sm font-semibold tracking-tight text-slate-800 focus:outline-none"
@@ -200,7 +199,7 @@ function RadarScreen() {
       {loading ? <LoadingBlock label="Loading hospitals…" /> : null}
       {!loading && error ? <ErrorBlock message={error} onRetry={() => void load()} /> : null}
       {!loading && !error && ranked.length === 0 ? (
-        <EmptyBlock title="No hospitals in this country." />
+        <EmptyBlock title="No hospitals found for this country." lede="Try another country from the list above." />
       ) : null}
 
       {!loading && !error && hospital ? (
@@ -304,13 +303,13 @@ function RadarScreen() {
           <span className="mb-3 inline-flex rounded-full border border-red-100 bg-red-50 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-[#D02125]">
             Data integrity
           </span>
-          <h2 className="text-lg font-extrabold tracking-tight text-slate-900">Keep the traps visible</h2>
-          <p className="mt-2 text-sm text-slate-500">
-            <SourceBadge layer="L1" /> Synthetic series. These checks stay visible so a national average cannot hide a ward.
+          <h2 className="text-lg font-extrabold tracking-tight text-slate-900">Things that can hide the truth</h2>
+          <p className="mt-2 text-base leading-relaxed text-slate-500">
+            A country average can look fine while one ward is drowning. These checks stay on the page so that does not happen quietly.
           </p>
           <ul className="mt-6 space-y-4">
             {traps.map((trap) => (
-              <li key={trap.id} className="rounded-2xl border border-slate-100 bg-slate-50/80 px-4 py-3 text-sm text-slate-800">
+              <li key={trap.id} className="rounded-2xl border border-slate-100 bg-slate-50/80 px-4 py-3 text-base text-slate-800">
                 <span className="font-semibold text-slate-900">{trap.id}. {trap.title}. </span>
                 <span className="text-slate-500">{trap.detail}</span>
               </li>
@@ -358,20 +357,21 @@ function HospitalPanel({
   ];
   const tone = strainOf(region, cliff);
   const crossedCliff = region.elective_wait_weeks >= cliff;
-  const cliffStatus =
-    crossedCliff ? "crossed" : tone === "critical" ? "burnout is the risk" : "forming";
+  const cliffStatus = crossedCliff
+    ? "already past it"
+    : tone === "critical"
+      ? "staff strain is the bigger worry"
+      : "still forming";
 
   return (
     <aside className="relative overflow-hidden rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm md:p-7">
       <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-[#0F8A7A]/10 blur-3xl" />
       <StatusChip tone={tone} />
       <h2 className="mt-4 text-xl font-extrabold tracking-tight text-slate-900">{region.name}</h2>
-      <p className="mt-1 text-sm text-slate-500">
+      <p className="mt-1 text-base text-slate-500">
         {region.zone_name ? (
           <>
             <span className="font-semibold text-slate-700">{region.zone_name}</span>
-            <span className="text-slate-300"> · </span>
-            <SourceBadge layer="L2" /> zone overlay
             <span className="text-slate-300"> · </span>
           </>
         ) : region.area_type ? (
@@ -390,29 +390,29 @@ function HospitalPanel({
         {region.population_thousands ? (
           <>
             <span className="text-slate-300"> · </span>
-            ~{Math.round(region.population_thousands).toLocaleString("en-GB")}k people
+            about {Math.round(region.population_thousands).toLocaleString("en-GB")}k people
           </>
         ) : null}
       </p>
       {region.geography_note ? (
-        <p className="mt-2 text-[11px] leading-snug text-slate-400">
-          <SourceBadge layer="L2" /> {region.geography_note}
+        <p className="mt-2 text-base leading-snug text-slate-500">
+          {region.geography_note}
         </p>
       ) : null}
-      <p className="mt-6 text-sm font-bold text-slate-900">
-        Elective wait · <span className="text-[#0F8A7A]">{weeks(region.elective_wait_weeks)}</span>
+      <p className="mt-6 text-base font-bold text-slate-900">
+        Planned-care wait · <span className="text-[#0F8A7A]">{weeks(region.elective_wait_weeks)}</span>
       </p>
-      <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
-        Wait cliff for this country:{" "}
+      <p className="mt-1.5 text-base leading-relaxed text-slate-600">
+        Danger line for this country:{" "}
         <span className="font-semibold text-slate-800">{weeks(cliff)}</span>
         {" — "}
         {cliffStatus}.
       </p>
-      <p className="mt-2 text-xs text-slate-500">
-        <SourceBadge layer="L1" /> 2024 synthetic wait. Not the 2026 NHS median.
+      <p className="mt-2 text-base text-slate-500">
+        These waits are a modelled 2024 picture for comparison across countries.
       </p>
-      <p className="mt-6 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-        Burnout, next 6 months
+      <p className="mt-6 text-sm font-semibold text-slate-500">
+        Staff strain over the next 6 months
       </p>
       <div className="mt-2 h-[120px] rounded-2xl border border-slate-100 bg-slate-50/80 px-1 pt-2">
         <ResponsiveContainer width="100%" height="100%">
@@ -444,32 +444,31 @@ function HospitalPanel({
           </LineChart>
         </ResponsiveContainer>
       </div>
-      <p className="mt-3 text-xs leading-relaxed text-slate-500">
-        <SourceBadge layer="L1" /> Forecast uses the watchdog rule: vacancy above 7% adds burnout over
-        two quarters.
+      <p className="mt-3 text-base leading-relaxed text-slate-500">
+        If more than 7% of posts are empty, staff strain rises over the next two quarters.
       </p>
       <div className="mt-5 flex flex-wrap gap-2">
-        <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700">
-          {moves} pending moves
+        <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-sm font-semibold text-slate-700">
+          {moves} patient moves waiting
         </span>
-        <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700">
-          {kits} expiring-kit decisions
+        <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-sm font-semibold text-slate-700">
+          {kits} medicine decisions waiting
         </span>
       </div>
       {typeof recruit === "number" ? (
-        <p className="mt-4 text-xs text-slate-500">
-          <SourceBadge layer="L1" /> International recruitment {recruit.toFixed(1)}% of the workforce.
+        <p className="mt-4 text-base text-slate-500">
+          International recruitment is {recruit.toFixed(1)}% of the workforce here.
         </p>
       ) : null}
       {iso3 === "GBR" && uk ? (
-        <p className="mt-3 text-xs text-slate-500">
-          <SourceBadge layer="L2" /> {uk.label}: {uk.pathways_m} million pathways, median{" "}
-          {uk.median_weeks} weeks, {uk.pct_within_18w}% within 18 weeks. Separate from the synthetic
-          wait above.
+        <p className="mt-3 text-base leading-relaxed text-slate-500">
+          Latest England waiting-list note ({uk.label}): {uk.pathways_m} million pathways, median{" "}
+          {uk.median_weeks} weeks, {uk.pct_within_18w}% within 18 weeks. That figure sits beside the
+          modelled wait above, not inside it.
         </p>
       ) : null}
       <Button className="mt-6 w-full" variant={filtering ? "secondary" : "primary"} onClick={onFilter}>
-        {filtering ? "Clear hospital filter" : "Filter decisions to this hospital"}
+        {filtering ? "Show the whole country again" : "Focus on this hospital"}
       </Button>
     </aside>
   );

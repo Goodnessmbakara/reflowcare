@@ -180,23 +180,25 @@ export default function RescuePage() {
     <div>
       <PageHeader
         title="Medicine rescue"
-        lede="Near-expiry stock moves to the short ward. Duplicate purchase orders stop."
+        lede="Medicine about to expire can still help patients. We find the shelf with too much, and the ward that is short, then ask you to move it across."
       />
-      <p className="mb-6 text-xs text-muted">
-        L1 finds the busy ward from burnout and elective waits. L2 surplus/shortfall uses NHSBSA
-        Secondary Care Medicines Data (SCMD) IV throughput — England-native, peer-calibrated
-        elsewhere. Electricity and water stay at zero unless a bed-day is freed.
+      <p className="mb-6 text-base leading-relaxed text-muted">
+        If another hospital already holds the same kits, we also ask you to stop a new purchase
+        before money is spent twice.
       </p>
       {board?.match?.stock_note ? (
-        <p className="mb-6 text-xs text-muted">
-          <span className="font-medium text-slate-600">L2</span> {board.match.stock_note}
-          {board.match.stock_period ? ` · ${board.match.stock_period}` : ""}
+        <p className="mb-6 text-base leading-relaxed text-muted">
+          {board.match.stock_note}
+          {board.match.stock_period ? ` (${board.match.stock_period})` : ""}
         </p>
       ) : null}
-      {loading ? <LoadingBlock label="Loading the pharmacy board…" /> : null}
+      {loading ? <LoadingBlock label="Loading medicine rescues…" /> : null}
       {!loading && error ? <ErrorBlock message={error} onRetry={() => void load()} /> : null}
       {!loading && !error && visible.length === 0 && live.length === 0 ? (
-        <EmptyBlock title="No medicine to rescue in this country." />
+        <EmptyBlock
+          title="No medicine to rescue here"
+          lede="Try another country on Radar, or check back when a ward is short."
+        />
       ) : null}
       <div className="space-y-4">
         {live.map((ticket) => (
@@ -220,7 +222,7 @@ export default function RescuePage() {
         ))}
       </div>
       {board?.clinical_pools?.length ? (
-        <ul className="mt-8 space-y-2 text-sm text-muted">
+        <ul className="mt-8 space-y-2 text-base text-muted">
           {board.clinical_pools.map((pool) => (
             <li key={pool.id}>
               {pool.name} · {pool.status} · {pool.risk} · {pool.units_at_risk.toLocaleString("en-GB")} units. {pool.driver}
@@ -251,25 +253,25 @@ function buildCards(board: Board, systemCode: string | null, kitValue: number): 
   const l2 = board.match.stock_layer === "L2";
   const rescueAsk =
     l2 && move && shortfall
-      ? `Move ${move.toLocaleString("en-GB")} ${unit} from the surplus shelf to cover ${shortfall.toLocaleString("en-GB")} short at the busy site before stock is incinerated.`
-      : "Kits are sitting unused while another ward is short. Move them across before they expire.";
+      ? `Send ${move.toLocaleString("en-GB")} ${unit} from the hospital with spare stock to cover ${shortfall.toLocaleString("en-GB")} needed at the busy site, before the medicine is thrown away.`
+      : "One hospital has kits sitting unused. Another is short. Move them across before they expire.";
   const rescue: DecisionModel = {
     id: "rescue",
     type: "Medicine rescue",
-    headline: "Rescue expiring medicine",
+    headline: "Move medicine before it expires",
     ask: rescueAsk,
-    needsRole: "Needs Pharmacist",
+    needsRole: "Needs a pharmacist",
     tone: "watch",
     from,
     to,
     route: `${from} → ${to}`,
     fromCaption:
       l2 && surplus
-        ? `${surplus.toLocaleString("en-GB")} ${unit} near expiry`
-        : "expiry under 60 days",
+        ? `${surplus.toLocaleString("en-GB")} ${unit} close to expiry`
+        : "expires within 60 days",
     toCaption:
       l2 && shortfall
-        ? `${shortfall.toLocaleString("en-GB")} ${unit} below buffer`
+        ? `${shortfall.toLocaleString("en-GB")} ${unit} short`
         : "busy ward",
     why: rescueAsk,
     savings: {
@@ -280,18 +282,18 @@ function buildCards(board: Board, systemCode: string | null, kitValue: number): 
     },
   };
   const poAsk =
-    "Another hospital already holds these kits. Approve to stop the duplicate purchase and use that shelf instead.";
+    "Another hospital already has these kits on the shelf. Say yes to cancel the new order and use what is already there.";
   const po: DecisionModel = {
     id: "po",
     type: "Block PO",
-    headline: "Stop a duplicate order",
+    headline: "Stop buying what you already have",
     ask: poAsk,
-    needsRole: "Needs Pharmacist",
+    needsRole: "Needs a pharmacist",
     tone: "watch",
     from: "New order · 500 surgical kits",
     to: from,
     route: `New order → ${from}`,
-    toCaption: "neighbour surplus",
+    toCaption: "spare stock nearby",
     why: poAsk,
     savings: {
       money: Math.round(500 * kitValue * 0.9),

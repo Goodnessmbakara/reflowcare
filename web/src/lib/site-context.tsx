@@ -10,6 +10,11 @@ import {
   type ReactNode,
 } from "react";
 import { useFacility } from "./facility-context";
+import {
+  snapshotCountryName,
+  snapshotSystemByCode,
+  snapshotSystemsForCountry,
+} from "./snapshot-data";
 
 export type SiteFilter = {
   iso3: string;
@@ -26,7 +31,7 @@ type SiteContextValue = {
 const SiteContext = createContext<SiteContextValue | null>(null);
 
 export function SiteProvider({ children }: { children: ReactNode }) {
-  const { facility, hydrated } = useFacility();
+  const { facility, hydrated, updateLocation } = useFacility();
   const [site, setSite] = useState<SiteFilter>({
     iso3: "GBR",
     systemCode: null,
@@ -42,27 +47,54 @@ export function SiteProvider({ children }: { children: ReactNode }) {
     });
   }, [facility?.facilityName, facility?.iso3, facility?.systemCode, hydrated]);
 
-  const setIso3 = useCallback((iso3: string) => {
-    const next = iso3.toUpperCase();
-    setSite((prev) => {
-      if (prev.iso3 === next && prev.systemCode === null) return prev;
-      return { iso3: next, systemCode: null, name: null };
-    });
-  }, []);
+  const setIso3 = useCallback(
+    (iso3: string) => {
+      const next = iso3.toUpperCase();
+      const primary = snapshotSystemsForCountry(next)[0];
+      const facilityName = primary?.label || snapshotCountryName(next);
+      const systemCode = primary?.system_code || null;
+      setSite({
+        iso3: next,
+        systemCode,
+        name: systemCode ? facilityName : null,
+      });
+      updateLocation({
+        iso3: next,
+        facilityName,
+        bedCount: primary?.bed_count,
+        systemCode,
+      });
+    },
+    [updateLocation],
+  );
 
-  const setHospital = useCallback((hospital: { iso3: string; systemCode: string; name: string } | null) => {
-    setSite((prev) => {
+  const setHospital = useCallback(
+    (hospital: { iso3: string; systemCode: string; name: string } | null) => {
       if (!hospital) {
-        if (!prev.systemCode) return prev;
-        return { iso3: prev.iso3, systemCode: null, name: null };
+        setSite((prev) => {
+          if (!prev.systemCode) return prev;
+          return { iso3: prev.iso3, systemCode: null, name: null };
+        });
+        return;
       }
-      return {
-        iso3: hospital.iso3.toUpperCase(),
-        systemCode: hospital.systemCode,
-        name: hospital.name,
-      };
-    });
-  }, []);
+      const snap = snapshotSystemByCode(hospital.systemCode);
+      const iso3 = hospital.iso3.toUpperCase();
+      const systemCode = hospital.systemCode;
+      const facilityName = hospital.name || snap?.label || snapshotCountryName(iso3);
+      setSite({
+        iso3,
+        systemCode,
+        name: facilityName,
+      });
+      updateLocation({
+        iso3,
+        facilityName,
+        bedCount: snap?.bed_count,
+        systemCode,
+      });
+    },
+    [updateLocation],
+  );
 
   const value = useMemo<SiteContextValue>(
     () => ({ site, setIso3, setHospital }),

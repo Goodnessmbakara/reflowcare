@@ -10,12 +10,12 @@ const FIELDS: {
   max: number;
   step: number;
 }[] = [
-  { key: "bed_day_gbp", label: "£ per blocked bed-day (King’s Fund, L2)", min: 400, max: 700, step: 1 },
-  { key: "kit_value", label: "Surgical kit value £ (L2)", min: 100, max: 1200, step: 10 },
-  { key: "kwh_per_bed_day", label: "kWh per bed-day (L2)", min: 35, max: 45, step: 1 },
-  { key: "liters_per_bed_day", label: "Litres of water per bed-day (L2)", min: 300, max: 1100, step: 10 },
-  { key: "waste_kg_per_bed_day", label: "Clinical waste kg per bed-day (L2)", min: 3.5, max: 5.5, step: 0.1 },
-  { key: "incineration_fee", label: "Incineration fee £ per tonne (L2)", min: 100, max: 800, step: 10 },
+  { key: "bed_day_gbp", label: "£ cost of one blocked bed-day", min: 400, max: 700, step: 1 },
+  { key: "kit_value", label: "£ value of one surgical kit", min: 100, max: 1200, step: 10 },
+  { key: "kwh_per_bed_day", label: "Electricity (kWh) per bed-day", min: 35, max: 45, step: 1 },
+  { key: "liters_per_bed_day", label: "Litres of water per bed-day", min: 300, max: 1100, step: 10 },
+  { key: "waste_kg_per_bed_day", label: "Clinical waste (kg) per bed-day", min: 3.5, max: 5.5, step: 0.1 },
+  { key: "incineration_fee", label: "Incineration fee £ per tonne", min: 100, max: 800, step: 10 },
 ];
 
 export function AssumptionsDrawer() {
@@ -29,18 +29,20 @@ export function AssumptionsDrawer() {
         <div className="flex items-center justify-between px-6 py-4">
           <div>
             <h2 className="text-xl font-semibold tracking-[-0.01em] text-ink">Unit costs</h2>
-            <p className="mt-2 text-xs text-muted">L2 factors. L1 waits stay untouched.</p>
+            <p className="mt-2 text-base text-muted">
+              These numbers turn a hospital action into money, power, water, and waste. Waiting times stay as they are.
+            </p>
           </div>
-          <button type="button" onClick={() => setOpen(false)} className="text-sm font-semibold text-action">
+          <button type="button" onClick={() => setOpen(false)} className="text-base font-semibold text-action">
             Done
           </button>
         </div>
         <div className="flex-1 space-y-6 overflow-y-auto border-t border-hairline px-6 py-6">
           {FIELDS.map((field) => (
             <label key={field.key} className="block">
-              <span className="flex items-baseline justify-between gap-4 text-xs font-semibold text-muted">
+              <span className="flex items-baseline justify-between gap-4 text-sm font-semibold text-muted">
                 {field.label}
-                <span className="num text-sm text-ink">{assumptions[field.key]}</span>
+                <span className="num text-base text-ink">{assumptions[field.key]}</span>
               </span>
               <input
                 type="range"
