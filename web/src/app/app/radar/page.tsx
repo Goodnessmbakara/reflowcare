@@ -12,7 +12,7 @@ import {
 } from "recharts";
 import { MetricExplainer, METRIC_TITLES } from "@/components/brand/MetricExplainer";
 import { StatusChip } from "@/components/brand/StatusChip";
-import { EmptyBlock, ErrorBlock, LoadingBlock, PageHeader } from "@/components/brand/PageStates";
+import { EmptyBlock, ErrorBlock, LoadingBlock } from "@/components/brand/PageStates";
 import { Button } from "@/components/ui/button";
 import { SourceBadge } from "@/components/SourceBadge";
 import { api } from "@/lib/api";
@@ -132,14 +132,44 @@ function RadarScreen() {
 
   return (
     <div>
-      <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-teal-100 bg-[#E7F4F2] px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-[#0F8A7A]">
-        <span className="h-1.5 w-1.5 rounded-full bg-[#0F8A7A]" />
-        Live network scan
-      </div>
-      <PageHeader
-        title="Strain radar"
-        lede="Hospitals ranked by staff burnout and elective wait pressure."
-      />
+      <section
+        aria-label="Live network scan"
+        className="relative mb-8 overflow-hidden rounded-3xl border border-teal-200/70 bg-gradient-to-br from-[#E7F4F2] via-white to-slate-50 px-5 py-6 shadow-sm sm:px-7 sm:py-7"
+      >
+        <div
+          className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-[#0F8A7A]/10 blur-3xl"
+          aria-hidden
+        />
+        <div
+          className="pointer-events-none absolute -bottom-24 left-1/3 h-48 w-48 rounded-full bg-teal-200/30 blur-3xl"
+          aria-hidden
+        />
+        <div className="relative flex flex-wrap items-center gap-3">
+          <span className="relative inline-flex h-3 w-3">
+            <span
+              className={cn(
+                "absolute inline-flex h-full w-full rounded-full bg-[#0F8A7A] opacity-60",
+                !reduce && "animate-ping",
+              )}
+            />
+            <span className="relative inline-flex h-3 w-3 rounded-full bg-[#0F8A7A]" />
+          </span>
+          <p className="text-xs font-bold uppercase tracking-[0.22em] text-[#0F8A7A] sm:text-sm">
+            Live network scan
+          </p>
+          <span className="rounded-full border border-teal-200/80 bg-white/80 px-2.5 py-0.5 text-[11px] font-semibold text-teal-800">
+            Updating as hospitals report
+          </span>
+        </div>
+        <h1 className="relative mt-4 max-w-2xl text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
+          Strain radar
+        </h1>
+        <p className="relative mt-3 max-w-2xl text-sm leading-relaxed text-slate-600 sm:text-base">
+          Live ranking of sister hospitals by staff burnout and elective wait pressure — so you
+          spot the next cliff before it hits.
+        </p>
+      </section>
+
       <label className="mb-6 block max-w-sm">
         <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">Country</span>
         <div className="mt-2 flex items-center rounded-full border border-slate-200/90 bg-white px-4 py-2.5 shadow-sm">
