@@ -8,9 +8,10 @@ import { DecisionRow } from "@/components/brand/DecisionCard";
 import { EmptyBlock, ErrorBlock, LoadingBlock, PageHeader } from "@/components/brand/PageStates";
 import { WorkflowPulse } from "@/components/WorkflowPulse";
 import { api } from "@/lib/api";
-import { pending, ticketDecision, ticketRole } from "@/lib/decisions";
+import { dedupePendingTickets, pending, ticketDecision, ticketRole } from "@/lib/decisions";
 import { useRole } from "@/lib/role-context";
 import { useSite } from "@/lib/site-context";
+import { snapshotCountryName, snapshotSystemsForCountry } from "@/lib/snapshot-data";
 import type { FacilityTicket } from "@/lib/types";
 
 export default function TodayPage() {
@@ -42,10 +43,12 @@ export default function TodayPage() {
     return () => window.clearInterval(id);
   }, [refresh]);
 
-  const rows = useMemo(
-    () => tickets.filter((ticket) => pending(ticket) && !snoozed.includes(ticket.ticket_id)),
-    [snoozed, tickets],
-  );
+  const rows = useMemo(() => {
+    const waiting = tickets.filter(
+      (ticket) => pending(ticket) && !snoozed.includes(ticket.ticket_id),
+    );
+    return dedupePendingTickets(waiting);
+  }, [snoozed, tickets]);
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
@@ -92,6 +95,13 @@ export default function TodayPage() {
     }
   }
 
+  const regionCount = snapshotSystemsForCountry(site.iso3).length;
+  const countryName = snapshotCountryName(site.iso3);
+  const networkLabel =
+    regionCount > 0
+      ? `Showing ${countryName} Network (${regionCount} Regions)`
+      : `Showing ${countryName} Network`;
+
   const count =
     rows.length === 0
       ? "Nothing waiting — you are clear for now."
@@ -103,21 +113,13 @@ export default function TodayPage() {
     <div>
       <PageHeader title="Today" lede={count} />
       <WorkflowPulse className="mb-6" />
-      {site.systemCode ? (
+      {site.systemCode || site.iso3 ? (
         <p className="mb-6 text-sm text-muted">
-          Showing actions for {site.name || site.systemCode}.{" "}
+          {networkLabel}.{" "}
           <Link href="/app/radar" className="font-semibold text-action">
             Change hospital
           </Link>
         </p>
-      ) : null}
-      {rows.length > 0 ? (
-        <details className="mb-6 text-xs text-muted">
-          <summary className="cursor-pointer select-none font-medium text-slate-500 hover:text-ink">
-            Keyboard shortcuts
-          </summary>
-          <p className="mt-2">J and K move between actions. Enter approves the focused one.</p>
-        </details>
       ) : null}
 
       {loading ? <LoadingBlock label="Loading approvals…" /> : null}

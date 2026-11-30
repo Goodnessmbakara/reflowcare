@@ -272,3 +272,13 @@ export function snapshotSystemsForCountry(iso3: string): SnapshotHospitalSystem[
   return SNAPSHOT_SYSTEMS.filter((row) => row.iso3.toUpperCase() === code);
 }
 
+export function snapshotSystemByCode(systemCode: string): SnapshotHospitalSystem | undefined {
+  const code = systemCode.trim().toUpperCase();
+  return SNAPSHOT_SYSTEMS.find((row) => row.system_code.toUpperCase() === code);
+}
+
+export function snapshotCountryName(iso3: string): string {
+  const code = iso3.trim().toUpperCase();
+  return SNAPSHOT_COUNTRIES.find((row) => row.iso3 === code)?.name || code;
+}
+

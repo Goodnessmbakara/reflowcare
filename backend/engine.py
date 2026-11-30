@@ -926,6 +926,17 @@ def supply_board(iso3: str) -> dict[str, Any]:
 
     donor_code = donors[0]["system_code"] if donors else None
     receiver_code = receivers[0]["system_code"] if receivers else None
+    # Never pair a hospital with itself — pick the next distinct sister site.
+    if donor_code and receiver_code and donor_code == receiver_code and len(pools) > 1:
+        for candidate in receivers[1:] + sorted(pools, key=lambda p: p["wait_weeks"]):
+            if candidate["system_code"] != donor_code:
+                receiver_code = candidate["system_code"]
+                break
+        if receiver_code == donor_code:
+            for candidate in donors[1:] + sorted(pools, key=lambda p: -p["wait_weeks"]):
+                if candidate["system_code"] != receiver_code:
+                    donor_code = candidate["system_code"]
+                    break
     a = load_assumptions()
     avg_burnout = _mean([r["burnout_index"] for r in regions if r.get("burnout_index") is not None]) or 64.0
     avg_vac = _mean([r["vacancy_rate_pct"] for r in regions if r.get("vacancy_rate_pct") is not None]) or 7.5

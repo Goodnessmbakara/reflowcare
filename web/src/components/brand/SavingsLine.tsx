@@ -1,11 +1,20 @@
 import { co2, gbp, kwh, liters } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
+export type SavingsHighlight = {
+  key: string;
+  label: string;
+  title?: string;
+  emphasis?: boolean;
+};
+
 export type Savings = {
   money?: number | null;
   kwh?: number | null;
   liters?: number | null;
   co2?: number | null;
+  /** Extra chips (burnout score, ER risk) — shown instead of empty zero rows. */
+  highlights?: SavingsHighlight[];
 };
 
 function positive(n?: number | null) {
@@ -20,6 +29,15 @@ export function SavingsLine({
   className?: string;
 }) {
   const chips: { key: string; label: string; title: string; emphasis?: boolean }[] = [];
+
+  for (const highlight of savings.highlights || []) {
+    chips.push({
+      key: highlight.key,
+      label: highlight.label,
+      title: highlight.title || highlight.label,
+      emphasis: highlight.emphasis,
+    });
+  }
 
   if (positive(savings.money)) {
     chips.push({
@@ -46,8 +64,8 @@ export function SavingsLine({
   if (positive(savings.co2)) {
     chips.push({
       key: "co2",
-      label: `${co2(savings.co2)} carbon`,
-      title: "Greenhouse gas avoided",
+      label: `${co2(savings.co2)} carbon avoided`,
+      title: "Greenhouse gas avoided from incineration and unused kits",
     });
   }
 
@@ -60,7 +78,7 @@ export function SavingsLine({
   }
 
   return (
-    <ul className={cn("flex flex-wrap gap-2", className)} aria-label="Savings">
+    <ul className={cn("flex flex-wrap gap-2", className)} aria-label="Impact">
       {chips.map((chip) => (
         <li key={chip.key}>
           <span

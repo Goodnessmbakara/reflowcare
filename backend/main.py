@@ -122,6 +122,57 @@ def _ticket_kind(workflow_id: str) -> str:
     return mapping.get(workflow_id, workflow_id)
 
 
+def _sku_label(sku: str | None) -> str:
+    key = (sku or "").strip().lower().replace("-", "_").replace(" ", "_")
+    known = {
+        "surgical_kit": "Surgical Kits",
+        "surgical_kits": "Surgical Kits",
+        "iv_antibiotics": "IV Antibiotics",
+        "ppe": "PPE",
+    }
+    if key in known:
+        return known[key]
+    raw = (sku or "item").strip().replace("_", " ").replace("-", " ")
+    return " ".join(part.capitalize() for part in raw.split()) or "Items"
+
+
+def _region_display(system_code: str | None) -> str | None:
+    if not system_code:
+        return None
+    system = engine.get_system(str(system_code))
+    if not system:
+        return str(system_code)
+    zone = system.get("zone_name")
+    if zone:
+        return f"{zone} Trust"
+    return str(system.get("label") or system.get("system_name") or system_code)
+
+
+def _distinct_sister_pair(
+    donor: str | None,
+    receiver: str | None,
+    iso3: str,
+) -> tuple[str | None, str | None]:
+    """Guarantee donor and receiver are different sister hospitals when possible."""
+    if donor and receiver and donor != receiver:
+        return donor, receiver
+    systems = engine.list_systems(iso3)
+    codes = [str(row["system_code"]) for row in systems]
+    if not codes:
+        return donor, receiver
+    if donor and not receiver:
+        receiver = next((code for code in codes if code != donor), codes[0])
+    elif receiver and not donor:
+        donor = next((code for code in codes if code != receiver), codes[0])
+    elif donor and receiver and donor == receiver:
+        alt = next((code for code in codes if code != donor), None)
+        if alt:
+            receiver = alt
+    elif not donor and not receiver and len(codes) >= 2:
+        donor, receiver = codes[0], codes[1]
+    return donor, receiver
+
+
 def _ticket_ui_stage(ticket: dict[str, Any]) -> str:
     if ticket.get("rbac_refused"):
         return "refused_rbac"
@@ -556,8 +607,14 @@ def supply_approve_swap(body: SwapApproveBody) -> dict[str, Any]:
     iso = body.iso3.upper()
     _ensure_country(iso)
     board = engine.supply_board(iso)
-    donor = body.donor or board["match"].get("donor")
-    receiver = body.receiver or board["match"].get("receiver")
+    donor, receiver = _distinct_sister_pair(
+        body.donor or board["match"].get("donor"),
+        body.receiver or board["match"].get("receiver"),
+        iso,
+    )
+    donor_name = _region_display(donor)
+    receiver_name = _region_display(receiver)
+    sku_label = _sku_label(body.sku)
     fhir_preview = engine.build_fhir_supply_request(iso, donor, receiver, sku=body.sku, qty=body.qty)
     if body.role != "pharmacist":
         _audit(
@@ -572,8 +629,20 @@ def supply_approve_swap(body: SwapApproveBody) -> dict[str, Any]:
         workflow_id="supply_swap",
         iso3=iso,
         required_role="pharmacist",
-        summary=f"Approved swap {donor or '?'} → {receiver or '?'} ({body.qty} {body.sku})",
-        payload={"donor": donor, "receiver": receiver, "fhir_preview": fhir_preview},
+        summary=(
+            f"Move {body.qty:,} {sku_label} from {donor_name or donor or '?'} "
+            f"to {receiver_name or receiver or '?'}"
+        ),
+        payload={
+            "donor": donor,
+            "receiver": receiver,
+            "donor_name": donor_name,
+            "receiver_name": receiver_name,
+            "qty": body.qty,
+            "sku": body.sku,
+            "sku_label": sku_label,
+            "fhir_preview": fhir_preview,
+        },
     )
     ticket["status"] = "approved"
     ticket["fulfillment"] = "in_transit"
@@ -648,9 +717,18 @@ def _evaluate_po(body: POBody) -> dict[str, Any]:
     board = engine.supply_board(resolved_iso)
     a = {**load_assumptions(), **(body.assumptions or {})}
     donor = board["match"].get("donor")
-    receiver = board["match"].get("receiver") or body.region
-    blocked = body.qty >= 200 and donor is not None
+    # Ordering site is the busy sister; surplus site must be a different hospital.
+    ordering_site = body.region
+    if donor and ordering_site == donor:
+        ordering_site = board["match"].get("receiver") or ordering_site
+    donor, ordering_site = _distinct_sister_pair(donor, ordering_site, resolved_iso)
+    receiver = ordering_site
+    blocked = body.qty >= 200 and donor is not None and donor != receiver
     gbp_protected = int(body.qty * float(a["kit_value"]) * 0.9) if blocked else 0
+    sku_label = _sku_label(body.sku)
+    co2e = round((body.qty * 0.85 * 2.8) / 1000, 2) if blocked else 0.0
+    donor_name = _region_display(donor)
+    receiver_name = _region_display(receiver)
 
     decision: dict[str, Any] = {
         "blocked": blocked,
@@ -658,9 +736,15 @@ def _evaluate_po(body: POBody) -> dict[str, Any]:
         "iso3": resolved_iso,
         "region": body.region,
         "sku": body.sku,
+        "sku_label": sku_label,
         "qty": body.qty,
+        "donor": donor if blocked else None,
+        "receiver": receiver if blocked else None,
+        "donor_name": donor_name if blocked else None,
+        "receiver_name": receiver_name if blocked else None,
         "surplus_region": donor if blocked else None,
         "gbp_protected": gbp_protected,
+        "co2e_tonnes": co2e,
         "fhir_preview": engine.build_fhir_supply_request(
             resolved_iso,
             donor,
@@ -677,8 +761,11 @@ def _evaluate_po(body: POBody) -> dict[str, Any]:
             workflow_id="po_blocker",
             iso3=resolved_iso,
             required_role="pharmacist",
-            summary=f"PO blocked ({body.qty} {body.sku}) — transfer from {donor} to {body.region} (£{gbp_protected:,})",
-            payload={"decision": decision},
+            summary=(
+                f"Stop duplicate {body.qty:,} {sku_label} order for {receiver_name or receiver} — "
+                f"use surplus at {donor_name or donor} (saves £{gbp_protected:,})"
+            ),
+            payload={"decision": decision, **decision},
         )
         decision["ticket_id"] = ticket["ticket_id"]
         decision["approval_links"] = ticket["approval_links"]
@@ -720,52 +807,90 @@ def automations_run(body: AutomationsBody) -> dict[str, Any]:
     metrics = engine.rescue_metrics(iso, body.assumptions)
     board = engine.supply_board(iso)
     scan = engine.watchdog_scan(iso3=iso, limit=10)
-    donor = board["match"].get("donor")
-    receiver = board["match"].get("receiver")
+    donor, receiver = _distinct_sister_pair(
+        board["match"].get("donor"),
+        board["match"].get("receiver"),
+        iso,
+    )
+    donor_name = _region_display(donor)
+    receiver_name = _region_display(receiver)
     fhir_swap = engine.build_fhir_supply_request(iso, donor, receiver, sku="surgical_kit", qty=120)
 
     swap_summary = (
-        f"{donor or '?'} → {receiver or '?'} · "
-        f"Net +£{metrics['gbp_rescued']:,} · +{metrics['beds_unlocked']} beds"
+        f"Move patients from {donor_name or donor or '?'} to {receiver_name or receiver or '?'} · "
+        f"saves £{metrics['gbp_rescued']:,} · frees {metrics['beds_unlocked']} beds"
     )
     swap_ticket = _create_ticket(
         workflow_id="paired_swap",
         iso3=iso,
         required_role="ward_ops",
         summary=swap_summary,
-        payload={"metrics": metrics, "fhir_preview": fhir_swap},
+        payload={
+            "metrics": metrics,
+            "fhir_preview": fhir_swap,
+            "donor": donor,
+            "receiver": receiver,
+            "donor_name": donor_name,
+            "receiver_name": receiver_name,
+        },
     )
     ticket_id = swap_ticket["ticket_id"]
 
     a = {**load_assumptions(), **(body.assumptions or {})}
-    po_blocked = donor is not None
+    po_blocked = bool(donor and receiver and donor != receiver)
     po_gbp = int(500 * float(a["kit_value"]) * 0.9) if po_blocked else 0
+    po_co2e = round((500 * 0.85 * 2.8) / 1000, 2) if po_blocked else 0.0
+    sku_label = _sku_label("surgical_kit")
     po_ticket = (
         _create_ticket(
             workflow_id="po_blocker",
             iso3=iso,
             required_role="pharmacist",
-            summary=f"Intercepted 500 surgical_kit PO — surplus at {donor} saves £{po_gbp:,}",
-            payload={"donor": donor, "receiver": receiver, "qty": 500, "gbp_protected": po_gbp},
+            summary=(
+                f"Stop duplicate 500 {sku_label} order for {receiver_name or receiver} — "
+                f"use surplus at {donor_name or donor} (saves £{po_gbp:,})"
+            ),
+            payload={
+                "donor": donor,
+                "receiver": receiver,
+                "donor_name": donor_name,
+                "receiver_name": receiver_name,
+                "qty": 500,
+                "sku": "surgical_kit",
+                "sku_label": sku_label,
+                "gbp_protected": po_gbp,
+                "co2e_tonnes": po_co2e,
+            },
         )
         if po_blocked
         else None
     )
 
     top_alert = scan["alerts"][0] if scan.get("alerts") else None
+    top_code = top_alert.get("system_code") if top_alert else None
+    top_name = _region_display(top_code) if top_code else None
+    burnout = top_alert.get("burnout_index") if top_alert else None
+    projected = top_alert.get("projected_burnout_2q") if top_alert else None
     watchdog_ticket = _create_ticket(
         workflow_id="watchdog",
         iso3=iso,
         required_role="ward_ops",
         summary=(
-            f"Burnout/ED strain: {scan.get('flagged_count', 0)}/{scan.get('scanned_regions', 0)} regions flagged"
-            + (
-                f" · top {top_alert['system_code']} burnout {top_alert['burnout_index']}"
-                if top_alert
-                else ""
-            )
+            f"Staff strain warning for {top_name or top_code or iso}: "
+            f"burnout {burnout}/100"
+            + (f", heading to {projected}/100 in ~6 months" if projected is not None else "")
+            if top_alert
+            else f"Burnout/ED strain: {scan.get('flagged_count', 0)}/{scan.get('scanned_regions', 0)} regions flagged"
         ),
-        payload={"scan": scan},
+        payload={
+            "scan": scan,
+            "system_code": top_code,
+            "system_name": top_name,
+            "burnout_index": burnout,
+            "projected_burnout_2q": projected,
+            "projected_ed_4hr_2q": top_alert.get("projected_ed_4hr_2q") if top_alert else None,
+            "er_crash_horizon": "6 months" if top_alert else None,
+        },
     )
 
     receipt_id = str(uuid.uuid4())[:8]
@@ -971,8 +1096,10 @@ def n8n_watchdog(
         limit=limit,
     )
     top = scan["alerts"][0] if scan["alerts"] else None
+    top_code = top["system_code"] if top else None
+    top_name = _region_display(top_code) if top_code else None
     top_msg = (
-        f"Top risk: {top['system_code']} ({top['country_name']}) — "
+        f"Top risk: {top_name or top_code} ({top['country_name']}) — "
         f"burnout {top['burnout_index']}→{top['projected_burnout_2q']}, "
         f"ED 4hr {top['ed_4hr_pct']}%→{top['projected_ed_4hr_2q']}%."
         if top
@@ -998,10 +1125,21 @@ def n8n_watchdog(
         iso3=scope_iso if len(scope_iso) == 3 else "GBR",
         required_role="ward_ops",
         summary=(
-            f"Burnout/ED strain: {scan['flagged_count']}/{scan['scanned_regions']} regions flagged"
-            + (f" · {top_msg}" if top else "")
+            f"Staff strain warning for {top_name or top_code or scope_iso}: "
+            f"burnout {top['burnout_index']}/100, 6-month ER crash risk"
+            if top
+            else f"Burnout/ED strain: {scan['flagged_count']}/{scan['scanned_regions']} regions flagged"
         ),
-        payload={"scan": scan, "dispatched": dispatch},
+        payload={
+            "scan": scan,
+            "dispatched": dispatch,
+            "system_code": top_code,
+            "system_name": top_name,
+            "burnout_index": top["burnout_index"] if top else None,
+            "projected_burnout_2q": top["projected_burnout_2q"] if top else None,
+            "projected_ed_4hr_2q": top["projected_ed_4hr_2q"] if top else None,
+            "er_crash_horizon": "6 months" if top else None,
+        },
     )
     payload["ticket_id"] = ticket["ticket_id"]
     payload["ticket"] = _enrich_ticket(ticket)
@@ -1031,8 +1169,13 @@ def n8n_paired_swap(body: PairedSwapBody) -> dict[str, Any]:
     )
     metrics = engine.rescue_metrics(iso, body.assumptions)
     board = engine.supply_board(iso)
-    donor = board["match"].get("donor")
-    receiver = board["match"].get("receiver")
+    donor, receiver = _distinct_sister_pair(
+        board["match"].get("donor"),
+        board["match"].get("receiver"),
+        iso,
+    )
+    donor_name = _region_display(donor)
+    receiver_name = _region_display(receiver)
     net_positive = sim["gbp_saved"] > 0 and metrics["co2e_tonnes"] > 0
     if not net_positive:
         _audit("swap.dispatch", body.role, {"iso3": iso, "reason": "non_positive_net_impact"}, allowed=False)
@@ -1040,15 +1183,23 @@ def n8n_paired_swap(body: PairedSwapBody) -> dict[str, Any]:
 
     fhir_preview = engine.build_fhir_supply_request(iso, donor, receiver, sku="surgical_kit", qty=120)
     summary = (
-        f"{donor or '?'} → {receiver or '?'} · -{sim['weeks_cut']}w wait · "
-        f"+{sim['beds_freed']} beds · £{metrics['gbp_rescued']:,}"
+        f"Move patients from {donor_name or donor or '?'} to {receiver_name or receiver or '?'} · "
+        f"-{sim['weeks_cut']}w wait · +{sim['beds_freed']} beds · £{metrics['gbp_rescued']:,}"
     )
     ticket = _create_ticket(
         workflow_id="paired_swap",
         iso3=iso,
         required_role="ward_ops",
         summary=summary,
-        payload={"simulation": sim, "metrics": metrics, "fhir_preview": fhir_preview},
+        payload={
+            "simulation": sim,
+            "metrics": metrics,
+            "fhir_preview": fhir_preview,
+            "donor": donor,
+            "receiver": receiver,
+            "donor_name": donor_name,
+            "receiver_name": receiver_name,
+        },
     )
     links = ticket["approval_links"]
     response: dict[str, Any] = {
