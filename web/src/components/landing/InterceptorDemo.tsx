@@ -22,7 +22,7 @@ const STEPS = [
   {
     id: "step-4",
     title: "1-Click Sign-Off:",
-    body: "Sends WhatsApp or Email approval and logs a £46,500 savings receipt.",
+    body: "Sends a Gmail approval link and logs a £46,500 savings receipt.",
   },
 ];
 

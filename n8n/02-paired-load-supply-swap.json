@@ -30,17 +30,23 @@
     },
     {
       "parameters": {
-        "method": "POST",
-        "url": "={{$env.REFLOWCARE_SLACK_WEBHOOK_URL}}",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={\"text\": $json.whatsapp_text + \" | Approve: \" + $json.approval_links.approve_url}"
+        "sendTo": "={{$env.REFLOWCARE_ALERT_EMAIL}}",
+        "subject": "={{$json.email_subject || ('ReflowCare patient move ready · ' + $json.ticket_id)}}",
+        "emailType": "text",
+        "message": "={{$json.email_body || ('Approve: ' + $json.approval_links.approve_url + '\\nReject: ' + $json.approval_links.reject_url)}}",
+        "options": {}
       },
-      "id": "swap-notify",
-      "name": "Send Interactive Approval (WhatsApp/Slack)",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [740, 300]
+      "id": "swap-gmail",
+      "name": "Send Approval via Gmail",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [740, 300],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "reflowcare-gmail",
+          "name": "Gmail account"
+        }
+      }
     },
     {
       "parameters": {
@@ -60,9 +66,9 @@
       "main": [[{ "node": "Compute Net-£ & Net-CO2e Swap", "type": "main", "index": 0 }]]
     },
     "Compute Net-£ & Net-CO2e Swap": {
-      "main": [[{ "node": "Send Interactive Approval (WhatsApp/Slack)", "type": "main", "index": 0 }]]
+      "main": [[{ "node": "Send Approval via Gmail", "type": "main", "index": 0 }]]
     },
-    "Send Interactive Approval (WhatsApp/Slack)": {
+    "Send Approval via Gmail": {
       "main": [[{ "node": "Signed Approval Callback (Ward Ops)", "type": "main", "index": 0 }]]
     }
   },

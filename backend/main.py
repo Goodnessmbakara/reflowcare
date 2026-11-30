@@ -682,20 +682,24 @@ def _evaluate_po(body: POBody) -> dict[str, Any]:
         )
         decision["ticket_id"] = ticket["ticket_id"]
         decision["approval_links"] = ticket["approval_links"]
-        decision["whatsapp_text"] = (
-            f"[ReflowCare PO Blocker] Intercepted {body.qty}x {body.sku} order for {body.region}. "
-            f"Surplus at {donor} saves £{gbp_protected:,}. "
-            f"Approve swap: {ticket['approval_links']['approve_url']}"
+        decision["email_subject"] = (
+            f"ReflowCare PO blocked · {body.qty}x {body.sku} for {body.region}"
         )
-        decision["slack_text"] = (
-            f"*PO Blocked* `{body.region}` ({body.qty} `{body.sku}`) → Redirect from `{donor}` "
-            f"(£{gbp_protected:,} protected). Ticket `{ticket['ticket_id']}`."
+        decision["email_body"] = (
+            f"[ReflowCare PO Blocker] Intercepted {body.qty}x {body.sku} order for {body.region}.\n"
+            f"Surplus at {donor} saves £{gbp_protected:,}.\n"
+            f"Ticket: {ticket['ticket_id']}\n"
+            f"Approve swap: {ticket['approval_links']['approve_url']}\n"
+            f"Reject: {ticket['approval_links']['reject_url']}"
         )
     else:
-        decision["whatsapp_text"] = (
-            f"[ReflowCare PO Check] Approved {body.qty}x {body.sku} for {body.region} (no sister surplus)."
+        decision["email_subject"] = (
+            f"ReflowCare PO allowed · {body.qty}x {body.sku} for {body.region}"
         )
-        decision["slack_text"] = f"*PO Allowed* `{body.region}` ({body.qty} `{body.sku}`)."
+        decision["email_body"] = (
+            f"[ReflowCare PO Check] Approved {body.qty}x {body.sku} for {body.region} "
+            f"(no sister surplus)."
+        )
 
     if body.dispatch_n8n:
         decision["delivery"] = n8n_client.dispatch_to_n8n("po_blocker", decision)
@@ -773,9 +777,13 @@ def automations_run(body: AutomationsBody) -> dict[str, Any]:
         "iso3": iso,
         "ticket_id": watchdog_ticket["ticket_id"],
         **scan,
-        "whatsapp_text": (
+        "email_subject": (
+            f"ReflowCare Watchdog Alert ({iso}): {scan['flagged_count']} regions at 2Q strain risk"
+        ),
+        "email_body": (
             f"[ReflowCare Watchdog] {iso}: {scan['flagged_count']}/{scan['scanned_regions']} regions flagged "
-            f"for 2-quarter burnout/ED strain."
+            f"for 2-quarter burnout/ED strain.\n"
+            f"Ticket: {watchdog_ticket['ticket_id']}"
         ),
     }
     paired_swap_payload = {
@@ -787,9 +795,11 @@ def automations_run(body: AutomationsBody) -> dict[str, Any]:
         "metrics": metrics,
         "fhir_preview": fhir_swap,
         "approval_links": swap_ticket["approval_links"],
-        "whatsapp_text": (
-            f"[ReflowCare Swap] {swap_summary} (ticket {ticket_id}). "
-            f"Approve: {swap_ticket['approval_links']['approve_url']}"
+        "email_subject": f"ReflowCare patient move ready · {ticket_id}",
+        "email_body": (
+            f"[ReflowCare Swap] {swap_summary} (ticket {ticket_id}).\n"
+            f"Approve: {swap_ticket['approval_links']['approve_url']}\n"
+            f"Reject: {swap_ticket['approval_links']['reject_url']}"
         ),
     }
     po_payload = {
@@ -972,16 +982,10 @@ def n8n_watchdog(
         "workflow_id": "watchdog",
         "ts": _now(),
         **scan,
-        "whatsapp_text": (
-            f"[ReflowCare Burnout Watchdog] Scope={scan['scope']} · "
-            f"{scan['flagged_count']}/{scan['scanned_regions']} regions flagged (2Q horizon). {top_msg}"
-        ),
-        "slack_text": (
-            f"*Burnout Watchdog ({scan['scope']})*: `{scan['flagged_count']}` of `{scan['scanned_regions']}` "
-            f"regions flagged. {top_msg}"
-        ),
         "email_subject": f"ReflowCare Watchdog Alert ({scan['scope']}): {scan['flagged_count']} regions at 2Q strain risk",
         "email_body": (
+            f"[ReflowCare Burnout Watchdog] Scope={scan['scope']} · "
+            f"{scan['flagged_count']}/{scan['scanned_regions']} regions flagged (2Q horizon).\n"
             f"Scanned {scan['scanned_regions']} regions at thresholds burnout>={burnout_threshold}, "
             f"ed_4hr<={ed_threshold}.\nFlagged: {scan['flagged_count']}.\n{top_msg}"
         ),
@@ -1059,11 +1063,12 @@ def n8n_paired_swap(body: PairedSwapBody) -> dict[str, Any]:
         "metrics": metrics,
         "fhir_preview": fhir_preview,
         "approval_links": links,
-        "whatsapp_text": (
-            f"[ReflowCare Paired Swap] {summary} (ticket {ticket['ticket_id']}). "
-            f"Approve: {links['approve_url']} | Reject: {links['reject_url']}"
+        "email_subject": f"ReflowCare patient move ready · {ticket['ticket_id']}",
+        "email_body": (
+            f"[ReflowCare Paired Swap] {summary} (ticket {ticket['ticket_id']}).\n"
+            f"Approve: {links['approve_url']}\n"
+            f"Reject: {links['reject_url']}"
         ),
-        "slack_text": f"*Paired Swap Ready* `{ticket['ticket_id']}` ({iso}): {summary}",
     }
     if body.dispatch_n8n:
         response["delivery"] = n8n_client.dispatch_to_n8n("paired_swap", response)
@@ -1095,6 +1100,11 @@ def n8n_cfo_receipt(body: CfoReceiptBody) -> dict[str, Any]:
         "receipt_url": receipt_url,
         **metrics,
     }
+    record["email_subject"] = f"ReflowCare CFO & SDG 12 Receipt {receipt_id}"
+    record["email_body"] = (
+        f"Receipt {receipt_id} ({iso}): £{metrics.get('gbp_rescued', 0):,} saved · "
+        f"{metrics.get('co2e_tonnes', 0)} t CO₂e cut.\n{receipt_url}"
+    )
     record["markdown"] = _format_receipt_markdown(record)
     if body.dispatch_n8n:
         delivery = n8n_client.dispatch_to_n8n("cfo_receipt", record)
@@ -1229,7 +1239,7 @@ def n8n_webhook_approve(
     role: Role,
     approved: bool = True,
     actor: str = "mobile-approver",
-    channel: str = "whatsapp",
+    channel: str = "gmail",
     sig: str = "",
 ) -> Any:
     cfg = n8n_client.get_n8n_config()

@@ -58,17 +58,23 @@
     },
     {
       "parameters": {
-        "method": "POST",
-        "url": "={{$env.REFLOWCARE_SLACK_WEBHOOK_URL}}",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={\"text\": $json.slack_text || ('Burnout Watchdog flagged ' + $json.flagged_count + ' regions')}"
+        "sendTo": "={{$env.REFLOWCARE_ALERT_EMAIL}}",
+        "subject": "={{$json.email_subject || ('ReflowCare Watchdog: ' + $json.flagged_count + ' regions at risk')}}",
+        "emailType": "text",
+        "message": "={{$json.email_body || ('Burnout Watchdog flagged ' + $json.flagged_count + ' regions.')}}",
+        "options": {}
       },
-      "id": "watchdog-slack",
-      "name": "Deliver Alert to Slack / WhatsApp",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [980, 260]
+      "id": "watchdog-gmail",
+      "name": "Send Alert via Gmail",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [980, 260],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "reflowcare-gmail",
+          "name": "Gmail account"
+        }
+      }
     }
   ],
   "connections": {
@@ -82,7 +88,7 @@
       "main": [[{ "node": "Any Regions Flagged?", "type": "main", "index": 0 }]]
     },
     "Any Regions Flagged?": {
-      "main": [[{ "node": "Deliver Alert to Slack / WhatsApp", "type": "main", "index": 0 }], []]
+      "main": [[{ "node": "Send Alert via Gmail", "type": "main", "index": 0 }], []]
     }
   },
   "active": false,

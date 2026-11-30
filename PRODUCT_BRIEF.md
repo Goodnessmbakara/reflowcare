@@ -57,7 +57,7 @@ Hospitals today are stuck in a costly triple trap:
 3. **Module 3 — Supply Expiry Predictor & Environmental Ledger (H2 + Eco):**
    Converts every patient bed-day and procedure into expected supply demand plus real-time **Electricity (kWh), Water (Liters), Clinical Waste (kg/tonnes), and Carbon ($\text{CO}_2\text{e}$)** metrics. Flags medicine batches about to sit unused and expire.
 4. **Module 4 — Four live n8n workflows ("Autopilot Mode"):**
-   These are real automations, not extra charts. n8n sends the alert to **WhatsApp, Slack, or Email**. If that webhook is down, the same result still appears in the app.
+   These are real automations, not extra charts. n8n sends the alert by **Gmail** with one-click approval links. If that webhook is down, the same result still appears in the app.
    - **Workflow 1 — Burnout watchdog:** Warns **2 quarters ahead** when vacancies (`r = +0.580`) will drive burnout and an ER crash.
    - **Workflow 2 — Paired load + supply swap:** One dispatch writes both the patient-shift plan and the expiring-stock transfer.
    - **Workflow 3 — Purchase-order blocker:** A test order of **500 surgical kits** is stopped when a sister hospital already has surplus.
@@ -79,7 +79,7 @@ Hospitals today are stuck in a costly triple trap:
 
 - **Shareable demo hook:** No login. Pick a country, tap **Run Autonomous Rescue**, and in under 2 seconds see weeks cut, beds freed, medicines rescued, and electricity/water saved, then a shareable Impact Card. Public voting is only on the official LMS (`10alytics.io/hackathon/vote`) — share that link separately when voting opens.
 - **Judges the product must visibly answer:**
-  - **Keyao An (OpenAI / ex-WhatsApp):** agents act only inside a role, and approval arrives on WhatsApp.
+  - **Keyao An (OpenAI / ex-WhatsApp):** agents act only inside a role, and approval arrives by Gmail.
   - **Victor Asanmi (Experian IAM):** every block and transfer records who approved it, under which permission, and when.
   - **Gbolahan Olumade (Interswitch):** the command center warns two quarters before the ER crash.
   - **Andrei Uleia (climate investor):** bed-days convert to kWh, liters, waste, and reused kits. Users can edit those unit costs.
@@ -95,6 +95,6 @@ Hospitals today are stuck in a costly triple trap:
 1. **Member 1 — Data Science & ML Lead:**
    Cleans/joins the 5 CSVs (`utf-8-sig`) with causal Q4 workforce fill (never an inner join), validates the 5 data traps, builds the predictive models, loads `datasets/enrichment/assumptions.json`, builds small L2 extracts (WHO density, OECD waits, UK RTT snapshot), and documents the Jupyter notebook with citations.
 2. **Member 2 — Backend, n8n & Audit Lead:**
-   Builds the FastAPI server (including `/api/enrichment/status` + soft-fail refresh), the four n8n workflows (WhatsApp/Slack/Email) with a local fallback, the signed approval callback, and the audit ledger. Puts the exported n8n JSON and run steps in `README.md`.
+   Builds the FastAPI server (including `/api/enrichment/status` + soft-fail refresh), the four n8n workflows (Gmail alerts) with a local fallback, the signed approval callback, and the audit ledger. Puts the exported n8n JSON and run steps in `README.md`.
 3. **Member 3 — Frontend, Pitch & Demo Lead:**
    Builds the no-login 15-second rescue, the regional simulator, the editable cost drawer, and the three-role switcher. Records the **≤10MB** split-screen video (faces, live app, n8n alert), designs the **≤12-slide PDF** (team name and every member’s full name on Slide 1), adds the team photo, and runs the voting push.

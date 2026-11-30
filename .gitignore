@@ -27,6 +27,8 @@ dist/
 *.pem
 credentials.json
 **/secrets/**
+n8n/.credentials-overwrite.json
+n8n/.n8n-local/
 
 # OS / IDE
 .DS_Store

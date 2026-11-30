@@ -108,7 +108,7 @@ Four exported workflows in `n8n/`:
 3. PO blocker  
 4. CFO / SDG 12 receipt  
 
-Signed webhooks + append-only audit. If n8n is asleep, the same ticket / receipt / audit completes locally. **Primary human channel for the pitch: Email** (Slack optional).
+Signed webhooks + append-only audit. If n8n is asleep, the same ticket / receipt / audit completes locally. **Primary human channel for the pitch: Gmail.**
 
 ### FR-6 — 15-second public rescue
 Zero login. All 32 countries. Shareable impact / receipt page (`/impact/[runId]`). Method honesty: modelled estimate, not a bill; L1/L2 note on the receipt.

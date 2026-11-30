@@ -47,17 +47,23 @@
     },
     {
       "parameters": {
-        "method": "POST",
-        "url": "={{$env.REFLOWCARE_SLACK_WEBHOOK_URL}}",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={\"text\": $json.slack_text + \" | Pharmacist sign-off: \" + $json.approval_links.approve_url}"
+        "sendTo": "={{$env.REFLOWCARE_ALERT_EMAIL}}",
+        "subject": "={{$json.email_subject || ('ReflowCare PO blocked · pharmacist sign-off needed')}}",
+        "emailType": "text",
+        "message": "={{$json.email_body || ('Pharmacist sign-off: ' + $json.approval_links.approve_url)}}",
+        "options": {}
       },
-      "id": "po-alert",
-      "name": "Notify Pharmacist & Redirect Swap",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [970, 240]
+      "id": "po-gmail",
+      "name": "Email Pharmacist via Gmail",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [970, 240],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "reflowcare-gmail",
+          "name": "Gmail account"
+        }
+      }
     }
   ],
   "connections": {
@@ -68,7 +74,7 @@
       "main": [[{ "node": "PO Blocked by Surplus?", "type": "main", "index": 0 }]]
     },
     "PO Blocked by Surplus?": {
-      "main": [[{ "node": "Notify Pharmacist & Redirect Swap", "type": "main", "index": 0 }], []]
+      "main": [[{ "node": "Email Pharmacist via Gmail", "type": "main", "index": 0 }], []]
     }
   },
   "active": false,

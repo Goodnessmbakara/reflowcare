@@ -87,7 +87,7 @@
 | **P1** | OECD Data Explorer waiting-times / workforce series | On-demand | Cached extract |
 | **P1** | NHSBSA hospital medicines search (demo drug / kit proxy) | On-demand | Synthetic H2 pools only |
 | **P2** | EMA shortages overlay | On-demand | Hide badge |
-| **P2** | Supabase audit + n8n WhatsApp/Slack callbacks | Event-driven | In-memory dual-mode |
+| **P2** | Supabase audit + n8n Gmail callbacks | Event-driven | In-memory dual-mode |
 
 ---
 

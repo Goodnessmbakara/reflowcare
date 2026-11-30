@@ -102,7 +102,7 @@ Site filter: session `system_code` + `useSite()` (iso3 / hospital). Radar can re
 | Completed | `status=completed` or `fulfillment=completed` |
 | Rejected | `status=rejected` |
 
-Live updates: poll `GET /api/tickets` while Today is open. External Email/Slack approve hits `POST /api/webhooks/n8n` (or signed GET approve) and appears on the next poll.
+Live updates: poll `GET /api/tickets` while Today is open. External Gmail one-click approve hits `POST /api/webhooks/n8n` (or signed GET approve) and appears on the next poll.
 
 ---
 

@@ -1,0 +1,50 @@
+# Local n8n for ReflowCare dual-mode workflows.
+# From this directory: docker compose up -d
+# UI: http://localhost:5678
+#
+# Webhook base (set in backend/.env):
+#   N8N_WEBHOOK_BASE_URL=http://127.0.0.1:5678/webhook
+#
+# From inside the container, FastAPI on the host is:
+#   REFLOWCARE_API_URL=http://host.docker.internal:8000
+#
+# Gmail one-click OAuth requires:
+#   1. n8n/.credentials-overwrite.json (gitignored) with Google Client ID/Secret
+#   2. Google Console redirect URI:
+#      http://localhost:5678/rest/oauth2-credential/callback
+
+services:
+  n8n:
+    image: n8nio/n8n:latest
+    container_name: reflowcare-n8n
+    restart: unless-stopped
+    ports:
+      - "5678:5678"
+    environment:
+      - N8N_HOST=localhost
+      - N8N_PORT=5678
+      - N8N_PROTOCOL=http
+      - WEBHOOK_URL=http://localhost:5678/
+      - GENERIC_TIMEZONE=Europe/London
+      - TZ=Europe/London
+      # Allow $env.REFLOWCARE_* in HTTP Request / Gmail expressions
+      - N8N_BLOCK_ENV_ACCESS_IN_NODE=false
+      # Reach FastAPI running on the Mac host
+      - REFLOWCARE_API_URL=http://host.docker.internal:8000
+      # Gmail alert recipient
+      - REFLOWCARE_ALERT_EMAIL=${REFLOWCARE_ALERT_EMAIL:-amicablembakara50@gmail.com}
+      # Hide Client ID/Secret in UI → Sign in with Google
+      - CREDENTIALS_OVERWRITE_DATA_FILE=/home/node/.n8n-overwrites/credentials-overwrite.json
+      # Instance-level MCP for Cursor (both required; ACCESS alone is ignored)
+      - N8N_MCP_MANAGED_BY_ENV=true
+      - N8N_MCP_ACCESS_ENABLED=true
+      - N8N_DIAGNOSTICS_ENABLED=false
+      - N8N_PERSONALIZATION_ENABLED=false
+    volumes:
+      - reflowcare_n8n_data:/home/node/.n8n
+      - ./.credentials-overwrite.json:/home/node/.n8n-overwrites/credentials-overwrite.json:ro
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+volumes:
+  reflowcare_n8n_data:

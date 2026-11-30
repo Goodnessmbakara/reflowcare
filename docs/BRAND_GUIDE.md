@@ -122,7 +122,7 @@ Already specified in `DESIGN.md` for the Next.js app. Use Lucide for **all produ
 | Supply / pharmacy | `package`, `pill`, `shopping-cart` |
 | Expiry / risk | `timer`, `triangle-alert`, `shield-alert` |
 | Eco / SDG 12 | `leaf`, `droplets`, `zap`, `recycle` |
-| Autopilot / alerts | `bot`, `bell`, `message-circle` (WhatsApp path) |
+| Autopilot / alerts | `bot`, `bell`, `mail` (Gmail path) |
 | Roles / audit | `user-cog`, `scroll-text`, `badge-check` |
 
 ### Icon rules

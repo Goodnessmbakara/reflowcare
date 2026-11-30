@@ -124,7 +124,7 @@ export default function LoginPage() {
           Open a hospital dashboard
         </h1>
         <p className="mt-4 max-w-xl text-base text-muted">
-          Choose any regional hospital network from the Track 1 dataset. No role gate — you land
+          Choose any regional hospital network from the health data set. No role gate — you land
           straight in that site&apos;s command center.
         </p>
 
