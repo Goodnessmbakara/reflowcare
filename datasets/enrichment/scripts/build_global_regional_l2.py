@@ -9,9 +9,8 @@ Outputs:
 Wait tiers (metric column):
   1) GBR rows copied from uk_rtt_regional.csv (nation/England official clocks)
   2) OECD countries: national elective median (days→weeks) × L1 regional shape
-  3) Other countries: L1 regional shape preserved; wait_layer stays informative via
-     metric=l1_regional_synthetic (no false L2 claim) OR optional external anchors
-     from national_wait_anchors_l2.csv when present
+  3) Other countries: national_wait_anchors_l2.csv when present (HI/UMI OECD peers,
+     LMIC/LIC multi-site elective peer) × L1 regional shape; else L1 synthetic
 
 Footprints:
   Re-allocate each country's L1 hospital + population totals using geography zone
@@ -236,7 +235,7 @@ def main() -> None:
             if anchor and country_mean > 0:
                 calibrated = round(float(anchor["weeks"]) * (l1 / country_mean), 2)
                 # Keep demo-readable bounds
-                calibrated = max(3.0, min(120.0, calibrated))
+                calibrated = max(2.0, min(130.0, calibrated))
                 wait_rows.append(
                     {
                         "system_code": code,

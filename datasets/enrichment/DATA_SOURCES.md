@@ -103,9 +103,9 @@ See also `MANIFEST.json`. **Total ~184 MB** mostly under `raw/` (NHS Full CSVs).
 | `processed/who_workforce_density.csv` | ✅ downloaded+derived | **32/32** ISO3 from WHO GHO (`HWF_0001`, `HWF_0006`) |
 | `processed/uk_rtt_latest.csv` | ✅ derived | Sep 2026 SPN headlines (7.4M pathways, 12.2w median, 65.8% ≤18w) |
 | `processed/uk_rtt_regional.csv` | ✅ derived | **All 12** `GBR-R0x` L2 waits for Moves. `R01`–`R08`: England RTT Incomplete Pathways medians (Sep 2026). `R09` Scotland 90w + `R12` Highlands ~86.4w: PHS new outpatient medians. `R10` Wales 17.3w: WG RTT median. `R11` NI 59.1w: DoH first OP median (Jun 2026). `metric` column labels clocks — **do not treat as identical standards**. Rebuild: `scripts/build_uk_rtt_regional.py` |
-| `processed/regional_waits_l2.csv` | ✅ derived | **212/212** systems. GBR official rows; 11 OECD countries = national median×L1 regional shape; USA/DEU/FRA/JPN/KOR/CHE/AUT + 5 UMI = OECD peer proxies; 8 LMIC remain L1 waits (no elective series). Rebuild: `scripts/build_global_regional_l2.py` |
+| `processed/regional_waits_l2.csv` | ✅ derived | **212/212** systems, all **L2**. Mix of official (GBR/AUS/ESP/OECD), **country-specific** (EGY MoHP initiative avg; BRA SUS mean; ZAF public ortho typical), and labeled peers (HI/UMI OECD; Klazura LMIC multi-site for IND/KEN/RWA + study-site countries). Rebuild: `scripts/build_global_regional_l2.py` |
 | `processed/regional_footprint_l2.csv` | ✅ derived | **212/212** unique hospital/pop footprints — breaks Track-1 Metropolitan/Urban/Mixed/Rural template cycling. Illustrative geography-weighted shares until census overlays replace them. |
-| `processed/national_wait_anchors_l2.csv` | ✅ cited proxies | National wait anchors for countries missing OECD DF_WAITING elective medians |
+| `processed/national_wait_anchors_l2.csv` | ✅ cited | Country anchors where OECD DF_WAITING missing. **Upgraded 30 Nov 2026 research:** EGY MoHP 2–3w initiative avg; BRA SUS mean 2y4m; ZAF ortho typical 6–12mo; LMIC remainder Klazura 2023. Still peer: USA/DEU/FRA/JPN/KOR/CHE/AUT + MEX/TUR/CHN |
 | `processed/oecd_waiting_times_extract.csv` | ✅ downloaded+filtered | **1,795** rows; **12/32** Track-1 countries have OECD wait series (expected gap) |
 | `raw/oecd_waiting_times.csv` | ✅ | Full OECD SDMX DF_WAITING pull (~1.6 MB) |
 | `raw/who_*.json` | ✅ | Full GHO indicator dumps (~2.3 MB each) |
@@ -153,6 +153,7 @@ See also `MANIFEST.json`. **Total ~184 MB** mostly under `raw/` (NHS Full CSVs).
 
 ## 6. Research notes / gaps
 
+- **Wait-anchor research pass (30 Nov 2026):** Country-specific upgrades landed for **EGY** (MoHP End Waiting Lists avg 2–3 weeks), **BRA** (SUS mean ~2y4m), **ZAF** (public ortho typical 6–12 months). Still peer / multi-site: USA/DEU/FRA/JPN/KOR/CHE/AUT (no OECD elective RTT; specialist-appointment surveys are a different clock), MEX/TUR/CHN (UMI OECD peer), IND/KEN/RWA (Klazura multi-site; no national elective median found). NGA/ETH/UGA/MWI use Klazura with study sites in-country.
 - Per-bed-day **electricity and water** are less consistently published than waste or £/bed-day. Keep them **editable** and never present them as CSV facts. Prefer ERIC when available.
 - Prefer the **NPA 2025 £480m / 3,400 t** FOI estimate over older **£300m (≈2010)** medicines-waste figures still circulating in secondary cites.
 - NPA figures are **system medicines waste**, not hospital-only surgical-kit expiry. Label that when scaling H2 rescue £.

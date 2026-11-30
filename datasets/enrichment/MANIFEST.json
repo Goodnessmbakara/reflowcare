@@ -61,9 +61,9 @@
     "processed/regional_waits_l2.csv": {
       "rows": 212,
       "coverage": "all 32 ISO3 / 212 system_codes",
-      "layer": "mixed L1/L2",
+      "layer": "L2",
       "script": "scripts/build_global_regional_l2.py",
-      "note": "GBR official + OECD national×L1 shape + HI/UMI peer proxies; 8 LMIC stay L1 waits (no elective series)"
+      "note": "GBR/AUS/ESP/OECD official + country-specific EGY/BRA/ZAF + HI/UMI peers + Klazura LMIC peers"
     },
     "processed/regional_footprint_l2.csv": {
       "rows": 212,
@@ -73,10 +73,10 @@
       "note": "Breaks Track-1 identical 4-slot hospital/pop templates via geography-weighted shares"
     },
     "processed/national_wait_anchors_l2.csv": {
-      "rows": 14,
-      "coverage": "AUS ESP + USA DEU FRA JPN KOR CHE AUT BRA MEX TUR CHN ZAF",
+      "rows": 22,
+      "coverage": "AUS ESP + USA DEU FRA JPN KOR CHE AUT BRA MEX TUR CHN ZAF + IND NGA KEN EGY ETH UGA MWI RWA",
       "layer": "L2 anchors / proxies",
-      "note": "AIHW + Spain SISLE national stats where available; OECD peer proxies elsewhere lacking DF_WAITING"
+      "note": "30 Nov 2026: EGY MoHP initiative avg; BRA SUS mean; ZAF ortho typical replace peers; LMIC Klazura; remaining HI/UMI OECD peers"
     },
     "processed/oecd_waiting_times_extract.csv": {
       "rows": 1795,
